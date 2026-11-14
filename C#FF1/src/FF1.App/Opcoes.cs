@@ -1,0 +1,124 @@
+#nullable enable
+using System.Globalization;
+
+namespace FF1.App;
+
+public sealed class Opcoes
+{
+    public string Modo { get; private set; } = "hibrido";
+    public bool SemJanela { get; private set; }
+    public int Quadros { get; private set; }
+    public bool VelocidadeMaxima { get; private set; }
+    public string PastaDados { get; private set; } = string.Empty;
+    public string? ArquivoEntrada { get; private set; }
+    public string? GravarEntrada { get; private set; }
+    public bool LogHardware { get; private set; }
+    public string? Verificar { get; private set; }
+    public bool VerificarFeitas { get; private set; }
+    public int MaxVerificacoes { get; private set; } = 3;
+    public bool SemCSharpDoJogo { get; private set; }
+    public string? LigarSomente { get; private set; }
+    public string? HashQuadros { get; private set; }
+
+    private Opcoes()
+    {
+    }
+
+    public static Opcoes Ler(string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        var opcoes = new Opcoes();
+
+        for (int i = 0; i < args.Length; i++)
+        {
+            string argumento = args[i];
+            switch (argumento)
+            {
+                case "--modo":
+                    opcoes.Modo = ObterValor(args, ref i, argumento).ToLowerInvariant();
+                    if (opcoes.Modo is not ("hibrido" or "nativo"))
+                        throw new ArgumentException($"Modo inválido: {opcoes.Modo}. Use hibrido ou nativo.");
+                    break;
+                case "--sem-janela":
+                    opcoes.SemJanela = true;
+                    break;
+                case "--quadros":
+                    opcoes.Quadros = LerInteiro(args, ref i, argumento, minimo: 0);
+                    break;
+                case "--velocidade-maxima":
+                    opcoes.VelocidadeMaxima = true;
+                    break;
+                case "--dados":
+                    opcoes.PastaDados = Path.GetFullPath(ObterValor(args, ref i, argumento));
+                    break;
+                case "--entrada":
+                    opcoes.ArquivoEntrada = ObterValor(args, ref i, argumento);
+                    break;
+                case "--gravar-entrada":
+                    opcoes.GravarEntrada = ObterValor(args, ref i, argumento);
+                    break;
+                case "--log-hardware":
+                    opcoes.LogHardware = true;
+                    break;
+                case "--verificar":
+                    opcoes.Verificar = ObterValor(args, ref i, argumento);
+                    break;
+                case "--verificar-feitas":
+                    opcoes.VerificarFeitas = true;
+                    break;
+                case "--max-verificacoes":
+                    opcoes.MaxVerificacoes = LerInteiro(args, ref i, argumento, minimo: 0);
+                    break;
+                case "--sem-csharp-do-jogo":
+                    opcoes.SemCSharpDoJogo = true;
+                    break;
+                case "--ligar-somente":
+                    opcoes.LigarSomente = ObterValor(args, ref i, argumento);
+                    break;
+                case "--hash-quadros":
+                    opcoes.HashQuadros = ObterValor(args, ref i, argumento);
+                    break;
+                default:
+                    throw new ArgumentException($"Opção desconhecida: {argumento}");
+            }
+        }
+
+        if (opcoes.PastaDados.Length == 0)
+            opcoes.PastaDados = EncontrarPastaDados();
+        if (opcoes.SemJanela && !args.Contains("--velocidade-maxima", StringComparer.Ordinal))
+            opcoes.VelocidadeMaxima = true;
+
+        return opcoes;
+    }
+
+    private static string ObterValor(string[] args, ref int indice, string opcao)
+    {
+        if (indice + 1 >= args.Length || args[indice + 1].StartsWith("--", StringComparison.Ordinal))
+            throw new ArgumentException($"A opção {opcao} requer um valor.");
+        return args[++indice];
+    }
+
+    private static int LerInteiro(string[] args, ref int indice, string opcao, int minimo)
+    {
+        string valor = ObterValor(args, ref indice, opcao);
+        if (!int.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out int resultado)
+            || resultado < minimo)
+            throw new ArgumentException($"Valor inválido para {opcao}: {valor}.");
+        return resultado;
+    }
+
+    private static string EncontrarPastaDados()
+    {
+        DirectoryInfo? diretorio = new(AppContext.BaseDirectory);
+        while (diretorio != null)
+        {
+            string pastaDados = Path.Combine(diretorio.FullName, "dados");
+            if (File.Exists(Path.Combine(pastaDados, "iso", "GAME.EXE")))
+                return pastaDados;
+            diretorio = diretorio.Parent;
+        }
+
+        throw new DirectoryNotFoundException(
+            "Não achei C#FF1/dados/iso/GAME.EXE. Informe a pasta com --dados CAMINHO.");
+    }
+}

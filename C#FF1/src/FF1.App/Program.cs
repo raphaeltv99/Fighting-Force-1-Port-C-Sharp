@@ -39,8 +39,7 @@ public static class Program
             return 0;
         }
 
-        Console.WriteLine("Fighting Force 1 (SLUS-00433) - porte C#. Ainda sem boot (fase 8).");
-        return 0;
+        return Boot.Rodar(Opcoes.Ler(args));
     }
 
     private static int ExecutarTesteSom()

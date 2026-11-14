@@ -37,6 +37,7 @@ public static class Plataforma
     public static bool VelocidadeMaxima;
     /// <summary>Quantos quadros (VBlanks) já passaram.</summary>
     public static long Quadros;
+    public static Action AoCompletarQuadro;
     /// <summary>Relógio virtual em ciclos de CPU (33,8688 MHz). Avança 564480 por quadro.
     /// Usado pelos contadores (RCnt) — determinístico, igual em toda execução.</summary>
     public static long Ciclos => Quadros * 564480L + Runtime.Mips.InstrucoesNoQuadro;

@@ -116,7 +116,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.35 Todas as 108 funções existem
 
 ## Fase 8 — Primeira execução (`docs/fases/FASE_8_PRIMEIRA_EXECUCAO.md`)
-- [ ] T8.1 Opções e boot
+- [x] T8.1 Opções e boot
 - [ ] T8.2 Rastro para depuração
 - [ ] T8.3 M1: 300 quadros sem janela
 - [ ] T8.5 M2: primeira imagem
@@ -194,3 +194,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.34 | Criadas pontes para as 15 funções `Spu*`, encaminhando parâmetros e retornos às rotinas MIPS originais; `SpuInit` testada pela ponte. | teste aprovado sem exceção; `dotnet build` 0 avisos/erros; `dotnet test` 159 aprovados
 2026-11-14 | T7.35 | Verificadas por reflexão as 108 funções únicas da coluna `chama_biblioteca`; excluídas apenas `setjmp` e `longjmp` da busca de métodos. | teste aprovado; `dotnet build` 0 avisos/erros; `dotnet test` 160 aprovados
 2026-11-14 | T4.6 | Linha restaurada (sumiu sem motivo registrado no commit c63ba7b). reset_game_vars traduzida em src/FF1.Game/Funcoes/N00/F_80014498_reset_game_vars.cs; feito também o item 4 da T6.7 (teste GAME_EXE_reset_game_vars_CSharp_igual_ao_original: RAM do C# idêntica à do MIPS original). | fila.py conferir OK; concluir → FEITO 1; dotnet build 0 avisos/erros; dotnet test 161 aprovados
+2026-11-14 | T8.1 | Implementadas opções de linha de comando e Boot do GAME.EXE, seleção de funções C# do jogo e limite de quadros por VBlank. O rastro detalhado fica para T8.2. | `dotnet build` 0 avisos/erros; `dotnet test` 161 aprovados

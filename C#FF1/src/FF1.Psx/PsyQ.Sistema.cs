@@ -127,6 +127,8 @@ public static partial class PsyQ
 
         if (CallbackVSync != 0)
             Despacho.Chamar(CallbackVSync);
+
+        Plataforma.AoCompletarQuadro?.Invoke();
     }
 
     [Ps1(0x80075A20)]
