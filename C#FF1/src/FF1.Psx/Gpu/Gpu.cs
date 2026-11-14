@@ -184,6 +184,40 @@ public static class Gpu
 
     public static void Apresentar()
     {
+        Plataforma.Janela.ApresentarQuadro(
+            Vram, ExibicaoX, ExibicaoY, ExibicaoLargura, ExibicaoAltura, Exibicao24Bits, ExibicaoLigada);
+    }
+
+    internal static void ResetarEstado(bool limparVram)
+    {
+        if (limparVram)
+            Array.Clear(Vram);
+
+        Texpage = 0;
+        ModoSemitransparencia = 0;
+        ProfundidadeTextura = 0;
+        Dither = false;
+        DesenharNaAreaExibida = false;
+        TexturaDesligada = false;
+        JanelaMascaraX = 0;
+        JanelaMascaraY = 0;
+        JanelaDesvioX = 0;
+        JanelaDesvioY = 0;
+        AreaX1 = 0;
+        AreaY1 = 0;
+        AreaX2 = 0;
+        AreaY2 = 0;
+        OffsetX = 0;
+        OffsetY = 0;
+        ForcarBitMascara = false;
+        VerificarBitMascara = false;
+        ExibicaoX = 0;
+        ExibicaoY = 0;
+        ExibicaoLargura = 0;
+        ExibicaoAltura = 0;
+        ExibicaoEntrelaçada = false;
+        Exibicao24Bits = false;
+        ExibicaoLigada = false;
     }
 
     internal static int IndiceVram(int x, int y) => (y & 511) * 1024 + (x & 1023);
@@ -519,7 +553,7 @@ public static class Gpu
         }
     }
 
-    private static void AtualizarTexpage(int texpage)
+    internal static void AtualizarTexpage(int texpage)
     {
         Texpage = texpage & 0x1FF;
         ModoSemitransparencia = (Texpage >> 5) & 3;

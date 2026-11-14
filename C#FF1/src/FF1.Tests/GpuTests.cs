@@ -7,6 +7,8 @@ namespace FF1.Tests;
 [NonParallelizable]
 public class GpuTests
 {
+    private static uint _argumentoCallback;
+
     [SetUp]
     public void Antes()
     {
@@ -463,6 +465,114 @@ public class GpuTests
         Assert.That(Gpu.Vram[22], Is.EqualTo(2));
         Assert.That(Gpu.Vram[23], Is.EqualTo(3));
     }
+
+    [Test]
+    public void PutDrawEnv_atualiza_estado_e_limpa_o_clip_quando_isbg_esta_ligado()
+    {
+        const uint env = 0x80100000;
+        EscreverRect(env, 2, 3, 8, 8);
+        Mem.W16(env + 8, 5);
+        Mem.W16(env + 10, 6);
+        EscreverRect(env + 0x0C, 16, 24, 32, 40);
+        Mem.W16(env + 0x14, 0x108);
+        Mem.W8(env + 0x16, 1);
+        Mem.W8(env + 0x17, 1);
+        Mem.W8(env + 0x18, 1);
+        Mem.W8(env + 0x19, 255);
+        Mem.W8(env + 0x1A, 0);
+        Mem.W8(env + 0x1B, 0);
+
+        Assert.That(PsyQ.PutDrawEnv(env), Is.EqualTo(env));
+
+        Assert.That((Gpu.AreaX1, Gpu.AreaY1, Gpu.AreaX2, Gpu.AreaY2), Is.EqualTo((2, 3, 9, 10)));
+        Assert.That((Gpu.OffsetX, Gpu.OffsetY), Is.EqualTo((5, 6)));
+        Assert.That(Gpu.Texpage, Is.EqualTo(0x108));
+        Assert.That((Gpu.JanelaMascaraX, Gpu.JanelaMascaraY), Is.EqualTo((2, 3)));
+        Assert.That((Gpu.JanelaDesvioX, Gpu.JanelaDesvioY), Is.EqualTo((28, 27)));
+        Assert.That(Gpu.Dither, Is.True);
+        Assert.That(Gpu.DesenharNaAreaExibida, Is.True);
+        for (int y = 3; y < 11; y++)
+        {
+            for (int x = 2; x < 10; x++)
+                Assert.That(Gpu.Vram[y * 1024 + x], Is.EqualTo(0x001F));
+        }
+        Assert.That(Gpu.Vram[2 * 1024 + 2], Is.EqualTo(0));
+    }
+
+    [Test]
+    public void PutDispEnv_e_SetDispMask_configuram_a_apresentacao()
+    {
+        const uint env = 0x80100000;
+        EscreverRect(env, 40, 50, 320, 240);
+        Mem.W8(env + 0x10, 1);
+        Mem.W8(env + 0x11, 1);
+
+        PsyQ.PutDispEnv(env);
+        PsyQ.SetDispMask(1);
+
+        Assert.That((Gpu.ExibicaoX, Gpu.ExibicaoY, Gpu.ExibicaoLargura, Gpu.ExibicaoAltura),
+            Is.EqualTo((40, 50, 320, 240)));
+        Assert.That(Gpu.ExibicaoEntrelaçada, Is.True);
+        Assert.That(Gpu.Exibicao24Bits, Is.True);
+        Assert.That(Gpu.ExibicaoLigada, Is.True);
+    }
+
+    [Test]
+    public void ResetGraph_limpa_estado_e_so_limpa_VRAM_no_modo_zero()
+    {
+        Gpu.Vram[0] = 0x1234;
+        PsyQ.PutDispEnv(0x80100000);
+        PsyQ.ResetGraph(1);
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x1234));
+        Assert.That(Gpu.ExibicaoLargura, Is.EqualTo(0));
+
+        PsyQ.PutDispEnv(0x80100000);
+        PsyQ.ResetGraph(0);
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0));
+        Assert.That(Gpu.ExibicaoLargura, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void DrawPrim_executa_o_pacote_apos_o_cabecalho()
+    {
+        const uint prim = 0x80100000;
+        ConfigurarAreaTotal();
+        Mem.W8(prim + 3, 3);
+        Mem.W32(prim + 4, 0x400000FF);
+        Mem.W32(prim + 8, 0);
+        Mem.W32(prim + 12, (1u << 16) | 1u);
+
+        PsyQ.DrawPrim(prim);
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[1025], Is.EqualTo(0x001F));
+    }
+
+    [Test]
+    public void DrawOTag_chama_o_callback_de_DrawSync_apos_a_lista()
+    {
+        const uint ot = 0x80100000;
+        Mem.W32(ot, (1u << 24) | 0x00FFFFFF);
+        Mem.W32(ot + 4, 0u);
+        _argumentoCallback = uint.MaxValue;
+        Despacho.Limpar();
+        Despacho.Registrar(typeof(GpuTests).Assembly);
+        PsyQ.DrawSyncCallback(0x80000001);
+
+        try
+        {
+            PsyQ.DrawOTag(ot);
+            Assert.That(_argumentoCallback, Is.EqualTo(0u));
+        }
+        finally
+        {
+            PsyQ.ResetGraph(1);
+            Despacho.Limpar();
+        }
+    }
+
+    [Ps1(0x80000001)]
+    public static void CallbackDrawSyncTeste(uint argumento) => _argumentoCallback = argumento;
 
     private static void EscreverRect(uint endereco, short x, short y, short largura, short altura)
     {
