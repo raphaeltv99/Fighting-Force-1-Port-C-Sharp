@@ -15,6 +15,10 @@ public static class Roteador
     private static uint LerHardware(uint end, int tamanho)
     {
         uint endereco = end & 0x1FFFFFFF;
+        if (endereco >= 0x1F801C00 && endereco < 0x1F802000)
+            return Spu.Ler(endereco, tamanho);
+        if (endereco >= 0x1F8010C0 && endereco < 0x1F8010D0)
+            return Dma4.Ler(endereco, tamanho);
         if (EhRegistradorEmulado(endereco))
             return Valores.TryGetValue(endereco, out uint valor) ? valor : 0;
 
@@ -26,6 +30,16 @@ public static class Roteador
     private static void EscreverHardware(uint end, int tamanho, uint valor)
     {
         uint endereco = end & 0x1FFFFFFF;
+        if (endereco >= 0x1F801C00 && endereco < 0x1F802000)
+        {
+            Spu.Escrever(endereco, tamanho, valor);
+            return;
+        }
+        if (endereco >= 0x1F8010C0 && endereco < 0x1F8010D0)
+        {
+            Dma4.Escrever(endereco, tamanho, valor);
+            return;
+        }
         if (EhRegistradorEmulado(endereco))
         {
             Valores[endereco] = valor;
@@ -37,9 +51,7 @@ public static class Roteador
     }
 
     private static bool EhRegistradorEmulado(uint endereco) =>
-        (endereco >= 0x1F801C00 && endereco < 0x1F802000)
-        || (endereco >= 0x1F8010C0 && endereco < 0x1F8010D0)
-        || endereco == 0x1F8010F0
+        endereco == 0x1F8010F0
         || endereco == 0x1F8010F4
         || endereco == 0x1F801070
         || endereco == 0x1F801074;
