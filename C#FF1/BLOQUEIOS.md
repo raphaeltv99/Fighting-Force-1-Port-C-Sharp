@@ -158,3 +158,13 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
 - Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/80072794_CdGetToc.c`, `referencia/GAME/800727B8_CdGetToc2.c`, `referencia/GAME/800675FC_FUN_800675fc.c`, `referencia/GAME/80072C40_CdSync.c`, `referencia/GAME/80067758_FUN_80067758.c`, `referencia/GAME/800677A0_FUN_800677a0.c`, `referencia/GAME/80073058_CdMix.c`, `referencia/GAME/80067640_FUN_80067640.c`.
 - Decisão: usar os chamadores e a implementação de `CdGetToc2` para os argumentos/retorno que os protótipos decompilados não recuperam; `CdGetToc` retorna 27 e a trilha 1 fica em `loc[1]`. Os demais efeitos seguem a API prescrita na fase.
 - Situação: resolvido em 2026-11-14; testes de busca, leitura, posições, estado e sincronização passaram.
+
+## 2026-11-14 — T7.21 — Retorno de MoveImage em retângulo vazio
+- O que eu estava fazendo: implementar as transferências de imagem da GPU.
+- O que tentei (cada tentativa):
+  - Comparei o retorno prescrito na tabela T7.21 com `referencia/GAME/8006F540_MoveImage.c`.
+- Mensagem de erro exata / saída:
+  - A tabela da fase prescreve retorno `0`; o C de referência inicializa o retorno como `0xFFFFFFFF` e o preserva quando largura ou altura do RECT é zero.
+- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/8006F540_MoveImage.c`, `src/FF1.Psx/PsyQ.Gpu.cs`.
+- Decisão: seguir o C de referência para RECT vazio (`0xFFFFFFFF`); a transferência válida retorna `0`.
+- Situação: resolvido em 2026-11-14; testes de transferência RAM/VRAM e GP0 passaram.

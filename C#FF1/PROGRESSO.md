@@ -98,7 +98,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.18 Polígonos texturizados
 - [x] T7.19 Semitransparência e máscara
 - [x] T7.20 Linhas
-- [ ] T7.21 Transferências de imagem
+- [x] T7.21 Transferências de imagem
 - [ ] T7.22 Ambientes, sincronização, exibição
 - [ ] T7.23 Conferência visual
 - [ ] T7.24 Funções de primitivas (portar)
@@ -177,3 +177,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.18 | Implementados polígonos texturizados com interpolação UV e atualização do texpage pelo UV1. | `dotnet build` 0 avisos/erros; `dotnet test` 92 aprovados
 2026-11-14 | T7.19 | Aplicados os quatro modos de semitransparência e as regras E6 de teste/força do bit de máscara. | `dotnet build` 0 avisos/erros; `dotnet test` 96 aprovados
 2026-11-14 | T7.20 | Implementadas linhas sólidas/Gouraud e polilinhas com Bresenham, marcador de fim e extremos inclusivos. | `dotnet build` 0 avisos/erros; `dotnet test` 100 aprovados
+2026-11-14 | T7.21 | Implementadas transferências RAM↔VRAM, Clear/MoveImage e GP0 0x80/0xA0; retorno especial de MoveImage documentado conforme o C. | `dotnet build` 0 avisos/erros; `dotnet test` 105 aprovados

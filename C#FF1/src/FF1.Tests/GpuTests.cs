@@ -380,6 +380,98 @@ public class GpuTests
         Assert.That(Gpu.Vram[3 * 1024 + 3], Is.EqualTo(0x03E0));
     }
 
+    [Test]
+    public void LoadImage_e_StoreImage_transferem_oito_pixels_entre_RAM_e_VRAM()
+    {
+        const uint rect = 0x80100000;
+        const uint origem = 0x80100100;
+        const uint destino = 0x80100200;
+        EscreverRect(rect, 20, 30, 4, 2);
+        for (int i = 0; i < 8; i++)
+            Mem.W16(origem + (uint)(i * 2), (ushort)(0x1000 + i));
+
+        Assert.That(PsyQ.LoadImage(rect, origem), Is.EqualTo(0u));
+        for (int i = 0; i < 8; i++)
+            Assert.That(Gpu.Vram[30 * 1024 + 20 + i % 4 + (i / 4) * 1024], Is.EqualTo(0x1000 + i));
+
+        Assert.That(PsyQ.StoreImage(rect, destino), Is.EqualTo(0u));
+        for (int i = 0; i < 8; i++)
+            Assert.That(Mem.U16(destino + (uint)(i * 2)), Is.EqualTo(0x1000 + i));
+    }
+
+    [Test]
+    public void MoveImage_preserva_os_dados_ao_sobrepor_a_origem()
+    {
+        const uint rect = 0x80100000;
+        EscreverRect(rect, 10, 20, 3, 1);
+        Gpu.Vram[20 * 1024 + 10] = 1;
+        Gpu.Vram[20 * 1024 + 11] = 2;
+        Gpu.Vram[20 * 1024 + 12] = 3;
+
+        Assert.That(PsyQ.MoveImage(rect, 11, 20), Is.EqualTo(0u));
+        Assert.That(Gpu.Vram[20 * 1024 + 11], Is.EqualTo(1));
+        Assert.That(Gpu.Vram[20 * 1024 + 12], Is.EqualTo(2));
+        Assert.That(Gpu.Vram[20 * 1024 + 13], Is.EqualTo(3));
+    }
+
+    [Test]
+    public void ClearImage_converte_cor_e_preenche_a_area()
+    {
+        const uint rect = 0x80100000;
+        EscreverRect(rect, 5, 6, 2, 2);
+
+        Assert.That(PsyQ.ClearImage(rect, 255, 0, 0), Is.EqualTo(0u));
+        Assert.That(Gpu.Vram[6 * 1024 + 5], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[7 * 1024 + 6], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[8 * 1024 + 5], Is.EqualTo(0));
+    }
+
+    [Test]
+    public void GP0_A0_copia_palavras_empacotadas_para_VRAM()
+    {
+        Gpu.ExecutarGp0(new[]
+        {
+            0xA0000000u,
+            (10u << 16) | 10u,
+            (2u << 16) | 2u,
+            0x22221111u,
+            0x44443333u
+        });
+
+        Assert.That(Gpu.Vram[10 * 1024 + 10], Is.EqualTo(0x1111));
+        Assert.That(Gpu.Vram[10 * 1024 + 11], Is.EqualTo(0x2222));
+        Assert.That(Gpu.Vram[11 * 1024 + 10], Is.EqualTo(0x3333));
+        Assert.That(Gpu.Vram[11 * 1024 + 11], Is.EqualTo(0x4444));
+    }
+
+    [Test]
+    public void GP0_80_copia_retangulo_VRAM_com_sobreposicao()
+    {
+        Gpu.Vram[20] = 1;
+        Gpu.Vram[21] = 2;
+        Gpu.Vram[22] = 3;
+
+        Gpu.ExecutarGp0(new[]
+        {
+            0x80000000u,
+            20u,
+            21u,
+            0x00010003u
+        });
+
+        Assert.That(Gpu.Vram[21], Is.EqualTo(1));
+        Assert.That(Gpu.Vram[22], Is.EqualTo(2));
+        Assert.That(Gpu.Vram[23], Is.EqualTo(3));
+    }
+
+    private static void EscreverRect(uint endereco, short x, short y, short largura, short altura)
+    {
+        Mem.W16(endereco, x);
+        Mem.W16(endereco + 2, y);
+        Mem.W16(endereco + 4, largura);
+        Mem.W16(endereco + 6, altura);
+    }
+
     private static void ConfigurarAreaTotal()
     {
         Gpu.ExecutarGp0(new[]

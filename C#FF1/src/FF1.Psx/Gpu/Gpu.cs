@@ -60,6 +60,36 @@ public static class Gpu
                     i += 3;
                     break;
 
+                case 0x80:
+                    if (i + 3 >= palavras.Length)
+                        throw new InvalidDataException("Pacote GP0 0x80 incompleto.");
+                    CopiarRetanguloVram(palavras[i + 1], palavras[i + 2], palavras[i + 3]);
+                    i += 4;
+                    break;
+
+                case 0xA0:
+                    if (i + 2 >= palavras.Length)
+                        throw new InvalidDataException("Pacote GP0 0xA0 incompleto.");
+                    int larguraA0 = (int)(palavras[i + 2] & 0xFFFF);
+                    int alturaA0 = (int)(palavras[i + 2] >> 16);
+                    ValidarDimensoesTransferencia(larguraA0, alturaA0);
+                    long quantidadePixels = (long)larguraA0 * alturaA0;
+                    long quantidadePalavrasA0 = (quantidadePixels + 1) / 2;
+                    if (i + 3L + quantidadePalavrasA0 > palavras.Length)
+                        throw new InvalidDataException("Dados insuficientes no pacote GP0 0xA0.");
+                    int xA0 = (int)(palavras[i + 1] & 0xFFFF);
+                    int yA0 = (int)(palavras[i + 1] >> 16);
+                    for (int indicePixel = 0; indicePixel < quantidadePixels; indicePixel++)
+                    {
+                        uint dados = palavras[i + 3 + indicePixel / 2];
+                        ushort pixel = (ushort)(indicePixel % 2 == 0 ? dados : dados >> 16);
+                        int x = xA0 + indicePixel % larguraA0;
+                        int y = yA0 + indicePixel / larguraA0;
+                        Vram[IndiceVram(x, y)] = pixel;
+                    }
+                    i += 3 + (int)quantidadePalavrasA0;
+                    break;
+
                 case >= 0x20 and <= 0x23:
                 case >= 0x24 and <= 0x27:
                 case >= 0x28 and <= 0x2B:
@@ -154,6 +184,38 @@ public static class Gpu
 
     public static void Apresentar()
     {
+    }
+
+    internal static int IndiceVram(int x, int y) => (y & 511) * 1024 + (x & 1023);
+
+    private static void CopiarRetanguloVram(uint origem, uint destino, uint wh)
+    {
+        int largura = (int)(wh & 0xFFFF);
+        int altura = (int)(wh >> 16);
+        ValidarDimensoesTransferencia(largura, altura);
+
+        int xOrigem = (int)(origem & 0xFFFF);
+        int yOrigem = (int)(origem >> 16);
+        int xDestino = (int)(destino & 0xFFFF);
+        int yDestino = (int)(destino >> 16);
+        var pixels = new ushort[largura * altura];
+        for (int y = 0; y < altura; y++)
+        {
+            for (int x = 0; x < largura; x++)
+                pixels[y * largura + x] = Vram[IndiceVram(xOrigem + x, yOrigem + y)];
+        }
+
+        for (int y = 0; y < altura; y++)
+        {
+            for (int x = 0; x < largura; x++)
+                Vram[IndiceVram(xDestino + x, yDestino + y)] = pixels[y * largura + x];
+        }
+    }
+
+    internal static void ValidarDimensoesTransferencia(int largura, int altura)
+    {
+        if (largura < 0 || largura > 1024 || altura < 0 || altura > 512)
+            throw new InvalidDataException($"Dimensões de transferência GPU inválidas: {largura}×{altura}.");
     }
 
     private static void PreencherRetangulo(uint comando, uint xy, uint wh)
