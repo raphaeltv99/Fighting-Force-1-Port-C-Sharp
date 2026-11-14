@@ -223,14 +223,102 @@ public class GpuTests
         }
     }
 
+    [Test]
+    public void Retangulo_semitransparente_modo_zero_mistura_metade()
+    {
+        ConfigurarAreaTotal();
+        Gpu.Vram[0] = 0x7FFF;
+
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE1000000u,
+            0x62000000u,
+            0u,
+            0x00010001u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x3DEF));
+    }
+
+    [Test]
+    public void Retangulo_semitransparente_modo_um_soma_canais()
+    {
+        ConfigurarAreaTotal();
+        Gpu.Vram[0] = 0x0421;
+
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE1000020u,
+            0x62080808u,
+            0u,
+            0x00010001u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x0842));
+    }
+
+    [Test]
+    public void Mascara_impede_escrita_sobre_pixel_marcado_e_pode_marcar_o_novo_pixel()
+    {
+        ConfigurarAreaTotal();
+        Gpu.Vram[0] = 0x8001;
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE6000002u,
+            0x60FF0000u,
+            0u,
+            0x00010001u
+        });
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x8001));
+
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE6000001u,
+            0x60FF0000u,
+            0u,
+            0x00010001u
+        });
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0xFC00));
+    }
+
+    [Test]
+    public void Textura_semitransparente_so_mistura_com_texel_STP()
+    {
+        ConfigurarAreaTotal();
+        Gpu.Vram[512] = 0x001F;
+        Gpu.Vram[0] = 0x7FFF;
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE1000108u,
+            0x67000000u,
+            0u,
+            0u,
+            0x00010001u
+        });
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x001F));
+
+        Gpu.Vram[512] = 0x801F;
+        Gpu.Vram[0] = 0x7FFF;
+        Gpu.ExecutarGp0(new[]
+        {
+            0x67000000u,
+            0u,
+            0u,
+            0x00010001u
+        });
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x3DFE));
+    }
+
     private static void ConfigurarAreaTotal()
     {
         Gpu.ExecutarGp0(new[]
         {
             0xE3000000u,
             0xE407FFFFu,
+            0xE1000000u,
             0xE2000000u,
-            0xE5000000u
+            0xE5000000u,
+            0xE6000000u
         });
     }
 }

@@ -230,9 +230,10 @@ public static class Gpu
         }
 
         bool crua = (comando & 1) != 0;
-        DesenharTriangulo(vertices[0], vertices[1], vertices[2], texturizado, crua, uvClut);
+        bool semitransparente = (comando & 2) != 0;
+        DesenharTriangulo(vertices[0], vertices[1], vertices[2], texturizado, crua, semitransparente, uvClut);
         if (quadrilatero)
-            DesenharTriangulo(vertices[1], vertices[2], vertices[3], texturizado, crua, uvClut);
+            DesenharTriangulo(vertices[1], vertices[2], vertices[3], texturizado, crua, semitransparente, uvClut);
 
         i += quantidadePalavras;
     }
@@ -250,7 +251,8 @@ public static class Gpu
     }
 
     private static void DesenharTriangulo(
-        VerticeGpu v0, VerticeGpu v1, VerticeGpu v2, bool texturizado = false, bool crua = false, uint uvClut = 0)
+        VerticeGpu v0, VerticeGpu v1, VerticeGpu v2,
+        bool texturizado = false, bool crua = false, bool semitransparente = false, uint uvClut = 0)
     {
         int minimoX = Math.Min(v0.X, Math.Min(v1.X, v2.X));
         int maximoX = Math.Max(v0.X, Math.Max(v1.X, v2.X));
@@ -300,6 +302,7 @@ public static class Gpu
                 double w1 = (double)e1 / areaAmostrada;
                 double w2 = (double)e2 / areaAmostrada;
                 ushort pixel;
+                bool texelSemitransparente = false;
                 if (texturizado)
                 {
                     int u = Interpolar(v0.U, v1.U, v2.U, w0, w1, w2) & 0xFF;
@@ -307,10 +310,11 @@ public static class Gpu
                     ushort texel = LerTexel(u, v, uvClut);
                     if (texel == 0)
                         continue;
+                    texelSemitransparente = (texel & 0x8000) != 0;
 
                     if (crua)
                     {
-                        pixel = texel;
+                        pixel = (ushort)(texel & 0x7FFF);
                     }
                     else
                     {
@@ -328,7 +332,7 @@ public static class Gpu
                     pixel = (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
                 }
 
-                Vram[y * 1024 + x] = pixel;
+                EscreverPixel(x, y, pixel, semitransparente, texturizado, texelSemitransparente);
             }
         }
     }
@@ -391,6 +395,7 @@ public static class Gpu
             for (int dx = esquerda; dx <= direita; dx++)
             {
                 ushort pixel = corSolida;
+                bool texelSemitransparente = false;
                 if (texturizado)
                 {
                     int u = (uInicial + dx - x) & 0xFF;
@@ -398,10 +403,11 @@ public static class Gpu
                     if (texel == 0)
                         continue;
 
-                    pixel = (comando & 1) != 0 ? texel : Modular(texel, r, g, b);
+                    texelSemitransparente = (texel & 0x8000) != 0;
+                    pixel = (comando & 1) != 0 ? (ushort)(texel & 0x7FFF) : Modular(texel, r, g, b);
                 }
 
-                Vram[(dy & 511) * 1024 + (dx & 1023)] = pixel;
+                EscreverPixel(dx, dy, pixel, (comando & 2) != 0, texturizado, texelSemitransparente);
             }
         }
     }
@@ -452,6 +458,39 @@ public static class Gpu
         int mb = Math.Min(31, (tb * b) >> 7);
         return (ushort)((mb << 10) | (mg << 5) | mr);
     }
+
+    private static void EscreverPixel(
+        int x, int y, ushort pixel, bool semitransparente, bool texturizado, bool texelSemitransparente)
+    {
+        int indice = (y & 511) * 1024 + (x & 1023);
+        ushort destino = Vram[indice];
+        if (VerificarBitMascara && (destino & 0x8000) != 0)
+            return;
+
+        if (semitransparente && (!texturizado || texelSemitransparente))
+            pixel = Misturar(destino, pixel);
+        if (ForcarBitMascara)
+            pixel |= 0x8000;
+
+        Vram[indice] = pixel;
+    }
+
+    private static ushort Misturar(ushort fundo, ushort frente)
+    {
+        int r = MisturarCanal(fundo & 0x1F, frente & 0x1F);
+        int g = MisturarCanal((fundo >> 5) & 0x1F, (frente >> 5) & 0x1F);
+        int b = MisturarCanal((fundo >> 10) & 0x1F, (frente >> 10) & 0x1F);
+        return (ushort)((b << 10) | (g << 5) | r);
+    }
+
+    private static int MisturarCanal(int fundo, int frente) => ModoSemitransparencia switch
+    {
+        0 => (fundo / 2) + (frente / 2),
+        1 => Math.Min(31, fundo + frente),
+        2 => Math.Max(0, fundo - frente),
+        3 => Math.Min(31, fundo + frente / 4),
+        _ => throw new InvalidOperationException($"Modo de semitransparência inválido: {ModoSemitransparencia}.")
+    };
 
     private static int Assinar11(int valor) => (valor & 0x400) != 0 ? valor - 0x800 : valor;
 }

@@ -96,7 +96,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.16 Retângulos e sprites
 - [x] T7.17 Triângulos e quadriláteros
 - [x] T7.18 Polígonos texturizados
-- [ ] T7.19 Semitransparência e máscara
+- [x] T7.19 Semitransparência e máscara
 - [ ] T7.20 Linhas
 - [ ] T7.21 Transferências de imagem
 - [ ] T7.22 Ambientes, sincronização, exibição
@@ -175,3 +175,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.16 | Implementados retângulos sólidos e sprites 4/8/15 bits, incluindo CLUT, janela, transparência de texel zero e modulação. | `dotnet build` 0 avisos/erros; `dotnet test` 88 aprovados
 2026-11-14 | T7.17 | Implementados triângulos/quadriláteros sólidos e Gouraud com amostragem no centro, borda superior-esquerda e interpolação. | `dotnet build` 0 avisos/erros; `dotnet test` 91 aprovados
 2026-11-14 | T7.18 | Implementados polígonos texturizados com interpolação UV e atualização do texpage pelo UV1. | `dotnet build` 0 avisos/erros; `dotnet test` 92 aprovados
+2026-11-14 | T7.19 | Aplicados os quatro modos de semitransparência e as regras E6 de teste/força do bit de máscara. | `dotnet build` 0 avisos/erros; `dotnet test` 96 aprovados
