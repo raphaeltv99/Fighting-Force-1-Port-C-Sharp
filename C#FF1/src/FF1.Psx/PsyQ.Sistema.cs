@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace FF1.Psx;
 
 public static partial class PsyQ
@@ -14,6 +16,11 @@ public static partial class PsyQ
     private static readonly Evento[] Eventos = new Evento[16];
     private static uint CallbackVSync { get; set; }
     private static uint CallbackDrawSync { get; set; }
+    private static readonly Stopwatch RelogioVBlank = Stopwatch.StartNew();
+    private static long UltimoVBlankTicks;
+    private static uint UltimoQuadroVSync;
+    private static long UltimoCicloVSync;
+    private static bool VSyncInicializado;
 
     [Ps1(0x8006CE80)]
     public static int EnterCriticalSection() => 1;
@@ -78,11 +85,86 @@ public static partial class PsyQ
     }
 
     [Ps1(0x80075C14)]
-    public static int ResetCallback()
+    public static void ResetCallback()
     {
         CallbackVSync = 0;
         CallbackDrawSync = 0;
-        return 0;
+    }
+
+    public static void InterrupcaoVBlank()
+    {
+        if (!Plataforma.VelocidadeMaxima)
+        {
+            long proximoVBlank = UltimoVBlankTicks + Stopwatch.Frequency / 60;
+            while (RelogioVBlank.ElapsedTicks < proximoVBlank)
+                Thread.Sleep(1);
+        }
+        UltimoVBlankTicks = RelogioVBlank.ElapsedTicks;
+
+        Plataforma.Janela.ProcessarEventos();
+        if (Plataforma.Janela.DeveFechar)
+            Environment.Exit(0);
+
+        Gpu.Apresentar();
+        Controles.AtualizarBuffers();
+        Audio.ProduzirQuadro();
+        Plataforma.Quadros++;
+        W32(0x8008CAE8, unchecked(U32(0x8008CAE8) + 1u));
+        Mips.ZerarQuadro();
+
+        if (CallbackVSync != 0)
+            Despacho.Chamar(CallbackVSync);
+    }
+
+    [Ps1(0x80075A20)]
+    public static uint VSync(int modo)
+    {
+        InicializarVSync();
+        if (modo < 0)
+        {
+            uint total = U32(0x8008CAE8);
+            AtualizarMarcadoresVSync();
+            return total;
+        }
+
+        if (modo == 1)
+        {
+            long ciclos = Plataforma.Ciclos - UltimoCicloVSync;
+            uint linhas = unchecked((uint)(ciclos * 263 / 564480));
+            AtualizarMarcadoresVSync();
+            return linhas;
+        }
+
+        if (modo == 0)
+        {
+            InterrupcaoVBlank();
+        }
+        else
+        {
+            uint quadroInicial = UltimoQuadroVSync;
+            while (unchecked(U32(0x8008CAE8) - quadroInicial) < (uint)modo)
+                InterrupcaoVBlank();
+        }
+
+        AtualizarMarcadoresVSync();
+        return 263u;
+    }
+
+    [Ps1(0x80075CA4)]
+    public static void VSyncCallback(uint funcao)
+    {
+        CallbackVSync = funcao;
+    }
+
+    public static void Esperar() => InterrupcaoVBlank();
+
+    public static void Instalar()
+    {
+        Mips.QuadroSemVSync = InterrupcaoVBlank;
+        UltimoVBlankTicks = RelogioVBlank.ElapsedTicks;
+        UltimoQuadroVSync = U32(0x8008CAE8);
+        UltimoCicloVSync = Plataforma.Ciclos;
+        VSyncInicializado = true;
     }
 
     [Ps1(0x80079FD4)]
@@ -123,5 +205,22 @@ public static partial class PsyQ
 
         Evento evento = Eventos[(int)(ev & 0xFu)];
         return evento ?? throw new ArgumentOutOfRangeException(nameof(ev), $"Evento não aberto: 0x{ev:X8}");
+    }
+
+    private static void InicializarVSync()
+    {
+        if (VSyncInicializado)
+            return;
+
+        UltimoVBlankTicks = RelogioVBlank.ElapsedTicks;
+        UltimoQuadroVSync = U32(0x8008CAE8);
+        UltimoCicloVSync = Plataforma.Ciclos;
+        VSyncInicializado = true;
+    }
+
+    private static void AtualizarMarcadoresVSync()
+    {
+        UltimoQuadroVSync = U32(0x8008CAE8);
+        UltimoCicloVSync = Plataforma.Ciclos;
     }
 }

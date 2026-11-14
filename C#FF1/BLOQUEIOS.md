@@ -113,3 +113,14 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
 - Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/8006CE40_OpenEvent.c`, `referencia/GAME/8006CE50_TestEvent.c`, `referencia/GAME/8006CE60_EnableEvent.c`, `game/ff1_v3/GAME.EXE.hle`.
 - Decisão: para estes stubs HLE, usar as assinaturas e o comportamento explicitamente definidos na T7.6, sem inferir assinaturas dos stubs. Endereços foram conferidos no C e no `.hle`.
 - Situação: resolvido em 2026-11-14; teste de evento e callback aprovado.
+
+## 2026-11-14 — T7.7 — Tipos de retorno das funções de VSync
+- O que eu estava fazendo: implementar o VBlank e as funções PsyQ de sincronização.
+- O que tentei (cada tentativa):
+  - Comparei as assinaturas prescritas na fase com os C de referência.
+- Mensagem de erro exata / saída:
+  - A fase declara `int VSync(int)` e `int VSyncCallback(uint)` e pede que `ResetCallback` retorne 0.
+  - Os C declaram `uint VSync(int)`, `void VSyncCallback(undefined4)` e `void ResetCallback(void)`.
+- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/80075A20_VSync.c`, `referencia/GAME/80075CA4_VSyncCallback.c`, `referencia/GAME/80075C14_ResetCallback.c`, `src/FF1.Psx/PsyQ.Sistema.cs`.
+- Decisão: conforme orientação do usuário, as assinaturas/retornos dos C prevalecem; os modos de espera continuam seguindo a tabela HLE simplificada da fase.
+- Situação: resolvido em 2026-11-14; os testes de modos, contador RAM e callback passaram.

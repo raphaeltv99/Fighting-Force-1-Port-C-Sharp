@@ -84,7 +84,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.4 sprintf
 - [x] T7.5 rand, srand, __main
 - [x] T7.6 Eventos, seções críticas, callbacks
-- [ ] T7.7 VSync e fim de quadro
+- [x] T7.7 VSync e fim de quadro
 - [ ] T7.8 Contadores (RCnt)
 - [ ] T7.9 Janela com Raylib
 - [ ] T7.10 Controle
@@ -163,3 +163,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.4 | Implementado `sprintf` com formatos, argumentos via Despacho e comportamento da referência para especificadores desconhecidos; divergência documentada em BLOQUEIOS.md. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 62 aprovados
 2026-11-14 | T7.5 | Portados `rand`, `srand` e `__main`; validada a sequência de semente 1 diretamente e via interceptação do interpretador. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 64 aprovados
 2026-11-14 | T7.6 | Implementados eventos, callback de evento, seção crítica, logging PsyQ e HLEs de PC/cache; assinaturas dos stubs documentadas. | `dotnet build` 0 erros (4 avisos CS8981 preexistentes); `dotnet test` 65 aprovados
+2026-11-14 | T7.7 | Implementados VBlank temporizado, contagem em RAM, modos de VSync, callback e conexão com os ciclos MIPS; criados pontos de extensão para GPU, controles e áudio. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 67 aprovados
