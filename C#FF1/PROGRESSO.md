@@ -123,7 +123,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T8.6 M3: menus, controle, fase 1, som
 - [x] T8.7 Gravar/reproduzir entrada (determinismo)
 - [x] T8.8 Verificador por função
-- [ ] T8.9 Comparação de quadros
+- [x] T8.9 Comparação de quadros
 - [ ] T8.10 Registrar o estado
 
 ## Fase 9 — Porte das funções (`docs/fases/FASE_9_PORTE_DAS_FUNCOES.md`)
@@ -201,3 +201,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T8.6 | Confirmados Start, menu, seleção, fase 1, combate e áudio; demonstração repetida por três ciclos sem travar nem fechar. Separadas as posições de leitura de dados e CD-DA para corrigir o fechamento ao voltar ao título. | `dotnet test` 164 aprovados; build Release 0 avisos/erros; reteste manual confirmado pelo usuário
 2026-11-14 | T8.7 | Gravação/reprodução de entrada (`--gravar-entrada`, `--entrada`) e `--hash-quadros` (FNV-1a sem a pilha). Usuário gravou `roteiros/fase1.txt` (2694 mudanças; START no quadro 14339, seleção do personagem e fase 1). | 2×3000 quadros com `fase1.txt`: hashes idênticos; 2×41400 quadros (roteiro inteiro, com carga da fase): idênticos; build Release 0 avisos/erros
 2026-11-14 | T8.8 | `Verificador.cs` (intercepta `Mips.ChamarCSharp`, roda original MIPS e C# a partir do mesmo estado, compara RAM/scratchpad/GTE/retorno ignorando a pilha temporária; jogo segue com o resultado original), `Gte.Salvar/Restaurar`, `--verificar`/`--verificar-feitas` no Boot. PUREZA.tsv: 459 puras, 472 impuras. | `--verificar 80014498` em 3000 quadros: iguais=2, diferentes=0; com 0x180→0x181: diferentes=2 e `RAM 0x800B4360: original=80 C#=81` no log; estrago desfeito; build Release 0 avisos/erros
+2026-11-14 | T8.9 | Opção `--relogio-por-quadro` (`Plataforma.Ciclos` = Quadros×564480; `QuadroSemVSync` só após 50 milhões de instruções) e `ferramentas/comparar_quadros.ps1` (referência com `--sem-csharp-do-jogo` × C# ligado ou `-Ligar LISTA`; mostra o primeiro quadro diferente). Bisseção não foi necessária (só `reset_game_vars` portada). | 3000 quadros de `fase1.txt`: `IGUAIS` (todas e `-Ligar 80014498`); com 0x180→0x181: `DIFERENTE no quadro 22`; estrago desfeito; 167 testes aprovados; build Release 0 avisos/erros

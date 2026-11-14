@@ -19,6 +19,7 @@ public sealed class Opcoes
     public bool SemCSharpDoJogo { get; private set; }
     public string? LigarSomente { get; private set; }
     public string? HashQuadros { get; private set; }
+    public bool RelogioPorQuadro { get; private set; }
 
     private Opcoes()
     {
@@ -74,6 +75,9 @@ public sealed class Opcoes
                     break;
                 case "--ligar-somente":
                     opcoes.LigarSomente = ObterValor(args, ref i, argumento);
+                    break;
+                case "--relogio-por-quadro":
+                    opcoes.RelogioPorQuadro = true;
                     break;
                 case "--hash-quadros":
                     opcoes.HashQuadros = ObterValor(args, ref i, argumento);

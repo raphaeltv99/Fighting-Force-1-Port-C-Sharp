@@ -40,5 +40,10 @@ public static class Plataforma
     public static Action AoCompletarQuadro;
     /// <summary>Relógio virtual em ciclos de CPU (33,8688 MHz). Avança 564480 por quadro.
     /// Usado pelos contadores (RCnt) — determinístico, igual em toda execução.</summary>
-    public static long Ciclos => Quadros * 564480L + Runtime.Mips.InstrucoesNoQuadro;
+    public static long Ciclos => RelogioPorQuadro
+        ? Quadros * 564480L
+        : Quadros * 564480L + Runtime.Mips.InstrucoesNoQuadro;
+    /// <summary>T8.9 (--relogio-por-quadro): o relógio não depende do número de instruções MIPS,
+    /// para que as execuções com e sem C# do jogo vejam os mesmos tempos.</summary>
+    public static bool RelogioPorQuadro;
 }

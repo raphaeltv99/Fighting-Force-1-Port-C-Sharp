@@ -26,6 +26,8 @@ public static class Boot
             Cpu.Reiniciar();
             Gte.Reiniciar();
             Plataforma.Quadros = 0;
+            Plataforma.RelogioPorQuadro = o.RelogioPorQuadro;
+            Mips.LimiteInstrucoesSemVSync = o.RelogioPorQuadro ? Mips.LimiteRelogioPorQuadro : Mips.InstrucoesPorQuadro;
 
             int psyQRegistradas = Despacho.Registrar(typeof(PsyQ).Assembly);
             Log.Info($"Funções PsyQ registradas: {psyQRegistradas}");
@@ -90,6 +92,8 @@ public static class Boot
         finally
         {
             Verificador.Desinstalar();
+            Plataforma.RelogioPorQuadro = false;
+            Mips.LimiteInstrucoesSemVSync = Mips.InstrucoesPorQuadro;
             Plataforma.AoCompletarQuadro = null;
             Plataforma.Janela = new JanelaNula();
             Roteador.LogHardware = false;

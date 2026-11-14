@@ -3,7 +3,7 @@ namespace FF1.Runtime;
 public static class Mips
 {
     public const uint Sentinela = 0xFFFFFFF0;
-    private const long InstrucoesPorQuadro = 564480;
+    public const long InstrucoesPorQuadro = 564480;
     private const int TamanhoRastroPc = 64;
     private const int TamanhoRastroChamadas = 32;
 
@@ -17,6 +17,10 @@ public static class Mips
 
     public static long Instrucoes;
     public static long InstrucoesNoQuadro;
+    /// <summary>Instruções sem VSync até disparar <see cref="QuadroSemVSync"/>.
+    /// Normal: um quadro (564480). Com --relogio-por-quadro: 50 milhões (T8.9).</summary>
+    public static long LimiteInstrucoesSemVSync = InstrucoesPorQuadro;
+    public const long LimiteRelogioPorQuadro = 50_000_000;
     public static bool InterceptarCSharp = true;
     public static Func<uint, uint[], uint> ChamarCSharp = Despacho.ChamarCSharp;
     public static Func<char, uint, uint> ChamarBios;
@@ -88,7 +92,7 @@ public static class Mips
             Cpu.R[Cpu.ZERO] = 0;
             Instrucoes++;
             InstrucoesNoQuadro++;
-            if (InstrucoesNoQuadro >= InstrucoesPorQuadro)
+            if (InstrucoesNoQuadro >= LimiteInstrucoesSemVSync)
             {
                 InstrucoesNoQuadro = 0;
                 QuadroSemVSync?.Invoke();
