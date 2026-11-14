@@ -104,7 +104,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.24 Funções de primitivas (portar)
 - [x] T7.25 InitGeom e geometria
 - [x] T7.26 Arquivos do cartão
-- [ ] T7.27 Funções do cartão
+- [x] T7.27 Funções do cartão
 - [ ] T7.28 Registradores e DMA do SPU
 - [ ] T7.29 Vozes: ADPCM e pitch
 - [ ] T7.30 ADSR, KON/KOFF
@@ -183,3 +183,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.24 | Portadas 19 funções PsyQ de primitivas, ambientes, textura e CLUT; todas comparadas com a versão MIPS em testes diferenciais. A subtração de `get_mode` foi validada como unsigned pelo binário. | `dotnet build` 0 erros (4 avisos CS8981 preexistentes); `dotnet test` 137 aprovados
 2026-11-14 | T7.25 | Implementado `InitGeom`, portadas cinco funções de geometria e corrigida a ponte GTE para índices diretos/deslocados e controles; testes diferenciais confirmaram a escala observada em `VectorNormalS`. | `dotnet build` 0 avisos/erros; `dotnet test` 145 aprovados
 2026-11-14 | T7.26 | Implementados arquivos do cartão `bu00:`/`bu10:`, descritores, eventos, leitura/escrita, formatação, exclusão e listagem `DIRENTRY`. | `dotnet build` 0 avisos/erros; `dotnet test` 146 aprovados
+2026-11-14 | T7.27 | Implementados os stubs do cartão e eventos por porta; o chamador `test_cards` confirma as quatro specs abertas em `0x8006B050`. | `dotnet build` 0 avisos/erros; `dotnet test` 147 aprovados

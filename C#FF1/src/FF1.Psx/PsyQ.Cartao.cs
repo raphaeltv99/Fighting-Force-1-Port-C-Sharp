@@ -207,6 +207,39 @@ public static partial class PsyQ
         return resultado;
     }
 
+    [Ps1(0x8006CE30)]
+    public static int _bu_init() => 1;
+
+    [Ps1(0x8006DE48)]
+    public static int InitCARD(int x) => 1;
+
+    [Ps1(0x8006DE9C)]
+    public static int StartCARD() => 1;
+
+    [Ps1(0x8006DED4)]
+    public static int StopCARD() => 1;
+
+    [Ps1(0x8006DDD0)]
+    public static int _card_info(int canal)
+    {
+        DispararEvento(0xF4000001, EspecificacaoCartao(canal));
+        return 1;
+    }
+
+    [Ps1(0x8006DDE0)]
+    public static int _card_load(int canal)
+    {
+        DispararEvento(0xF4000001, EspecificacaoCartao(canal));
+        return 1;
+    }
+
+    [Ps1(0x8006DDF0)]
+    public static int _card_clear(int canal)
+    {
+        DispararEvento(0xF4000001, EspecificacaoCartao(canal));
+        return 1;
+    }
+
     private static int ProximoDescritor()
     {
         int descritor = 0;
@@ -239,6 +272,13 @@ public static partial class PsyQ
 
     private static string PastaCartao(string dispositivo) =>
         Path.Combine(AppContext.BaseDirectory, "saves", dispositivo);
+
+    private static int EspecificacaoCartao(int canal) => canal switch
+    {
+        0x00 => 0x0004,
+        0x10 => 0x8000,
+        _ => throw new ArgumentOutOfRangeException(nameof(canal), canal, "Canal de cartão inválido.")
+    };
 
     private static void SepararDispositivo(string caminho, bool permitirVazio, bool permitirCuringas,
                                            out string dispositivo, out string componente)

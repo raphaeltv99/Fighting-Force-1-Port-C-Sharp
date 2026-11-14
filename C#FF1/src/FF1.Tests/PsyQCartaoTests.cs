@@ -119,6 +119,42 @@ public class PsyQCartaoTests
         }
     }
 
+    [Test]
+    public void Funcoes_de_cartao_disparam_os_eventos_das_duas_portas()
+    {
+        int[] especificacoes = { 0x0004, 0x8000, 0x0100, 0x2000 };
+        var eventos = new uint[especificacoes.Length];
+        for (int i = 0; i < especificacoes.Length; i++)
+        {
+            eventos[i] = PsyQ.OpenEvent(0xF4000001, especificacoes[i], 0x2000, 0);
+            Assert.That(PsyQ.EnableEvent(eventos[i]), Is.EqualTo(1));
+        }
+
+        Assert.That(PsyQ.InitCARD(0), Is.EqualTo(1));
+        Assert.That(PsyQ.StartCARD(), Is.EqualTo(1));
+        Assert.That(PsyQ.StopCARD(), Is.EqualTo(1));
+        Assert.That(PsyQ._bu_init(), Is.EqualTo(1));
+
+        Assert.That(PsyQ._card_info(0), Is.EqualTo(1));
+        AssertEventosCartao(eventos, especificacoes, 0x0004);
+        Assert.That(PsyQ._card_load(0x10), Is.EqualTo(1));
+        AssertEventosCartao(eventos, especificacoes, 0x8000);
+        Assert.That(PsyQ._card_clear(0), Is.EqualTo(1));
+        AssertEventosCartao(eventos, especificacoes, 0x0004);
+        Assert.That(PsyQ._card_info(0x10), Is.EqualTo(1));
+        AssertEventosCartao(eventos, especificacoes, 0x8000);
+        Assert.That(PsyQ._card_load(0), Is.EqualTo(1));
+        AssertEventosCartao(eventos, especificacoes, 0x0004);
+        Assert.That(PsyQ._card_clear(0x10), Is.EqualTo(1));
+        AssertEventosCartao(eventos, especificacoes, 0x8000);
+    }
+
+    private static void AssertEventosCartao(uint[] eventos, int[] especificacoes, int esperado)
+    {
+        for (int i = 0; i < eventos.Length; i++)
+            Assert.That(PsyQ.TestEvent(eventos[i]), Is.EqualTo(especificacoes[i] == esperado ? 1 : 0));
+    }
+
     private static void EscreverTexto(uint destino, string texto)
     {
         byte[] dados = Encoding.ASCII.GetBytes(texto);
