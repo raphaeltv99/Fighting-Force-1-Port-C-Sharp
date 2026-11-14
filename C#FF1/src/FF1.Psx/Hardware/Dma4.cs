@@ -1,3 +1,5 @@
+using FF1.Psx;
+
 namespace FF1.Psx.Hardware;
 
 public static class Dma4
@@ -79,5 +81,6 @@ public static class Dma4
         ulong quantidadeBytes = blocos * palavrasPorBloco * 4;
         Spu.TransferirDma(EnderecoRam, quantidadeBytes, (Controle & 1) != 0);
         Controle &= ~0x01000000u;
+        PsyQ.DispararEvento(0xF0000009, 0x20);
     }
 }

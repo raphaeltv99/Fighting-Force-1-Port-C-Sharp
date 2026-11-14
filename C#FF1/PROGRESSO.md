@@ -119,7 +119,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T8.1 Opções e boot
 - [x] T8.2 Rastro para depuração
 - [x] T8.3 M1: 300 quadros sem janela
-- [ ] T8.5 M2: primeira imagem
+- [x] T8.5 M2: primeira imagem
 - [ ] T8.6 M3: menus, controle, fase 1, som
 - [ ] T8.7 Gravar/reproduzir entrada (determinismo)
 - [ ] T8.8 Verificador por função
@@ -197,3 +197,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T8.1 | Implementadas opções de linha de comando e Boot do GAME.EXE, seleção de funções C# do jogo e limite de quadros por VBlank. O rastro detalhado fica para T8.2. | `dotnet build` 0 avisos/erros; `dotnet test` 161 aprovados
 2026-11-14 | T8.2 | Adicionados rastros circulares de 64 PCs e 32 chamadas JAL/JALR e logging de cada acesso de hardware sob `--log-hardware`. | teste da instrução inválida aprovado; `dotnet build` 0 avisos/erros
 2026-11-14 | T8.3 | O modo sem janela executou 300 quadros; abriu `\FRONT\ENGLISH.WAD;1` e `\SOUND\SAMPSFE.WAD;1`. | última linha `Fim: 300 quadros`; saída 0; 4 avisos distintos (BIOS A(39), BIOS A(28), leitura e escrita em 0x1F801014)
+2026-11-14 | T8.5 | A janela do jogo foi confirmada pelo usuário; o log registrou o carregamento de `TITLE.WAD`, chamadas a `PutDispEnv` e `DrawOTag`, e atualização da VRAM. Corrigido também o evento de conclusão do DMA4/SPU que prendia o boot. | usuário confirmou a janela com o jogo rodando; `dotnet build` 0 avisos/erros; `dotnet test` 162 aprovados

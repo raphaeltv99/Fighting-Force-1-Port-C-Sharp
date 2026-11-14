@@ -184,15 +184,16 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
 - Arquivos envolvidos: `src/FF1.Psx/Audio.cs`, `src/FF1.App/JanelaRaylib.cs`, `src/FF1.App/Program.cs`, `src/FF1.Tests/AudioTests.cs`.
 - Situação: resolvido em 2026-11-14; após nova execução, o usuário confirmou que ouviu a faixa. T7.31 concluída.
 
-## 2026-11-14 — T8.5 — Confirmação visual indisponível
-- O que eu estava fazendo: verificar se o jogo mostra uma imagem na janela Raylib após executar `dotnet run --project FF1.App -c Release`.
+## 2026-11-14 — T8.5 — Confirmação visual concluída
+- O que eu estava fazendo: verificar a primeira imagem do jogo na janela Raylib após executar `dotnet run --project FF1.App -c Release`.
 - O que tentei (cada tentativa):
-  - Computer Use `getScreenshot`;
-  - Computer Use `getAXStateAndScreenshot`;
-  - nova observação da janela e `getScreenshot({multishot: true})`.
-  - Solicitei a confirmação visual ao usuário, mas ele não estava disponível.
+  - Computer Use `getScreenshot`, `getAXStateAndScreenshot` e captura com `multishot`; o serviço não retornou imagem;
+  - investiguei `SpuIsTransferCompleted`: DMA4 copiava os dados sem sinalizar o evento SPU;
+  - passei a disparar o evento de conclusão após a cópia DMA4 e acrescentei um teste para a transferência;
+  - executei o jogo. O log registrou `TITLE.WAD`, `PutDispEnv` com área 320×256, chamadas a `DrawOTag` e pixels não pretos na VRAM;
+  - o usuário confirmou que apareceu a janela com o jogo rodando.
 - Mensagem de erro exata / saída:
   - `perception note: the requested screenshot could not be captured; accessibility state is returned without an image.`
-  - `The user is not available to answer your question. Choose a pragmatic option best aligned with the context of the request.`
-- Arquivos envolvidos: `src/FF1.App/Boot.cs`, `src/FF1.App/JanelaRaylib.cs`.
-- Situação: T8.5 não verificada; a janela abriu, mas não foi possível confirmar a imagem exibida. T8.6 e tarefas posteriores dependem dessa confirmação.
+  - `Specified argument was out of the range of valid values. (Parameter 'lba'); PC=0x80067868` ocorreu depois, durante o carregamento da fase/demonstração, e não impediu a verificação de T8.5.
+- Arquivos envolvidos: `src/FF1.Psx/Hardware/Dma4.cs`, `src/FF1.Tests/SpuHardwareTests.cs`.
+- Situação: resolvido; confirmação visual recebida e T8.5 marcada como concluída. A falha de LBA permanece para investigação em T8.6.

@@ -32,6 +32,10 @@ public class SpuHardwareTests
     public void DMA4_copia_RAM_para_o_SPU_e_limpa_o_bit_de_inicio()
     {
         const uint enderecoRam = 0x80100000;
+        uint evento = PsyQ.OpenEvent(0xF0000009, 0x20, 0x2000, 0);
+        PsyQ.EnableEvent(evento);
+        Assert.That(PsyQ.TestEvent(evento), Is.EqualTo(0));
+
         for (int i = 0; i < 16; i++)
             Mem.W8(enderecoRam + (uint)i, (uint)(0xA0 + i));
 
@@ -43,6 +47,7 @@ public class SpuHardwareTests
         Assert.That(Spu.Ram.Skip(0x2000).Take(16).ToArray(),
             Is.EqualTo(Enumerable.Range(0xA0, 16).Select(valor => (byte)valor).ToArray()));
         Assert.That(Mem.U32(0x1F8010C8) & 0x01000000, Is.EqualTo(0u));
+        Assert.That(PsyQ.TestEvent(evento), Is.EqualTo(1));
     }
 
     [Test]
