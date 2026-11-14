@@ -103,7 +103,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.23 Conferência visual
 - [x] T7.24 Funções de primitivas (portar)
 - [x] T7.25 InitGeom e geometria
-- [ ] T7.26 Arquivos do cartão
+- [x] T7.26 Arquivos do cartão
 - [ ] T7.27 Funções do cartão
 - [ ] T7.28 Registradores e DMA do SPU
 - [ ] T7.29 Vozes: ADPCM e pitch
@@ -182,3 +182,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.23 | Criado `--teste-gpu` com quadrilátero Gouraud, sprite e linha; captura local confirmou as três primitivas e levou a textura-fonte para fora da área exibida. | `dotnet build` 0 avisos/erros; `dotnet test` 110 aprovados; janela Raylib capturada e inspecionada (confirmação humana indisponível)
 2026-11-14 | T7.24 | Portadas 19 funções PsyQ de primitivas, ambientes, textura e CLUT; todas comparadas com a versão MIPS em testes diferenciais. A subtração de `get_mode` foi validada como unsigned pelo binário. | `dotnet build` 0 erros (4 avisos CS8981 preexistentes); `dotnet test` 137 aprovados
 2026-11-14 | T7.25 | Implementado `InitGeom`, portadas cinco funções de geometria e corrigida a ponte GTE para índices diretos/deslocados e controles; testes diferenciais confirmaram a escala observada em `VectorNormalS`. | `dotnet build` 0 avisos/erros; `dotnet test` 145 aprovados
+2026-11-14 | T7.26 | Implementados arquivos do cartão `bu00:`/`bu10:`, descritores, eventos, leitura/escrita, formatação, exclusão e listagem `DIRENTRY`. | `dotnet build` 0 avisos/erros; `dotnet test` 146 aprovados
