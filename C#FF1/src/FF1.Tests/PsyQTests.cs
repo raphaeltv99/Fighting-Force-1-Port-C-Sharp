@@ -93,6 +93,15 @@ public class PsyQTests
     }
 
     [Test]
+    public void Funcoes_float_produzem_os_resultados_prescritos()
+    {
+        Assert.That(PsyQ.__addsf3(0x3FC00000, 0x40100000), Is.EqualTo(0x40700000u));
+        Assert.That(PsyQ.__divsf3(0x40E00000, 0x40000000), Is.EqualTo(0x40600000u));
+        Assert.That(PsyQ.__fixsfsi(0xC06CCCCD), Is.EqualTo(-3));
+        Assert.That(PsyQ.__floatsisf(5), Is.EqualTo(0x40A00000u));
+    }
+
+    [Test]
     public void RCnt_de_VBlank_conta_os_quadros_desde_o_reset()
     {
         PsyQ.Instalar();
