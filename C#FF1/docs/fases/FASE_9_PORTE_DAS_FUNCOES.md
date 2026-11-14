@@ -28,7 +28,7 @@ Marque mentalmente: há `code *`? array local ou `&local`? `goto`? operador vír
 Cada um tem uma seção no documento 03.
 Se o `.c` tem o aviso "Globals starting with '_' overlap smaller symbols", confira a largura de cada
 escrita/leitura no assembly antes de escolher `W32/W16/W8`:
-`python -I "C#FF1erramentas\desmontar.py" <ENDERECO> --acessos` (ver `01_FATOS`, T9.1).
+`python -I "C#FF1\ferramentas\desmontar.py" <ENDERECO> --acessos` (ver `01_FATOS`, T9.1).
 
 ### Passo 3 — Escrever o C#
 Copie `docs/modelos/MODELO_FUNCAO.cs` para o caminho do `.cs` indicado pelo `proxima` (crie a pasta
