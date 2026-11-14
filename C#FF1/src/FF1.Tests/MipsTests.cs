@@ -2,6 +2,7 @@ using FF1.Runtime;
 using FF1.Psx;
 using NUnit.Framework;
 using System.Diagnostics;
+using System.Reflection;
 
 namespace FF1.Tests;
 
@@ -441,6 +442,182 @@ public class MipsTests
         Assert.That(milhoesPorSegundo, Is.GreaterThanOrEqualTo(30));
     }
 
+    [Test]
+    public void GetGraphType_compara_com_MIPS()
+    {
+        PrepararGame();
+        Mem.W8(0x800872EC, 2);
+        CompararComOriginal(0x8006F09C);
+    }
+
+    [Test]
+    public void GetVideoMode_compara_com_MIPS()
+    {
+        PrepararGame();
+        Mem.W32(0x8008CB18, 0x12345678);
+        CompararComOriginal(0x8007675C);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void get_mode_compara_com_MIPS(byte graphType)
+    {
+        PrepararGame();
+        Mem.W8(0x800872EC, graphType);
+        CompararComOriginal(0x80070344, 1, 2, 0xFFFFFFFF);
+    }
+
+    [Test]
+    public void get_tw_nulo_e_nao_nulo_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x80070580, 0);
+
+        const uint tw = 0x801D1000;
+        Mem.W8(tw, 0x50);
+        Mem.W8(tw + 2, 0xA0);
+        Mem.W16(tw + 4, 0x60);
+        Mem.W16(tw + 6, 0x40);
+        CompararComOriginal(0x80070580, tw);
+    }
+
+    [Test]
+    public void GetClut_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x8006E4E4, 0x2F3, 0x345);
+    }
+
+    [Test]
+    public void SetDefDrawEnv_compara_com_MIPS()
+    {
+        PrepararGame();
+        const uint env = 0x801D1000;
+        Mem.W32(0x8008CB18, 0);
+        Mem.W8(0x800872EC, 0);
+        CompararComOriginal(0x8006E310, env, 32, 48, 320, 0x100);
+
+        Mem.W32(0x8008CB18, 1);
+        Mem.W8(0x800872EC, 2);
+        CompararComOriginal(0x8006E310, env, 40, 56, 320, 0x121);
+    }
+
+    [Test]
+    public void SetDefDispEnv_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x8006E3E0, 0x801D1000, 20, 40, 320, 240);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void GetTPage_compara_com_MIPS(byte graphType)
+    {
+        PrepararGame();
+        Mem.W8(0x800872EC, graphType);
+        CompararComOriginal(0x8006E41C, 2, 3, 0x3FF, 0x300);
+    }
+
+    [Test]
+    public void SetDrawMode_compara_com_MIPS()
+    {
+        PrepararGame();
+        Mem.W8(0x800872EC, 1);
+        const uint prim = 0x801D1000;
+        const uint tw = 0x801D1100;
+        Mem.W8(tw, 0x40);
+        Mem.W8(tw + 2, 0x80);
+        Mem.W16(tw + 4, 0x50);
+        Mem.W16(tw + 6, 0x30);
+        CompararComOriginal(0x80070048, prim, 1, 2, 0x123, tw);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void SetSemiTrans_compara_com_MIPS(int ligado)
+    {
+        PrepararGame();
+        const uint prim = 0x801D1000;
+        Mem.W8(prim + 7, 0xA5);
+        CompararComOriginal(0x8006E6F8, prim, (uint)ligado);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void SetShadeTex_compara_com_MIPS(int ligado)
+    {
+        PrepararGame();
+        const uint prim = 0x801D1000;
+        Mem.W8(prim + 7, 0xA5);
+        CompararComOriginal(0x8006E720, prim, (uint)ligado);
+    }
+
+    [Test]
+    public void SetPolyF3_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x8006E748, 0x801D1000);
+    }
+
+    [Test]
+    public void SetPolyF4_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x8006E798, 0x801D1000);
+    }
+
+    [Test]
+    public void SetPolyG4_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x8006E7C0, 0x801D1000);
+    }
+
+    [Test]
+    public void SetPolyGT4_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x8006E7D4, 0x801D1000);
+    }
+
+    [Test]
+    public void SetSprt_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x8006E810, 0x801D1000);
+    }
+
+    [Test]
+    public void SetBlockFill_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x8006E91C, 0x801D1000);
+    }
+
+    [Test]
+    public void LoadClut_compara_com_MIPS()
+    {
+        PrepararGame();
+        const uint dados = 0x801D2000;
+        for (int i = 0; i < 256; i++)
+            Mem.W16(dados + (uint)(i * 2), (ushort)(i * 3));
+        CompararComOriginal(0x8006E240, dados, 320, 300);
+    }
+
+    [Test]
+    public void LoadClut2_compara_com_MIPS()
+    {
+        PrepararGame();
+        const uint dados = 0x801D2000;
+        for (int i = 0; i < 16; i++)
+            Mem.W16(dados + (uint)(i * 2), (ushort)(i * 5));
+        CompararComOriginal(0x8006E2A8, dados, 320, 300);
+    }
+
     private static void PrepararGame()
     {
         Mem.Zerar();
@@ -448,6 +625,58 @@ public class MipsTests
         Gte.Reiniciar();
         Despacho.Limpar();
         CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+    }
+
+    private static void CompararComOriginal(uint endereco, params uint[] argumentos)
+    {
+        const uint chamador = 0x801D0000;
+        Programa(chamador,
+            Jal(endereco),
+            0,
+            0x02000008,
+            0);
+        byte[] ramInicial = (byte[])Mem.Ram.Clone();
+        byte[] scratchInicial = (byte[])Mem.Scratch.Clone();
+        ushort[] vramInicial = (ushort[])Gpu.Vram.Clone();
+
+        Despacho.Limpar();
+        Despacho.Registrar(typeof(PsyQ).Assembly);
+        try
+        {
+            Despacho.Desligar(endereco);
+            Cpu.Reiniciar();
+            Cpu.R[16] = Mips.Sentinela;
+            uint resultadoOriginal = Mips.Chamar(chamador, argumentos);
+            byte[] ramOriginal = (byte[])Mem.Ram.Clone();
+            byte[] scratchOriginal = (byte[])Mem.Scratch.Clone();
+            ushort[] vramOriginal = (ushort[])Gpu.Vram.Clone();
+
+            Array.Copy(ramInicial, Mem.Ram, Mem.Ram.Length);
+            Array.Copy(scratchInicial, Mem.Scratch, Mem.Scratch.Length);
+            Array.Copy(vramInicial, Gpu.Vram, Gpu.Vram.Length);
+            Cpu.Reiniciar();
+            Cpu.R[16] = Mips.Sentinela;
+            Despacho.Ligar(endereco);
+            uint resultadoCSharp = Mips.Chamar(chamador, argumentos);
+
+            MethodInfo metodo = typeof(PsyQ).GetMethods()
+                .Single(m => m.GetCustomAttribute<Ps1Attribute>()?.Endereco == endereco);
+            if (metodo.ReturnType != typeof(void))
+                Assert.That(resultadoCSharp, Is.EqualTo(resultadoOriginal));
+            // Os quadros temporários das versões MIPS e C# podem ocupar offsets diferentes na pilha.
+            int fimRamComparavel = (int)(Cpu.TopoDaPilha & 0x1FFFFF) - 0x100;
+            Assert.That(Mem.Ram.AsSpan(0, fimRamComparavel).ToArray(),
+                Is.EqualTo(ramOriginal.AsSpan(0, fimRamComparavel).ToArray()));
+            Assert.That(Mem.Scratch, Is.EqualTo(scratchOriginal));
+            Assert.That(Gpu.Vram, Is.EqualTo(vramOriginal));
+        }
+        finally
+        {
+            Array.Copy(ramInicial, Mem.Ram, Mem.Ram.Length);
+            Array.Copy(scratchInicial, Mem.Scratch, Mem.Scratch.Length);
+            Array.Copy(vramInicial, Gpu.Vram, Gpu.Vram.Length);
+            Despacho.Limpar();
+        }
     }
 
     private static void Programa(uint inicio, params uint[] palavras)
