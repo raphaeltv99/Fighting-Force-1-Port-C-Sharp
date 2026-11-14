@@ -69,6 +69,29 @@ public class PsyQCdTests
     }
 
     [Test]
+    public void CdRead_de_dados_nao_corrompe_a_posicao_da_musica()
+    {
+        using ImagemCd cd = ConfigurarCd();
+        const uint nome = 0x80100000;
+        const uint arquivo = 0x80100100;
+        const uint buffer = 0x80101000;
+        const uint locMusica = 0x80102000;
+        TrilhaCd faixa2 = cd.Trilhas.Single(trilha => trilha.Numero == 2);
+        EscreverLoc(locMusica, faixa2.LbaInicio, faixa2.Numero);
+        Assert.That(PsyQ.CdControl(0x03, locMusica, 0), Is.EqualTo(1));
+
+        EscreverTexto(nome, "\\FRONT\\TITLE.WAD;1");
+        Assert.That(PsyQ.CdSearchFile(arquivo, nome), Is.EqualTo(arquivo));
+        Assert.That(PsyQ.CdControl(0x02, arquivo, 0), Is.EqualTo(1));
+        Assert.That(PsyQ.CdRead(1, buffer, 0), Is.True);
+
+        Assert.That(PsyQ.PosicaoCd, Is.EqualTo(faixa2.LbaInicio));
+        Assert.That(PsyQ.CdAudioTocando, Is.True);
+        MusicaCd.LerAmostras(new short[588 * 2], 588);
+        Assert.That(PsyQ.PosicaoCd, Is.EqualTo(faixa2.LbaInicio + 1));
+    }
+
+    [Test]
     public void CdControl_expoe_status_de_musica_e_comandos_de_sincronizacao()
     {
         using ImagemCd _ = ConfigurarCd();
@@ -113,6 +136,33 @@ public class PsyQCdTests
         Assert.That(Mem.U8(resposta + 1), Is.EqualTo(ImagemCd.ParaBcd(minuto)));
         Assert.That(Mem.U8(resposta + 2), Is.EqualTo(ImagemCd.ParaBcd(segundo)));
         Assert.That(Mem.U8(resposta + 3), Is.EqualTo(ImagemCd.ParaBcd(quadro)));
+    }
+
+    [Test]
+    public void CdGetlocP_aceita_inicio_de_trilha_com_quadro_truncado_no_TOC()
+    {
+        using ImagemCd cd = ConfigurarCd();
+        const uint tabela = 0x80100000;
+        const uint parametro = 0x80100100;
+        const uint resposta = 0x80100200;
+        Assert.That(PsyQ.CdGetToc(tabela), Is.EqualTo(27));
+
+        uint locTrilha24 = tabela + 24 * 4;
+        TrilhaCd trilha24 = cd.Trilhas.Single(trilha => trilha.Numero == 24);
+        int lbaToc = ImagemCd.MsfParaLba(
+            ImagemCd.DeBcd(Mem.U8(locTrilha24)),
+            ImagemCd.DeBcd(Mem.U8(locTrilha24 + 1)),
+            ImagemCd.DeBcd(Mem.U8(locTrilha24 + 2)));
+        int quadrosPregap = trilha24.LbaInicio - lbaToc;
+        Assert.That(quadrosPregap, Is.GreaterThan(0));
+        Assert.That(PsyQ.CdControl(0x03, locTrilha24, 0), Is.EqualTo(1));
+
+        Assert.That(PsyQ.CdControlB(0x11, parametro, resposta), Is.True);
+        Assert.That(ImagemCd.DeBcd(Mem.U8(resposta)), Is.EqualTo(24));
+        Assert.That(ImagemCd.DeBcd(Mem.U8(resposta + 1)), Is.Zero);
+        Assert.That(Mem.U8(resposta + 2), Is.Zero);
+        Assert.That(Mem.U8(resposta + 3), Is.Zero);
+        Assert.That(ImagemCd.DeBcd(Mem.U8(resposta + 4)), Is.EqualTo(quadrosPregap));
     }
 
     [Test]

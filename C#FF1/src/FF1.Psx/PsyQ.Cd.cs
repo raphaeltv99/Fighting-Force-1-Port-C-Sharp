@@ -9,6 +9,7 @@ public static partial class PsyQ
     private static Iso9660 _iso9660;
     private static byte _modoCd;
     private static int _nivelDebugCd;
+    private static int _posicaoCdDados;
 
     public static (byte EsqParaEsq, byte EsqParaDir, byte DirParaDir, byte DirParaEsq) VolumesCd { get; private set; }
     public static int PosicaoCd => MusicaCd.PosicaoLba;
@@ -24,6 +25,7 @@ public static partial class PsyQ
         _iso9660 = new Iso9660(imagem);
         MusicaCd.Configurar(imagem);
         _modoCd = 0;
+        _posicaoCdDados = 0;
     }
 
     [Ps1(0x800729DC)]
@@ -31,6 +33,7 @@ public static partial class PsyQ
     {
         _ = ObterImagem();
         _ = ObterIso();
+        _posicaoCdDados = 0;
         MusicaCd.DefinirPosicao(0);
         MusicaCd.Parar();
         MusicaCd.DefinirMudo(false);
@@ -48,7 +51,7 @@ public static partial class PsyQ
             case 0x01:
                 break;
             case 0x02:
-                MusicaCd.DefinirPosicao(LerLbaLoc(parametro));
+                _posicaoCdDados = LerLbaLoc(parametro);
                 break;
             case 0x03:
                 if (parametro != 0)
@@ -99,7 +102,8 @@ public static partial class PsyQ
                 break;
         }
 
-        EscreverByteSeValido(resultado, 0, StatusCd());
+        if (comando != 0x11)
+            EscreverByteSeValido(resultado, 0, StatusCd());
         return sucesso ? 1 : 0;
     }
 
@@ -161,14 +165,14 @@ public static partial class PsyQ
         int bytesPorSetor = (modo & 0x20) != 0 ? 2340 : 2048;
         for (int setor = 0; setor < setores; setor++)
         {
-            int lba = checked(MusicaCd.PosicaoLba + setor);
+            int lba = checked(_posicaoCdDados + setor);
             byte[] dados = (modo & 0x20) != 0
                 ? imagem.LerSetorBruto(lba).AsSpan(12, bytesPorSetor).ToArray()
                 : imagem.LerSetor(lba);
             for (int i = 0; i < dados.Length; i++)
                 Mem.W8(unchecked(buffer + (uint)(setor * bytesPorSetor + i)), dados[i]);
         }
-        MusicaCd.DefinirPosicao(checked(MusicaCd.PosicaoLba + setores));
+        _posicaoCdDados = checked(_posicaoCdDados + setores);
         return true;
     }
 
@@ -250,13 +254,16 @@ public static partial class PsyQ
         TrilhaCd trilha = ObterImagem().Trilhas
             .LastOrDefault(item => lba >= item.LbaArquivo && lba < item.LbaArquivo + item.Setores)
             ?? throw new InvalidOperationException($"A posição atual não pertence a uma trilha: LBA {lba}.");
-        var (relMinuto, relSegundo, relQuadro) =
-            ImagemCd.LbaParaMsf(lba - trilha.LbaInicio - 150);
+        bool noPregap = lba < trilha.LbaInicio;
+        int quadrosRelativos = noPregap ? trilha.LbaInicio - lba : lba - trilha.LbaInicio;
+        int relMinuto = quadrosRelativos / 4500;
+        int relSegundo = quadrosRelativos / 75 % 60;
+        int relQuadro = quadrosRelativos % 75;
         var (absMinuto, absSegundo, absQuadro) = ImagemCd.LbaParaMsf(lba);
         byte[] resposta =
         {
             ImagemCd.ParaBcd(trilha.Numero),
-            ImagemCd.ParaBcd(1),
+            ImagemCd.ParaBcd(noPregap ? 0 : 1),
             ImagemCd.ParaBcd(relMinuto),
             ImagemCd.ParaBcd(relSegundo),
             ImagemCd.ParaBcd(relQuadro),

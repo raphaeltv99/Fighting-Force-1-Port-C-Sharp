@@ -194,6 +194,20 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
   - o usuário confirmou que apareceu a janela com o jogo rodando.
 - Mensagem de erro exata / saída:
   - `perception note: the requested screenshot could not be captured; accessibility state is returned without an image.`
-  - `Specified argument was out of the range of valid values. (Parameter 'lba'); PC=0x80067868` ocorreu depois, durante o carregamento da fase/demonstração, e não impediu a verificação de T8.5.
+  - `Specified argument was out of the range of valid values. (Parameter 'lba'); PC=0x80067868` ocorreu depois, durante o carregamento da fase/demonstração, e não impediu a verificação de T8.5. Essa falha inicial foi corrigida em T8.6; a falha posterior na volta da demonstração está registrada abaixo.
 - Arquivos envolvidos: `src/FF1.Psx/Hardware/Dma4.cs`, `src/FF1.Tests/SpuHardwareTests.cs`.
-- Situação: resolvido; confirmação visual recebida e T8.5 marcada como concluída. A falha de LBA permanece para investigação em T8.6.
+- Situação: resolvido; confirmação visual recebida e T8.5 marcada como concluída. A falha inicial de LBA foi corrigida em T8.6.
+
+## 2026-11-14 — T8.6 — Retorno da demonstração (resolvido)
+- O que eu estava fazendo: verificar resposta ao Enter, menu/seleção, fase 1, jogabilidade, áudio e modo demonstração.
+- O que tentei (cada tentativa):
+  - o usuário confirmou Start, seleção do Smasher, controles, som e combate; depois confirmou que a demonstração começou. A captura mostra `DEMO MODE`;
+  - ao voltar ao título, o log mostra `CdSearchFile nome=\FRONT\TITLE.WAD;1 lba=9017`, seguido da exceção de CD-DA ao chegar ao LBA 9103;
+  - acrescentei um teste reproduzindo a intercalação: iniciar a faixa 2 (LBA 98742), buscar/ler `TITLE.WAD` (LBA 9017). Antes da correção, a posição da música mudava para 9018;
+  - separei a posição de leitura de dados da posição de reprodução CD-DA em `PsyQ.Cd.cs`. O teste agora confirma que a leitura de `TITLE.WAD` não reposiciona nem interrompe a música;
+  - os 9 testes de `PsyQCdTests` passaram; a suíte completa teve 164 aprovados; build Release passou com 0 avisos/erros.
+  - após a correção, o usuário deixou o jogo rodar por três demonstrações; todas terminaram sem travar ou fechar a janela.
+- Mensagem de erro exata / saída:
+  - `A música CD-DA alcançou a trilha de dados no LBA 9103.; PC=0x80066E4C`.
+- Arquivos envolvidos: `src/FF1.Psx/PsyQ.Cd.cs`, `src/FF1.Tests/PsyQCdTests.cs`.
+- Situação: resolvido; os seis itens da T8.6 foram confirmados e a tarefa foi concluída em `PROGRESSO.md`.
