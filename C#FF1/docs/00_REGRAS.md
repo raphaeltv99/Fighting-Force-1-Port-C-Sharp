@@ -13,6 +13,11 @@ registre a contradição em `BLOQUEIOS.md`.
    comentário com `// ?` e acrescente em `NOMES_DEDUZIDOS.md`. **Não renomeie** o método.
 4. **Não "simplifique" nem "modernize"** o código traduzido (não troque laços por LINQ, não crie
    classes, não junte funções). Fidelidade primeiro; refatoração só na fase 10.
+4a. **Divergência entre documento e C de referência.** Se a tabela/assinatura de uma tarefa disser
+    uma coisa e o `.c` de referência mostrar outra (tipo de retorno, parâmetros, valor devolvido em
+   caso de erro), **o C vence**. Não é bloqueio: siga o C, escreva um comentário `// difere da fase: ...`
+   no código e uma linha no Diário. Exceção: quando o `.c` é só um "stub" que salta para a BIOS ou
+   usa `syscall` (não mostra a API real), siga o documento.
 5. Os documentos antigos que falam de "cartas SWORD/HAT", "combate contra chefe", "Final Fantasy"
    eram invenções e foram apagados. Não os recrie.
 

@@ -118,12 +118,24 @@ public static partial class PsyQ
     public static int CdGetToc(uint localizacao)
     {
         IReadOnlyList<TrilhaCd> trilhas = ObterImagem().Trilhas;
-        Mem.W8(localizacao, ImagemCd.ParaBcd(1));
-        Mem.W8(unchecked(localizacao + 1), ImagemCd.ParaBcd(trilhas.Count));
+        // loc[0]: o original faz GetTN e depois GetTD(0) no MESMO buffer de resposta, então o que
+        // fica em loc[0] é a posição do FIM do disco (lead-out), em minuto/segundo, setor 0.
+        TrilhaCd ultima = trilhas[trilhas.Count - 1];
+        var (minFim, segFim, _) = ImagemCd.LbaParaMsf(ultima.LbaArquivo + ultima.Setores);
+        Mem.W8(localizacao, ImagemCd.ParaBcd(minFim));
+        Mem.W8(unchecked(localizacao + 1), ImagemCd.ParaBcd(segFim));
         Mem.W8(unchecked(localizacao + 2), 0);
 
+        // Igual ao CdGetToc2 original (referencia/GAME/800727B8_CdGetToc2.c): o comando GetTD do CD
+        // devolve só minuto e segundo; o original grava o setor como 0 e não mexe no 4º byte.
         foreach (TrilhaCd trilha in trilhas)
-            EscreverLoc(unchecked(localizacao + (uint)(trilha.Numero * 4)), trilha.LbaInicio, trilha.Numero);
+        {
+            uint entrada = unchecked(localizacao + (uint)(trilha.Numero * 4));
+            var (minuto, segundo, _) = ImagemCd.LbaParaMsf(trilha.LbaInicio);
+            Mem.W8(entrada, ImagemCd.ParaBcd(minuto));
+            Mem.W8(unchecked(entrada + 1), ImagemCd.ParaBcd(segundo));
+            Mem.W8(unchecked(entrada + 2), 0);
+        }
 
         return trilhas.Count;
     }

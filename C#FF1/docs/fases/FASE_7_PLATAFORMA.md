@@ -420,7 +420,7 @@ Funções:
 | `CdRead(int setores, uint buffer, int modo)` | copia `setores × 2048` bytes (ou 2340 se `modo & 0x20`) a partir da posição atual para `buffer`; avança a posição; retorna 1 |
 | `CdReadSync(int modo, uint result)` | retorna 0 (nada pendente) |
 | `CdSearchFile(uint fp, uint nome)` | procura `LerTexto(nome)` (maiúsculas) na tabela ISO; se achar, preenche o `CdlFILE` (pos em BCD = LbaParaMsf, trilha 1; size; name) e retorna `fp`; senão retorna 0 e `Log.Aviso` |
-| `CdGetToc(uint loc)` | escreve o CdlLOC do início de cada trilha; retorna 27. **Leia o `.c` de referência e o jogo que a chama para confirmar onde fica a trilha 1** (`loc[0]` ou `loc[1]`) e anote em `01_FATOS_VERIFICADOS.md` |
+| `CdGetToc(uint loc)` | igual ao `CdGetToc2` original: `loc[0]` = **fim do disco** (lead-out); `loc[n]` = início da trilha n (n = 1..27). Só minuto e segundo em BCD, 3º byte = 0, 4º byte não é escrito. Retorna 27 (ver `01_FATOS`, T7.13) |
 | `CdMix(uint atv)` | 4 bytes de volume (esq→esq, esq→dir, dir→dir, dir→esq; 0x80 = 100%); guarde para o mixer |
 | `CdSetDebug(int nivel)` | retorna o nível anterior (0) |
 
@@ -682,7 +682,7 @@ Faça um método auxiliar de teste `CompararComOriginal(uint endereco, params ui
 
 **Passos:**
 - `InitGeom()` (HLE, `0x8007236C`): `Gte.Reiniciar()` e depois os mesmos valores do C original:
-  controle 29 (ZSF3) = `0x155`, 30 (ZSF4) = `0x100`, 26 (H) = `1000`, 27 (DQA) = `0xFFFFEF9E`,
+  (índices da API = controle + 32, ver FASE_5 T5.1) controle 29 (ZSF3) = `0x155`, 30 (ZSF4) = `0x100`, 26 (H) = `1000`, 27 (DQA) = `0xFFFFEF9E`,
   28 (DQB) = `0x01400000`, 24 (OFX) = 0, 25 (OFY) = 0.
 - PORTAR: `SetGeomOffset (0x80072694)`, `SetGeomScreen (0x800726B4)`, `RotTrans (0x800726C4)`,
   `FUN_800724f0 (0x800724F0)`, `VectorNormalS (0x80072480)`.

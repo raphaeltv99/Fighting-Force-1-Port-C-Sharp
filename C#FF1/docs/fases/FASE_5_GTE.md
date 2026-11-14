@@ -199,7 +199,10 @@ acontecer de verdade no jogo, registre em `BLOQUEIOS.md`.
      `int` para os de 32, vetores `short[3]` para V0/V1/V2, `int[3]` para SXY etc. — você escolhe,
      desde que a leitura/escrita siga as tabelas);
    - `public static uint LerDado(int n)`, `public static void EscreverDado(int n, uint v)`;
-   - `public static uint LerControle(int n)`, `public static void EscreverControle(int n, uint v)`;
+   - `public static uint LerControle(int n)`, `public static void EscreverControle(int n, uint v)`.
+     **Atenção à numeração:** na API, os registradores de controle usam os índices **32–63**
+     (controle n da tabela 1.2 = índice `n + 32`; ex.: H = controle 26 = `LerControle(58)`).
+     Isso é o que o código já implementado usa; mantenha.
    - `public static void Reiniciar()` (zera tudo).
 2. Comentário no topo explicando que segue `docs/fases/FASE_5_GTE.md`.
 
@@ -208,7 +211,7 @@ acontecer de verdade no jogo, registre em `BLOQUEIOS.md`.
   `0x0000FFFF` devolve `0xFFFFFFFF` (sinal estendido);
 - escrever 3 valores no dado 15 (SXYP): `0x00010002`, `0x00030004`, `0x00050006` → dado 12 = `0x00010002`,
   13 = `0x00030004`, 14 = `0x00050006`, 15 = `0x00050006`;
-- escrever `0x7FFF` no controle 26 (H) → ler devolve `0x00007FFF`; escrever `0x8000` → ler devolve `0xFFFF8000`;
+- escrever `0x7FFF` no controle 26 (H, índice 58) → ler devolve `0x00007FFF`; escrever `0x8000` → ler devolve `0xFFFF8000`;
 - escrever no dado 28 (IRGB) o valor `0x7FFF` → IR1, IR2, IR3 (dados 9, 10, 11) = `0xF80` cada;
 - escrever `0x00F00000` no dado 30 (LZCS) → dado 31 = 8; escrever `0xFFFFFFFF` → 32; escrever 0 → 32.
 
@@ -240,7 +243,7 @@ exatamente como na seção 3. Zere o FLAG no começo e calcule o bit 31 no fim.
 
 **Verificação:** acrescente os testes abaixo (valores calculados com um modelo de referência e
 conferidos à mão). Em todos: `Gte.Reiniciar()` antes; matriz "identidade" = RT11=RT22=RT33=4096
-(controle 0 = `0x00001000`, controle 2 = `0x00001000`... monte com `EscreverControle`).
+(controle 0 = `0x00001000`, controle 2 = `0x00001000`... monte com `EscreverControle(n + 32, ...)`).
 
 | # | Preparação | Comando | Esperado |
 |---|---|---|---|
@@ -278,9 +281,9 @@ public static partial class Ghidra
     public static void setCopReg(int cop, uint reg, uint valor) => Gte.EscreverDado((int)(reg >> 11), valor);
     public static void setCopReg(int cop, uint reg, int valor) => Gte.EscreverDado((int)(reg >> 11), (uint)valor);
     public static uint getCopReg(int cop, uint reg) => Gte.LerDado((int)(reg >> 11));
-    public static void setCopControlWord(int cop, uint reg, uint valor) => Gte.EscreverControle((int)(reg >> 11), valor);
-    public static void setCopControlWord(int cop, uint reg, int valor) => Gte.EscreverControle((int)(reg >> 11), (uint)valor);
-    public static uint getCopControlWord(int cop, uint reg) => Gte.LerControle((int)(reg >> 11));
+    public static void setCopControlWord(int cop, uint reg, uint valor) => Gte.EscreverControle((int)(reg >> 11) + 32, valor);
+    public static void setCopControlWord(int cop, uint reg, int valor) => Gte.EscreverControle((int)(reg >> 11) + 32, (uint)valor);
+    public static uint getCopControlWord(int cop, uint reg) => Gte.LerControle((int)(reg >> 11) + 32);
     public static void copFunction(int cop, uint comando) => Gte.Comando(comando);
 }
 ```

@@ -58,8 +58,9 @@ a lista da solução mostra os 5 `.csproj`.
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Avisos comuns em código traduzido do Ghidra: código inalcançável, rótulo não usado,
-         variável declarada e não usada, variável atribuída e não usada, função local não usada. -->
-    <NoWarn>$(NoWarn);CS0162;CS0164;CS0168;CS0219;CS8321</NoWarn>
+         variável declarada e não usada, variável atribuída e não usada, função local não usada,
+         nome de tipo só com minúsculas (os apelidos undefined4, longlong... do GlobalUsings). -->
+    <NoWarn>$(NoWarn);CS0162;CS0164;CS0168;CS0219;CS8321;CS8981</NoWarn>
   </PropertyGroup>
 </Project>
 ```

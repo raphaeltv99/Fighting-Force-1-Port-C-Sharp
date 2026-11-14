@@ -39,13 +39,23 @@ public class PsyQCdTests
         const uint loc = 0x80100100;
         const uint buffer = 0x80101000;
 
+        Mem.Preencher(tabela, 0xEE, 28 * 4);
         Assert.That(PsyQ.CdGetToc(tabela), Is.EqualTo(27));
-        Assert.That(Mem.U8(tabela), Is.EqualTo(ImagemCd.ParaBcd(1)));
+        // loc[0] = fim do disco (lead-out): 316875 setores + 150 = 70:27
+        Assert.That(Mem.U8(tabela), Is.EqualTo(ImagemCd.ParaBcd(70)));
         Assert.That(Mem.U8(tabela + 1), Is.EqualTo(ImagemCd.ParaBcd(27)));
+        Assert.That(Mem.U8(tabela + 2), Is.EqualTo(0));
+        Assert.That(Mem.U8(tabela + 3), Is.EqualTo(0xEE));   // o original não escreve o 4º byte
+        // Trilha 1 (LBA 0 = 00:02:00)
         Assert.That(Mem.U8(tabela + 4), Is.EqualTo(0));
         Assert.That(Mem.U8(tabela + 5), Is.EqualTo(ImagemCd.ParaBcd(2)));
         Assert.That(Mem.U8(tabela + 6), Is.EqualTo(0));
-        Assert.That(Mem.U8(tabela + 7), Is.EqualTo(ImagemCd.ParaBcd(1)));
+        Assert.That(Mem.U8(tabela + 7), Is.EqualTo(0xEE));
+        // Trilha 2 (LBA 98742 = 21:58:42): só minuto e segundo, setor zerado como no GetTD
+        Assert.That(Mem.U8(tabela + 8), Is.EqualTo(ImagemCd.ParaBcd(21)));
+        Assert.That(Mem.U8(tabela + 9), Is.EqualTo(ImagemCd.ParaBcd(58)));
+        Assert.That(Mem.U8(tabela + 10), Is.EqualTo(0));
+        Assert.That(Mem.U8(tabela + 11), Is.EqualTo(0xEE));
 
         EscreverLoc(loc, 16, 1);
         Assert.That(PsyQ.CdControl(0x02, loc, 0), Is.EqualTo(1));

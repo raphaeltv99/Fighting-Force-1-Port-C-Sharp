@@ -152,8 +152,9 @@ DIVU: n = R[rs], d = R[rt]
 ## 6. COP2 (GTE)
 
 - `op = 0x12` e bit 25 ligado (`(w & (1 << 25)) != 0`): comando → `Gte.Comando(w & 0x1FFFFFF)`.
-- Senão, por `rs`: `0x00` MFC2 `R[rt] = Gte.LerDado(rd)`; `0x02` CFC2 `R[rt] = Gte.LerControle(rd)`;
-  `0x04` MTC2 `Gte.EscreverDado(rd, R[rt])`; `0x06` CTC2 `Gte.EscreverControle(rd, R[rt])`.
+- Senão, por `rs`: `0x00` MFC2 `R[rt] = Gte.LerDado(rd)`; `0x02` CFC2 `R[rt] = Gte.LerControle(rd + 32)`;
+  `0x04` MTC2 `Gte.EscreverDado(rd, R[rt])`; `0x06` CTC2 `Gte.EscreverControle(rd + 32, R[rt])`.
+  (Controle usa os índices 32–63 na API do `Gte`; ver FASE_5, T5.1.)
 
 ## 7. Laço principal e delay slot
 
