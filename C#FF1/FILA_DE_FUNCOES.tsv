@@ -42,7 +42,7 @@ ordem	endereco	nome	tamanho_bytes	nivel	ciclo	chama_jogo	chama_biblioteca	status
 41	80013848	FUN_80013848	488	0			memset	PENDENTE	
 42	80013A30	FUN_80013a30	104	0				PENDENTE	
 43	8001440C	FUN_8001440c	140	0				PENDENTE	
-44	80014498	reset_game_vars	164	0				PENDENTE	
+44	80014498	reset_game_vars	164	0				FEITO	src/FF1.Game/Funcoes/N00/F_80014498_reset_game_vars.cs
 45	8001614C	FUN_8001614c	304	0				PENDENTE	
 46	8001627C	FUN_8001627c	304	0				PENDENTE	
 47	800163F4	FUN_800163f4	68	0				PENDENTE	

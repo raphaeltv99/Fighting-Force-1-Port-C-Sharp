@@ -415,6 +415,49 @@ public class MipsTests
         Assert.That(Mem.U16(0x800B4318 + 0xF4 + 0x42), Is.EqualTo(0u));
     }
 
+    // T6.7 item 4 (feito junto com a T4.6): a versão C# de reset_game_vars deixa a RAM igual à original.
+    [Test]
+    public void GAME_EXE_reset_game_vars_CSharp_igual_ao_original()
+    {
+        PrepararGame();
+        try
+        {
+            Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+            // estado inicial variado: personagens 0, 2 e 5 ativos, os outros inativos, lixo nos campos
+            for (uint i = 0; i < 8; i++)
+            {
+                uint p = 0x800B4318 + i * 0xF4;
+                Mem.W16(p + 0x34, (i == 0 || i == 2 || i == 5) ? 0u : 0xFFFFu);
+                Mem.W16(p + 0x42, 0x1234); Mem.W16(p + 0x48, 0x5678);
+                Mem.W8(p + 0x9D, 0xAA); Mem.W8(p + 0x9F, 0xBB);
+            }
+            Mem.W32(0x80093E1C, 0xDEADBEEF);
+            byte[] inicial = (byte[])Mem.Ram.Clone();
+
+            Despacho.Desligar(0x80014498);
+            Mips.Chamar(0x80014498);
+            byte[] original = (byte[])Mem.Ram.Clone();
+            Despacho.Ligar(0x80014498);
+
+            Array.Copy(inicial, Mem.Ram, inicial.Length);
+            Despacho.Chamar(0x80014498);
+
+            // ignora só a área de pilha temporária (abaixo do sp atual)
+            uint sp = Cpu.R[Cpu.SP] & 0x1FFFFF;
+            for (int k = 0; k < Mem.Ram.Length; k++)
+            {
+                if (k >= sp - 0x10000 && k < sp + 0x10) continue;
+                Assert.That(Mem.Ram[k], Is.EqualTo(original[k]), $"diferença em 0x{0x80000000 + (uint)k:X8}");
+            }
+            Assert.That(Mem.U16(0x800B4318 + 2 * 0xF4 + 0x48), Is.EqualTo(0x180u));
+            Assert.That(Mem.U16(0x800B4318 + 1 * 0xF4 + 0x42), Is.EqualTo(0x1234u));
+        }
+        finally
+        {
+            Despacho.Limpar();
+        }
+    }
+
     [Test]
     [Explicit("Medição de desempenho do interpretador MIPS")]
     public void Velocidade_do_interpretador_em_loop_de_10_milhoes()
