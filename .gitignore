@@ -1,0 +1,29 @@
+# Este repositório guarda SÓ o porte C# (documentação, ferramentas, código).
+# Os arquivos do jogo (Steam), o CD decifrado (C#FF1/dados) e o código descompilado
+# (C#FF1/referencia) NÃO vão para o Git: são do jogo comercial e são gerados de novo
+# pelas fases 1 e 2 a partir de uma cópia própria do jogo.
+
+# Ignora tudo na raiz...
+/*
+
+# ...menos estes:
+!/.gitignore
+!/AGENTS.md
+!/.continue/
+!/C#FF1/
+
+# Dentro de C#FF1: dados e código gerados ficam de fora
+/C#FF1/dados/
+/C#FF1/referencia/
+
+# Saídas de compilação e arquivos gerados ao rodar
+bin/
+obj/
+.vs/
+*.user
+ff1.log
+verificacao.log
+verificacao_resultado.tsv
+h_*.txt
+saves/
+__pycache__/

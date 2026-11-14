@@ -1,0 +1,69 @@
+# simbolos_jogo.txt — nomes conhecidos do GAME.EXE (Fighting Force 1, SLUS-00433)
+#
+# Formato:
+#   F <endereço> <nome>   função do jogo (o endereço pode estar no meio da função; o Ghidra
+#                         renomeia a função que CONTÉM o endereço)
+#   D <endereço> <nome>   variável global (dado)
+#
+# Fontes (todas verificadas em 2026-11-13):
+#   [lua]    scripts/ff1-addr.lua
+#   [trof]   scripts/fighting-force-ff1-trophies.els (decifrado em C#FF1/dados/scripts_decifrados/)
+#   [debug]  scripts/fighting-force-debug.lua
+#   [start]  lido no código de start (0x8006CD64)
+#
+# REGRA: só adicione uma linha aqui se tiver uma FONTE. Escreva a fonte no comentário.
+# Nomes deduzidos por você (sem fonte) NÃO entram aqui: vão para C#FF1/NOMES_DEDUZIDOS.md.
+
+# ---------- Funções ----------
+F 80015C6C main                     # [start] start chama esta função depois de InitHeap
+F 8005F558 get_pad_data_nt          # [lua]
+F 8005ECC4 find_player_pads         # [lua] (endereço no meio da função)
+F 80014498 reset_game_vars          # [lua]
+F 8006BB44 test_cards               # [lua] testa os Memory Cards
+F 8004B1F4 make_baddie              # [trof] cria inimigo; retorna índice do personagem em v0
+F 8001F468 object_damage_player     # [trof] a0=atacante, a1=alvo, a2=tipo de arma
+F 8001FF08 brk_handler_car          # [trof] objeto quebrável "carro"
+F 80031F64 damage_enemies           # [trof] dano em área
+F 8005EA10 refresh_score            # [trof] a0=jogador, a1=pontuação
+F 80030DBC trg_handler_instoken     # [trof] usar ficha (continue)
+F 8001C4F0 do_detect_sub            # [trof] detecção de golpe corpo-a-corpo
+F 80019C9C weap_enemy               # [trof] golpe com arma; retorna índice do inimigo ou -1
+F 80015720 do_cutscene              # [trof] a0 = número da cena
+F 800690D8 do_memorycard_load       # [trof]
+F 8005A280 run_end_credits          # [trof]
+F 80029684 char_fall_sfx            # [trof] a0 = índice do personagem
+F 800293D8 char_hit_sfx             # [trof] a0 = índice do personagem
+
+# ---------- Dados ----------
+D 800B4318 g_chars                  # [trof] vetor de personagens, 0xF4 bytes cada (índices 0/1 = jogadores)
+D 8009A3C8 g_weapons                # [trof] vetor de armas/objetos, 0x24 bytes cada
+D 80093D58 g_level                  # [trof] número da fase atual (u32, começa em 0)
+D 80093D74 g_difficulty             # [trof] 0=fácil 1=normal 2=difícil (u8)
+D 80093D08 g_attract_mode           # [trof] !=0 durante o modo demonstração
+D 80094288 pad_ids                  # [lua]
+D 80094748 pad1                     # [lua]
+D 80094770 pad2                     # [lua]
+D 800945D4 analog_x                 # [lua]
+D 800945F8 analog_y                 # [lua]
+D 80093566 loading_max_files        # [lua]
+D 80093E0C loading_cur_files        # [lua]
+D 80093BAC current_track            # [lua] trilha de música (CD-DA)
+D 800BBE38 tex_files                # [lua]
+D 80093C14 front_guidance_idx       # [lua]
+D 80093CE8 mc_mode                  # [lua] modo do Memory Card
+D 8009400C njpad                    # [lua]
+D 8008B9D4 gorouaud_greyed          # [lua]
+D 80094698 txt_chooseselback        # [lua]
+D 80092444 txt_pressstart           # [lua]
+D 800265C4 load2_str_file           # [lua]
+D 8009D50C show_card_msg            # [lua]
+D 80092450 txt_memcard_msgs         # [lua: fighting-force-hle.lua] tabela de ponteiros para textos do Memory Card
+
+# Os endereços abaixo ficam FORA da imagem do GAME.EXE (acima de 0x800C1000, na área do heap).
+# O Ghidra não consegue rotulá-los, por isso estão comentados. Use-os como referência no C#.
+#   800CDC84 load2_status        [lua]
+#   800CDC88 load2_max_sectors   [lua]
+#   800CDC8C load2_cur_sectors   [lua]
+#   800CDDAA load2_card_check    [lua]
+#   800C7FA4 load2_file_memory   [lua]
+#   800C7FA8 load2_image_count   [lua]

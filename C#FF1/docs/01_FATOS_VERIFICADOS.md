@@ -1,0 +1,179 @@
+# Fatos verificados
+
+Tudo aqui foi conferido em 2026-11-13 lendo os arquivos. Cada fato tem a **prova** (de onde veio).
+Use estes fatos à vontade. Para acrescentar um fato novo, use a seção do fim e **sempre** coloque a prova.
+
+---
+
+## 1. Arquivos da versão Steam
+
+| Arquivo | O que é | Prova |
+|---|---|---|
+| `game/ff1_v3/DISC.cd` | arquivo `.cue` **cifrado** (texto) | decifrado começa com `FILE "DISC01.cd" BINARY` |
+| `game/ff1_v3/DISC01.cd` | trilha 1 do CD, dados, MODE2/2352, **cifrada** | decifrado: setor 16 contém `CD001` e `PLAYSTATION` |
+| `game/ff1_v3/DISC02.cd` … `DISC27.cd` | trilhas 2–27, **áudio CD-DA** (música), cifradas | `.cue`: `TRACK nn AUDIO` |
+| `data.key` (raiz) | chave de 16 bytes: `70 FB CC 8E 35 A8 0B 66 C0 83 50 E1 8F 42 4D 8B` | leitura direta |
+| `game/ff1_v3/GAME.EXE.hle`, `FF.EXE.hle` | **texto**: mapa `ENDERECO=nome` das funções de biblioteca PsyQ (320 e 166 linhas) | leitura direta |
+| `scripts/*.lua` | scripts do emulador da Steam ("syrup"). `ff1-addr.lua` tem endereços úteis | leitura direta |
+| `scripts/*.els` | scripts Lua **cifrados** com a mesma chave; o de troféus tem nomes de funções originais | decifrado em `dados/scripts_decifrados/` |
+| `libmipsaot-SLUS00433_*.dll` | o MIPS recompilado para x64 pelo emulador da Steam. **Não usamos mais** (o `GAME.EXE` original é melhor) | — |
+| `fighting-force.exe`, `pancake_libretro.dll` | emulador/launcher da Steam. Não é o jogo. | `config.ini`: `core = pancake_libretro` |
+
+### Cifra
+
+XOR simples: `decifrado[N] = cifrado[N] XOR chave[N % 16]`, N = posição do byte no arquivo
+(começando em 0). A mesma regra vale para todos os `.cd` e `.els`.
+Prova: ao decifrar `DISC.cd` sai um `.cue` legível; `DISC01.cd` sai com o padrão de sincronismo
+`00 FF FF FF FF FF FF FF FF FF FF 00` no início de cada setor.
+
+### Formato da trilha de dados (DISC01)
+
+- Setor bruto = 2352 bytes. Dados do usuário = 2048 bytes começando no **byte 24** do setor
+  (MODE2 Form1: 12 de sincronismo + 4 de cabeçalho + 8 de subcabeçalho).
+- Sistema de arquivos ISO9660. Primary Volume Descriptor no setor (LBA) 16.
+- 217 arquivos. A lista completa com LBA, tamanho e MD5 fica em `dados/MANIFESTO.tsv` (fase 1).
+
+### Áudio (DISC02–DISC27)
+
+PCM cru: 16 bits com sinal, estéreo, 44100 Hz, little-endian, sem cabeçalho. Cada arquivo tem
+2 segundos (150 setores de 2352 bytes) de silêncio no início (`INDEX 00 00:00:00`, `INDEX 01 00:02:00`).
+
+---
+
+## 2. Conteúdo do CD (resumo)
+
+| Caminho no CD | Conteúdo |
+|---|---|
+| `SYSTEM.CNF` | `BOOT = cdrom:\SLUS_004.33;1`, `TCB = 4`, `EVENT = 10`, `STACK = 801ffff0` |
+| `SLUS_004.33` | carregador inicial (24 KB) |
+| `FF.EXE` | toca os vídeos `LOGO.FMV` e `FFNEW7.FMV` e depois carrega `cdrom:\GAME.EXE;1` |
+| `GAME.EXE` | **o jogo inteiro** (menus, fases, tudo). É o que portamos. |
+| `CHAR/*.WAD` | personagens: `HAWK.WAD`, `HAWK2.WAD`, `MACE.WAD`, `SMASHER.WAD`, `ALANA.WAD`, `CHARSnn.WAD` por fase |
+| `STGFILES/STAGEnn.WAD` | cenários das fases (`nn` = fase e sub-fase, ex. `11`, `32A`); `STAGEFE.WAD` = front-end |
+| `MODFILES/MODELSnn.WAD` | modelos/objetos por fase |
+| `SOUND/SAMPSnn.WAD` | sons por fase; `SAMPS.WAD` e `SAMPSFE.WAD` gerais/front-end |
+| `AID/LEVnn.MVS`, `AII/LEVnn.INT` | dados por fase (provavelmente roteiros/IA; **não confirmado**) |
+| `CUTFILES/` | cenas (modelos e cenários) |
+| `FRONT/` | telas: `TITLE.WAD`, `LOADING.WAD`, `MEMCARD.WAD`, `CREDITS.WAD`, idiomas `ENGLISH/FRENCH/GERMAN.WAD` |
+| `DEMOS/000.DEM`–`003.DEM` | gravações do modo demonstração |
+| `CONTENTS.DAT`, `MENU.FF` | dados do front-end (formato não analisado) |
+| `G3/`, `KAIN2/`, `TOMB3/`, `MOVIES/` | **demos de outros jogos** (Gex 3, Kain 2, Tomb Raider 3, trailers). Ignorar. |
+
+O `GAME.EXE` contém os nomes desses arquivos como texto (ex. `\CHAR\HAWK.WAD;1`). Prova: busca de
+strings no `GAME.EXE`.
+
+---
+
+## 3. Executáveis (formato PS-X EXE)
+
+Cabeçalho de 0x800 bytes; o código começa no byte 0x800 do arquivo.
+
+| Arquivo | MD5 | Entrada (pc0) | Carrega em | Tamanho do código |
+|---|---|---|---|---|
+| `GAME.EXE` | `710d16162394c279cc45496a09bf8523` | `0x8006CD64` (`start`) | `0x80010000` | `0xB1000` |
+| `FF.EXE` | `99ee15a99a5324de28ae6e2ef130110f` | `0x80010EE4` | `0x80010000` | `0xA5000` |
+| `SLUS_004.33` | `3601e52cb4625a30c7a4588d1e2a89e9` | `0x801FBF00` | `0x801F8000` | `0x5800` |
+
+Campos do cabeçalho: `pc0` no offset 0x10, `gp0` 0x14 (é 0 nos três), `t_addr` 0x18, `t_size` 0x1C,
+`s_addr` (pilha) 0x30. Prova: leitura dos bytes.
+
+### Mapa de memória do GAME.EXE
+
+| Faixa | O que é | Prova |
+|---|---|---|
+| `0x80010000`–`0x8007A0D4` | código (1250 funções) | última função do Ghidra: `_SN_write` em `0x8007A0B4` (24 bytes) |
+| `0x8007A0D4`–`0x80093F40` | dados inicializados (tabelas, textos) | fim do código / início do BSS |
+| `0x80093F40`–`0x800C0D68` | BSS (variáveis zeradas pelo `start`) | código de `start` (0x8006CD64) |
+| `0x800C0D6C`– … | heap (`InitHeap(0x800C0D6C, tamanho)`) | código de `start` |
+| `0x801FFFF0` | topo da pilha | `SYSTEM.CNF` e cabeçalho do EXE |
+| `0x1F800000`–`0x1F8003FF` | scratchpad (1 KB de RAM rápida); o jogo usa ex. `0x1F8003E0`–`0x1F8003F0` | `_DAT_1f8003ec` no C do Ghidra |
+| `0x1F801000`–`0x1F802FFF` | registradores de hardware (GPU, SPU, CD, timers…) | padrão do PS1 |
+
+- **Registrador gp do GAME.EXE = `0x8008D48C`.** Prova: `start` faz `lui gp,0x8009` /
+  `addiu gp,gp,-0x2B74` em `0x8006CDE4`. Para o FF.EXE: `0x800302F0` (mesmo método, em `0x80010EE4`).
+- `start` zera o BSS, chama `InitHeap` e depois chama `main` (`0x80015C6C`).
+
+---
+
+## 4. Funções (resultado da fase 2)
+
+- GAME.EXE: **1250 funções**. **319** são de biblioteca PsyQ (nomeadas pelo `GAME.EXE.hle`),
+  **931** são do jogo. Tamanho total do código do jogo: 367.656 bytes.
+- FF.EXE: 287 funções (166 de biblioteca).
+- Fila de porte: 19 níveis (0 a 18); nenhuma recursão detectada pelas chamadas diretas.
+- **79 funções** fazem chamadas indiretas (ponteiro de função). Exemplo: tabela de funções em
+  `0x8007A0CC` (`PTR_FUN_8007a0cc`) indexada por `DAT_800b434c`.
+- 19 funções do jogo usam o GTE diretamente (`setCopReg`/`getCopReg`/`copFunction` no C).
+- O jogo chama **108 funções de biblioteca diferentes** (lista em `docs/fases/FASE_7_PLATAFORMA.md`).
+
+### Nomes originais conhecidos (todos estão em `ferramentas/simbolos_jogo.txt`)
+
+| Endereço | Nome | Fonte |
+|---|---|---|
+| `0x80015C6C` | `main` | chamada por `start` |
+| `0x80014498` | `reset_game_vars` | `ff1-addr.lua` |
+| `0x8005F558` | `get_pad_data_nt` | `ff1-addr.lua` |
+| `0x8006BB44` | `test_cards` (Memory Card!) | `ff1-addr.lua` |
+| `0x8004B1F4`* | `make_baddie` (cria inimigo, retorna índice) | script de troféus |
+| `0x8001F468` | `object_damage_player` (a0 atacante, a1 alvo, a2 tipo de arma) | script de troféus |
+| `0x8001FF08` | `brk_handler_car` | script de troféus |
+| `0x80031F64` | `damage_enemies` | script de troféus |
+| `0x8005EA10`* | `refresh_score` (a0 jogador, a1 pontuação) | script de troféus |
+| `0x80030DBC` | `trg_handler_instoken` | script de troféus |
+| `0x8001C4F0`* | `do_detect_sub` | script de troféus |
+| `0x80019C9C`* | `weap_enemy` | script de troféus |
+| `0x80015720` | `do_cutscene` (a0 = número da cena) | script de troféus |
+| `0x800690D8` | `do_memorycard_load` | script de troféus |
+| `0x8005A280` | `run_end_credits` | script de troféus |
+| `0x80029684` | `char_fall_sfx` (a0 = índice do personagem) | script de troféus |
+| `0x800293D8` | `char_hit_sfx` (a0 = índice do personagem) | script de troféus |
+
+`*` = o endereço é um ponto **dentro** da função; o nome é da função que o contém.
+
+---
+
+## 5. Estruturas e variáveis do jogo
+
+| Endereço | Significado | Prova |
+|---|---|---|
+| `0x800B4318 + i*0xF4` | personagem `i` (bloco de 0xF4 = 244 bytes). `i = 0,1` são os jogadores; inimigos a partir de 2 | troféus `index_to_addr`; `reset_game_vars` percorre 8 blocos de 0xF4 |
+| personagem `+0x42` (s16) | vida. Máximo = `0x17C` (380) | troféus `get_health`; cheat de vida infinita escreve `0x017C` em `0x800B435A` |
+| personagem `+0xF0` (u32) | ponteiro para o nome (texto) | troféus `get_name` |
+| `0x800B4396` (u8) | índice da arma equipada do jogador 1 (`0xFF` = nenhuma) | troféus `equipped_weapon` |
+| `0x8009A3C8 + i*0x24` | tabela de armas/objetos (0x24 bytes cada); `+0` = tipo | troféus |
+| tipos de arma | `0x01F3` revólver, `0x01FA` lança-foguetes, `0x020B` extintor, `0x0210` roda | troféus (`local ITEM`) |
+| `0x80093D58` (u32) | fase atual (primeira = 0). Valor `0x19` tem tratamento especial em `main` | troféus `get_level`; C de `main` |
+| `0x80093D74` (u8) | dificuldade: 0 fácil, 1 normal, 2 difícil | troféus |
+| `0x80093D08` (u32, só o byte baixo) | ≠ 0 durante o modo demonstração | troféus |
+| `0x80093BAC` | trilha de música atual | `ff1-addr.lua` |
+| `0x80094748`, `0x80094770` | dados do controle 1 e 2 | `ff1-addr.lua` |
+| `0x80092450`… | tabela de ponteiros para os textos do Memory Card | `fighting-force-hle.lua` |
+| `0x800CDC84`–`0x800CDDAA` | variáveis do carregador (`load2_*`), na área do heap | `ff1-addr.lua` |
+
+`reset_game_vars` (prova: o C) percorre os 8 primeiros personagens. Para cada um cujo s16 em
+`+0x34` não é -1, escreve `+0x42 = 0x17C`, `+0x44 = 0x17C`, `+0x46 = 0x17C`, `+0x48 = 0x180` e zera
+os bytes `+0x9D`, `+0x9E`, `+0x9F`. Também escreve 50000 em `0x800941B0` e `0x800941B4`.
+(O ponteiro do C começa em `0x800B43B5` = base + 0x9D; os deslocamentos negativos levam aos campos acima.)
+
+---
+
+## 6. Ferramentas instaladas nesta máquina (verificado)
+
+| Ferramenta | Versão / caminho |
+|---|---|
+| .NET SDK | 8.0.303 |
+| Python | 3.11 (`python`) |
+| Java (JDK) | 21 (Eclipse Adoptium), `JAVA_HOME` definido |
+| Ghidra | 12.1.4 em `C:\Tools\ghidra_12.1.4_PUBLIC` (`GHIDRA_INSTALL_DIR`) |
+
+Limitações descobertas:
+- O servidor MCP **REA** neste Windows **não descompila MIPS** (o Ghidra dele só aceita PE e 6502).
+  Por isso usamos o Ghidra direto, em modo headless, pelo `ferramentas/descompilar.ps1`.
+- O Ghidra **não aceita `#` no caminho do projeto** (`C#FF1` tem `#`). O script já coloca o projeto
+  do Ghidra em `%TEMP%\ff1_ghidra_projeto`.
+
+---
+
+## 7. Acrescentados durante o trabalho
+
+<!-- Formato: - <fato>. Prova: <de onde veio>. (tarefa Tn.n, data) -->
