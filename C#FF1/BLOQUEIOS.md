@@ -91,3 +91,14 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
 - Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/80071B4C_memset.c`, `referencia/GAME/8006D31C_memset.c`, `referencia/GAME/80075320_memcpy.c`, `referencia/GAME/8006D230_memcmp.c`.
 - Decisão: conforme orientação do usuário, os C do Ghidra prevalecem para assinaturas e retornos. Os dois métodos `_80071B4C`/`_80075320` são `void`; `memset` e `memcpy` em `0x8006...` retornam o ponteiro conforme o C; `memcmp` preserva a comparação inicial do `do/while` para `n == 0`. A guarda da fase para `n <= 0` é mantida nas rotinas cujo C faria contagem negativa não terminante.
 - Situação: resolvido em 2026-11-14. Implementação e testes concluídos; `dotnet build` sem avisos/erros e 60 testes aprovados.
+
+## 2026-11-14 — T7.4 — Divergência no formato desconhecido de sprintf
+- O que eu estava fazendo: implementar `sprintf` conforme T7.4.
+- O que tentei (cada tentativa):
+  - Comparei o requisito da fase com `referencia/GAME/8006D4A4_sprintf.c`.
+- Mensagem de erro exata / saída:
+  - A fase pede copiar o formato desconhecido literalmente e emitir `Log.AvisoUmaVez`.
+  - Na referência, `switchD_8006d764_caseD_4d` encerra a saída com NUL quando o especificador é diferente de `%`; o especificador e o restante do formato não são copiados.
+- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/8006D4A4_sprintf.c`, `src/FF1.Psx/PsyQ.Libc.cs`.
+- Decisão: seguindo a orientação do usuário de priorizar os C de referência, um formato desconhecido preserva somente o prefixo já escrito, encerra a formatação e registra um aviso único.
+- Situação: resolvido em 2026-11-14; teste verifica o encerramento no ponto do especificador desconhecido.

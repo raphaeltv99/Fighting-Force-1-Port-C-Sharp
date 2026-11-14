@@ -102,4 +102,77 @@ public class LibcTests
         Assert.That(PsyQ.strncmp(a, b, 2), Is.EqualTo(0));
         Assert.That(PsyQ.strncmp(a, b, 3), Is.LessThan(0));
     }
+
+    [Test]
+    public void Sprintf_formata_valores_textos_largura_precisao_e_retorno()
+    {
+        const uint destino = 0x80010100;
+        const uint formato = 0x80010200;
+        const uint texto = 0x80010300;
+
+        Mem.EscreverTexto(formato, "%d");
+        Assert.That(PsyQ.sprintf(destino, formato, unchecked((uint)-5)), Is.EqualTo(2));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("-5"));
+
+        Mem.EscreverTexto(formato, "%04x");
+        Assert.That(PsyQ.sprintf(destino, formato, 0xAB), Is.EqualTo(4));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("00ab"));
+
+        Mem.EscreverTexto(formato, "%3d|");
+        Assert.That(PsyQ.sprintf(destino, formato, 7), Is.EqualTo(4));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("  7|"));
+
+        Mem.EscreverTexto(texto, "HAWK");
+        Mem.EscreverTexto(formato, "%s-%c");
+        Assert.That(PsyQ.sprintf(destino, formato, texto, 0x41), Is.EqualTo(6));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("HAWK-A"));
+
+        Mem.EscreverTexto(formato, "%2.2x");
+        Assert.That(PsyQ.sprintf(destino, formato, 5), Is.EqualTo(2));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("05"));
+
+        Mem.EscreverTexto(formato, "%08x");
+        Assert.That(PsyQ.sprintf(destino, formato, 0xAB), Is.EqualTo(8));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("000000ab"));
+
+        Mem.EscreverTexto(texto, "HA");
+        Mem.EscreverTexto(formato, "%-4s");
+        Assert.That(PsyQ.sprintf(destino, formato, texto), Is.EqualTo(4));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("HA  "));
+
+        Mem.EscreverTexto(formato, "%%");
+        Assert.That(PsyQ.sprintf(destino, formato), Is.EqualTo(1));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("%"));
+
+        Mem.EscreverTexto(formato, "%p");
+        Assert.That(PsyQ.sprintf(destino, formato, 0xAB), Is.EqualTo(8));
+        Assert.That(Mem.LerTexto(destino), Is.EqualTo("000000AB"));
+    }
+
+    [Test]
+    public void Sprintf_despacho_encaminha_argumentos_da_pilha_e_formato_desconhecido_para_na_referencia()
+    {
+        const uint enderecoSprintf = 0x8006D4A4;
+        const uint destino = 0x80010100;
+        const uint formato = 0x80010200;
+
+        Despacho.Limpar();
+        try
+        {
+            Despacho.Registrar(typeof(PsyQ).Assembly);
+            Assert.That(Despacho.QuantidadeDeParametros(enderecoSprintf), Is.EqualTo(8));
+
+            Mem.EscreverTexto(formato, "%d%d%d%d%d%d");
+            Assert.That(Despacho.Chamar(enderecoSprintf, destino, formato, 1, 2, 3, 4, 5, 6), Is.EqualTo(6u));
+            Assert.That(Mem.LerTexto(destino), Is.EqualTo("123456"));
+
+            Mem.EscreverTexto(formato, "antes%qdepois");
+            Assert.That(Despacho.Chamar(enderecoSprintf, destino, formato), Is.EqualTo(5u));
+            Assert.That(Mem.LerTexto(destino), Is.EqualTo("antes"));
+        }
+        finally
+        {
+            Despacho.Limpar();
+        }
+    }
 }
