@@ -428,7 +428,7 @@ class Tradutor:
 
     def valor(self, e):
         """Transforma um bool C# (comparação) em int 0/1, como no C."""
-        if e.cond:
+        if e.cond or e.tipo[0] == "bool":
             return Expr(f"({e.cod} ? 1 : 0)", INT)
         return e
 
@@ -564,6 +564,11 @@ class Tradutor:
                 return t
             self.revisa(f"global {nome} sem tipo; larguras no assembly: {sorted(larg) or 'nenhuma'} (confira com desmontar.py)")
             return UINT
+        nome_t = self.f.globais.get(end, (None, None))[0] or ""
+        if t[0] == "int" and nome_t.startswith("undefined") and not escrita:
+            sinal = self.sinal_asm(end)
+            if sinal is not None and sinal != t[2]:
+                t = ("int", t[1], sinal)
         if t[0] == "int" and larg and t[1] not in larg and not eh_ptr(t):
             self.revisa(f"{nome}: o cabeçalho diz {t[1]} bytes, o assembly acessa {sorted(larg)} (confira com desmontar.py)")
         return t
@@ -582,6 +587,9 @@ class Tradutor:
             n = idx.const * escala
             if sinal == "-":
                 n = -n
+            # O Ghidra às vezes escreve índices de 64 bits (pbVar1[-0xffffffff00000073]); o endereço
+            # do PS1 tem 32 bits, então só vale o resto: reduz a 32 bits com sinal.
+            n = ((n + (1 << 31)) % (1 << 32)) - (1 << 31)
             if n == 0:
                 return bcod
             if base.const is not None:
@@ -772,7 +780,7 @@ class Tradutor:
     def e_Cast(self, no):
         t = tipo_de_no(no.to_type)
         e = self.expr(no.expr)
-        if e.cond:
+        if e.cond or (e.tipo[0] == "bool" and t[0] != "bool"):
             e = self.valor(e)
         if eh_ptr(t) or t[0] == "code":
             tp = ("ptr", ("code",)) if t[0] == "code" else t
@@ -780,6 +788,9 @@ class Tradutor:
                 return Expr(f"0x{e.const & 0xFFFFFFFF:08X}", tp, const=e.const & 0xFFFFFFFF)
             return Expr(self.cod_end(e), tp)
         if t[0] == "int":
+            if e.const is not None and eh_ptr(e.tipo) and t == INT and e.const & 0xFFFFFFFF >= 0x80000000:
+                # (int)&DAT_x: mantém o endereço visível (fila.py conferir procura por ele)
+                return Expr(f"unchecked((int)0x{e.const & 0xFFFFFFFF:08X}u)", INT)
             if e.const is not None:
                 bits = t[1] * 8
                 v = e.const & ((1 << bits) - 1)

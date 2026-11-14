@@ -151,3 +151,20 @@ tradutor é usado a partir do lote 4.
 A validação também achou um problema do **método** de comparação (não do código portado): veja
 `01_FATOS`, "VBlank forçado no carregamento da fase". Os quadros com VBlank forçado agora aparecem
 como `FORCADO` no `--hash-quadros`.
+
+## 7. Correções feitas durante o uso
+
+| Lote | Problema achado | Correção no tradutor |
+|---|---|---|
+| T9.1 lote 4 | índice de 64 bits do Ghidra (`pbVar1[-0xffffffff00000073]`) | deslocamento constante reduzido a 32 bits com sinal (`pbVar1 - 0x73`) |
+| T9.1 lote 4 | `(int)DAT_800b434c != -1` com cabeçalho `undefined2` saía `U16` (nunca -1) | global `undefinedN` lido com o sinal da instrução do assembly (`lh` → `S16`) |
+| T9.1 lote 4 | `(uint)bVar1` (bool) não compila em C# | bool em contexto numérico vira `(b ? 1 : 0)` |
+| T9.1 lote 4 | `(int)&DAT_8009439c + p` saía `-0x7FF6BC64 + p` (endereço escondido; `fila.py conferir` acusou) | `unchecked((int)0x8009439Cu)` |
+
+## 8. Risco conhecido: divisão inteira
+
+O C# lança exceção em divisão por zero e em `int.MinValue / -1`; o MIPS não (o resultado só fica
+indefinido, e o compilador do jogo põe um `break`, que aqui é o `trap(0x1C00)`/`trap(0x1800)`). Nas
+funções vistas até agora (`8001614C`, `8001627C`, `800164CC`, `80012594`) esses casos não ocorrem
+pela lógica da própria função ou nos roteiros. Ao revisar uma divisão, confira se o divisor pode ser 0.
+Se puder, registre em `BLOQUEIOS.md` (não invente o resultado).
