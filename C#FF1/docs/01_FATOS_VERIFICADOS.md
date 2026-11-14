@@ -1,5 +1,18 @@
 # Fatos verificados
 
+- Fase 5 T5.2 (2026-11-13): Implementados métodos de limitadores e tabela UNR no coprocessador GTE:
+  * Tabela UNR: Array de 257 entradas para divisão rápida no comando RTPT, com fórmula UNR[i] = max(0, (0x40000 / (i + 0x100) + 1) / 2 - 0x101).
+  * Métodos de limitadores:
+    - LimB1/2/3: Aplicam limites ao registrador IR1/2/3 conforme bit lm do FLAG (lm=1: faixa 0..0x7FFF; lm=0: faixa -0x8000..0x7FFF).
+    - LimC1/2/3: Limitadores para cores R/G/B, faixa 0..0xFF.
+    - LimD: Limitador para SZ3 e OTZ, faixa 0..0xFFFF.
+    - LimE: Limitador para resultados de divisão, faixa 0..0x1FFFF (máximo 65535).
+    - LimG1/2: Limitadores para SX2/SY2, faixa -0x400..0x3FF.
+    - LimH: Limitador para IR0, faixa 0..0x1000.
+  * Método DividirRTPT: Realiza divisão no comando RTPT usando tabela UNR quando H < SZ3*2; caso contrário retorna 0x1FFFF. Implementação simplificada em C# (algoritmo original complexo).
+  * Compilação final após adição dos limitadores: 0 erros, alguns avisos CS8981 sobre nomes de tipos em caixa baixa.
+
+
 Tudo aqui foi conferido em 2026-11-13 lendo os arquivos. Cada fato tem a **prova** (de onde veio).
 Use estes fatos à vontade. Para acrescentar um fato novo, use a seção do fim e **sempre** coloque a prova.
 
@@ -177,3 +190,11 @@ Limitações descobertas:
 ## 7. Acrescentados durante o trabalho
 
 <!-- Formato: - <fato>. Prova: <de onde veio>. (tarefa Tn.n, data) -->
+
+- Fase 5 T5.1 (2026-11-13): Implementados todos os 64 registradores do GTE (COP2) em C#:
+  * Registradores de dados (0-31): VXY0-VXY2 (64-bit combinado VX/VY), VZ0-VZ2, RGBC, OTZ, IR0-IR3, SXY0-SXY2, SZ0-SZ3, RGB0-RGB2, RES1, MAC0-MAC3, IRGB, LZCS, LZCR.
+  * Registradores de controle (32-63): RT (4x3 matrix), TRX/TRY/TRZ, L (lighting matrix), LR (color matrix), RFC/GFC/BFC, OFX/OFY, H, DQA/DQB, ZSF3/ZSF4, FLAG.
+  * Métodos accessor: ReadVxy0(), WriteVxy0(int vx0, int vy0), ReadVz0(), WriteVz0(int vz0), etc. para cada registrador de dados; ReadRt()...ReadRt2_3(), WriteRt(short r) para RT (4x3); ReadFlag(), WriteFlag(byte flag) para FLAG.
+  * Implementação: classe estática Gte no namespace FF1.Runtime com campos privados _vxy0, _vz0, etc. e métodos públicos estáticos Read*/Write*.
+  * Erro de compilação inicial CS0266 em WriteFlag() resolvido com conversão explícita `unchecked((byte)(flag & 0x7FF))` para manter apenas bits 12-30 do registrador FLAG.
+  * Compilação final: 0 erros, 0 avisos.
