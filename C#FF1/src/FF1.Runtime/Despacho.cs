@@ -64,6 +64,10 @@ public static class Despacho
     public static int QuantidadeDeParametros(uint endereco) =>
         Metodos.TryGetValue(Normalizar(endereco), out var m) ? m.GetParameters().Length : 0;
 
+    /// <summary>A versão C# devolve valor (não é void)?</summary>
+    public static bool RetornaValor(uint endereco) =>
+        Metodos.TryGetValue(Normalizar(endereco), out var m) && m.ReturnType != typeof(void);
+
     public static IEnumerable<uint> Enderecos => Metodos.Keys;
 
     /// <summary>Chama a função no endereço: C# se existir e estiver ligada; senão a original (MIPS).</summary>

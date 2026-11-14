@@ -35,6 +35,7 @@ public static class Boot
             AplicarFuncoesDoJogo(o);
 
             Mips.Instalar();
+            ConfigurarVerificador(o);
             Roteador.Instalar();
             Roteador.LogHardware = o.LogHardware;
             PsyQ.Instalar();
@@ -88,6 +89,7 @@ public static class Boot
         }
         finally
         {
+            Verificador.Desinstalar();
             Plataforma.AoCompletarQuadro = null;
             Plataforma.Janela = new JanelaNula();
             Roteador.LogHardware = false;
@@ -136,6 +138,40 @@ public static class Boot
             if (!enderecos.Contains(endereco))
                 Log.Aviso($"--ligar-somente: endereço 0x{endereco:X8} não registrado em FF1.Game.");
         }
+    }
+
+    private static void ConfigurarVerificador(Opcoes o)
+    {
+        if (o.Verificar == null && !o.VerificarFeitas)
+            return;
+
+        string pastaPorte = Path.GetDirectoryName(Path.GetFullPath(o.PastaDados))!;
+        var enderecos = new List<uint>();
+        if (o.Verificar != null)
+        {
+            foreach (string item in o.Verificar.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                enderecos.Add(LerEnderecoHex(item, "--verificar"));
+        }
+        if (o.VerificarFeitas)
+        {
+            // FILA_DE_FUNCOES.tsv: ordem, endereco, nome, ..., status (coluna 9)
+            foreach (string linha in File.ReadLines(Path.Combine(pastaPorte, "FILA_DE_FUNCOES.tsv")).Skip(1))
+            {
+                string[] c = linha.Split('\t');
+                if (c.Length > 8 && c[8].Trim() == "FEITO")
+                    enderecos.Add(LerEnderecoHex(c[1], "FILA_DE_FUNCOES.tsv"));
+            }
+        }
+
+        Verificador.Configurar(enderecos.Distinct(), o.MaxVerificacoes, Path.Combine(pastaPorte, "PUREZA.tsv"));
+    }
+
+    private static uint LerEnderecoHex(string item, string origem)
+    {
+        string hexadecimal = item.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? item[2..] : item;
+        if (!uint.TryParse(hexadecimal, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint endereco))
+            throw new ArgumentException($"Endereço inválido em {origem}: {item}");
+        return Despacho.Normalizar(endereco);
     }
 
     private static StreamWriter? AbrirArquivoSaida(string? caminho)
