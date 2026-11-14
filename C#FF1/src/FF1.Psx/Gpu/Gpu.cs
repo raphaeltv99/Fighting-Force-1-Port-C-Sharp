@@ -71,6 +71,13 @@ public static class Gpu
                     ExecutarPoligono(palavras, ref i, comando);
                     break;
 
+                case >= 0x40 and <= 0x43:
+                case >= 0x48 and <= 0x4B:
+                case >= 0x50 and <= 0x53:
+                case >= 0x58 and <= 0x5B:
+                    ExecutarLinha(palavras, ref i, comando);
+                    break;
+
                 case >= 0x60 and <= 0x7F:
                     ExecutarRetangulo(palavras, ref i, comando);
                     break;
@@ -238,6 +245,119 @@ public static class Gpu
         i += quantidadePalavras;
     }
 
+    private static void ExecutarLinha(uint[] palavras, ref int i, byte comando)
+    {
+        int baseComando = comando & 0xFC;
+        bool polilinha = baseComando is 0x48 or 0x58;
+        bool gouraud = baseComando is 0x50 or 0x58;
+        bool semitransparente = (comando & 2) != 0;
+
+        if (polilinha)
+        {
+            ExecutarPolilinha(palavras, ref i, comando, gouraud, semitransparente);
+            return;
+        }
+
+        int quantidade = gouraud ? 4 : 3;
+        if (i + quantidade > palavras.Length)
+            throw new InvalidDataException($"Pacote GP0 0x{comando:X2} incompleto.");
+
+        uint cor0 = palavras[i];
+        VerticeGpu v0 = CriarVertice(palavras[i + 1], cor0);
+        VerticeGpu v1 = gouraud
+            ? CriarVertice(palavras[i + 3], palavras[i + 2])
+            : CriarVertice(palavras[i + 2], cor0);
+        DesenharLinha(v0, v1, semitransparente);
+        i += quantidade;
+    }
+
+    private static void ExecutarPolilinha(
+        uint[] palavras, ref int i, byte comando, bool gouraud, bool semitransparente)
+    {
+        var vertices = new List<VerticeGpu>();
+        uint cor = palavras[i];
+        int indice = i + 1;
+        if (indice >= palavras.Length)
+            throw new InvalidDataException($"Polilinha GP0 0x{comando:X2} incompleta.");
+
+        vertices.Add(CriarVertice(palavras[indice++], cor));
+        bool terminou = false;
+        while (indice < palavras.Length)
+        {
+            if (EhFimPolilinha(palavras[indice]))
+            {
+                indice++;
+                terminou = true;
+                break;
+            }
+
+            if (gouraud)
+            {
+                cor = palavras[indice++];
+                if (indice >= palavras.Length || EhFimPolilinha(palavras[indice]))
+                    throw new InvalidDataException($"Polilinha GP0 0x{comando:X2} sem vértice após a cor.");
+            }
+
+            vertices.Add(CriarVertice(palavras[indice++], cor));
+        }
+
+        if (!terminou || vertices.Count < 2)
+            throw new InvalidDataException($"Polilinha GP0 0x{comando:X2} sem terminador ou com menos de dois vértices.");
+
+        for (int indiceVertice = 0; indiceVertice < vertices.Count - 1; indiceVertice++)
+            DesenharLinha(vertices[indiceVertice], vertices[indiceVertice + 1], semitransparente, indiceVertice > 0);
+
+        i = indice;
+    }
+
+    private static bool EhFimPolilinha(uint palavra) =>
+        (palavra & 0xF000F000) == 0x50005000;
+
+    private static void DesenharLinha(
+        VerticeGpu inicio, VerticeGpu fim, bool semitransparente, bool pularInicio = false)
+    {
+        int dx = Math.Abs(fim.X - inicio.X);
+        int sx = inicio.X < fim.X ? 1 : -1;
+        int dy = -Math.Abs(fim.Y - inicio.Y);
+        int sy = inicio.Y < fim.Y ? 1 : -1;
+        int erro = dx + dy;
+        int passos = Math.Max(dx, -dy);
+        int x = inicio.X;
+        int y = inicio.Y;
+        int passo = 0;
+
+        while (true)
+        {
+            if ((!pularInicio || passo > 0)
+                && x >= AreaX1 && x <= AreaX2 && y >= AreaY1 && y <= AreaY2
+                && x >= 0 && x < 1024 && y >= 0 && y < 512)
+            {
+                double t = passos == 0 ? 0 : (double)passo / passos;
+                int r = Interpolar(inicio.R, fim.R, t);
+                int g = Interpolar(inicio.G, fim.G, t);
+                int b = Interpolar(inicio.B, fim.B, t);
+                ushort pixel = (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
+                EscreverPixel(x, y, pixel, semitransparente, false, false);
+            }
+
+            if (x == fim.X && y == fim.Y)
+                break;
+
+            int erroDuplo = erro * 2;
+            if (erroDuplo >= dy)
+            {
+                erro += dy;
+                x += sx;
+            }
+            if (erroDuplo <= dx)
+            {
+                erro += dx;
+                y += sy;
+            }
+            passo++;
+        }
+    }
+
     private static VerticeGpu CriarVertice(uint xy, uint cor, uint uv = 0)
     {
         return new VerticeGpu(
@@ -358,6 +478,9 @@ public static class Gpu
 
     private static int Interpolar(int c0, int c1, int c2, double w0, double w1, double w2) =>
         Math.Clamp((int)(c0 * w0 + c1 * w1 + c2 * w2), 0, 255);
+
+    private static int Interpolar(int c0, int c1, double t) =>
+        Math.Clamp((int)(c0 + (c1 - c0) * t), 0, 255);
 
     private static void DesenharRetangulo(
         byte comando, uint cor, uint xy, uint uvClut, int largura, int altura, bool texturizado)

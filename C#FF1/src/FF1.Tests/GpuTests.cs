@@ -309,6 +309,77 @@ public class GpuTests
         Assert.That(Gpu.Vram[0], Is.EqualTo(0x3DFE));
     }
 
+    [Test]
+    public void Linha_Bresenham_inclui_os_dois_extremos()
+    {
+        ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[]
+        {
+            0x400000FFu,
+            0u,
+            (3u << 16) | 3u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[1024 + 1], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[2 * 1024 + 2], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[3 * 1024 + 3], Is.EqualTo(0x001F));
+    }
+
+    [Test]
+    public void Polilinha_simples_termina_no_marcador_e_liga_os_segmentos()
+    {
+        ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[]
+        {
+            0x480000FFu,
+            0u,
+            3u,
+            (3u << 16) | 3u,
+            0x50005000u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[3], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[3 * 1024 + 3], Is.EqualTo(0x001F));
+    }
+
+    [Test]
+    public void Linha_Gouraud_interpole_entre_as_cores_dos_extremos()
+    {
+        ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[]
+        {
+            0x500000FFu,
+            0u,
+            0x00FF0000u,
+            (3u << 16) | 3u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[3 * 1024 + 3], Is.EqualTo(0x7C00));
+    }
+
+    [Test]
+    public void Polilinha_Gouraud_lê_cores_e_vertices_ate_o_marcador()
+    {
+        ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[]
+        {
+            0x580000FFu,
+            0u,
+            0x00FF0000u,
+            3u,
+            0x0000FF00u,
+            (3u << 16) | 3u,
+            0x50005000u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[3], Is.EqualTo(0x7C00));
+        Assert.That(Gpu.Vram[3 * 1024 + 3], Is.EqualTo(0x03E0));
+    }
+
     private static void ConfigurarAreaTotal()
     {
         Gpu.ExecutarGp0(new[]
