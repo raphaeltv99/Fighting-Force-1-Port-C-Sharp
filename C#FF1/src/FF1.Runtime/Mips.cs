@@ -27,76 +27,109 @@ public static class Mips
     public static Action QuadroSemVSync;
     public static uint[] Cop0 = new uint[32];
 
+    /// <summary>Endereço do longjmp ORIGINAL (MIPS): restaura os registradores salvos pelo setjmp.</summary>
+    public const uint EnderecoLongjmp = 0x8006DD8C;
+    private static int profundidade;
+
     public static void Executar(uint inicio)
     {
         uint pc = inicio;
         uint proximo = inicio + 4;
         uint alvoPendente = 0xFFFFFFFF;
 
-        while (pc != Sentinela)
+        // Nível desta chamada. O filtro do catch usa o nível LOCAL: no .NET os filtros rodam antes dos
+        // finally das chamadas internas, então o campo ainda teria a profundidade delas.
+        int nivel = ++profundidade;
+        try
         {
-            if (pc == alvoPendente)
+            while (true)
             {
-                alvoPendente = 0xFFFFFFFF;
-                if (InterceptarCSharp && Despacho.Tem(pc))
+                try
                 {
-                    int quantidade = Despacho.QuantidadeDeParametros(pc);
-                    uint[] argumentos = new uint[quantidade];
-                    for (int i = 0; i < quantidade; i++)
+                    while (pc != Sentinela)
                     {
-                        argumentos[i] = i < 4
-                            ? Cpu.R[Cpu.A0 + i]
-                            : Mem.U32(Cpu.R[Cpu.SP] + 0x10u + (uint)(4 * (i - 4)));
-                    }
+                        if (pc == alvoPendente)
+                        {
+                            alvoPendente = 0xFFFFFFFF;
+                            if (InterceptarCSharp && Despacho.Tem(pc))
+                            {
+                                int quantidade = Despacho.QuantidadeDeParametros(pc);
+                                uint[] argumentos = new uint[quantidade];
+                                for (int i = 0; i < quantidade; i++)
+                                {
+                                    argumentos[i] = i < 4
+                                        ? Cpu.R[Cpu.A0 + i]
+                                        : Mem.U32(Cpu.R[Cpu.SP] + 0x10u + (uint)(4 * (i - 4)));
+                                }
 
-                    uint[] preservados =
-                    {
-                        Cpu.R[16], Cpu.R[17], Cpu.R[18], Cpu.R[19],
-                        Cpu.R[20], Cpu.R[21], Cpu.R[22], Cpu.R[23],
-                        Cpu.R[28], Cpu.R[29], Cpu.R[30], Cpu.R[31]
-                    };
-                    uint resultado = 0;
-                    try
-                    {
-                        resultado = ChamarCSharp(pc, argumentos);
-                    }
-                    finally
-                    {
-                        for (int i = 0; i < 8; i++)
-                            Cpu.R[16 + i] = preservados[i];
-                        Cpu.R[28] = preservados[8];
-                        Cpu.R[29] = preservados[9];
-                        Cpu.R[30] = preservados[10];
-                        Cpu.R[31] = preservados[11];
-                    }
+                                uint[] preservados =
+                                {
+                                    Cpu.R[16], Cpu.R[17], Cpu.R[18], Cpu.R[19],
+                                    Cpu.R[20], Cpu.R[21], Cpu.R[22], Cpu.R[23],
+                                    Cpu.R[28], Cpu.R[29], Cpu.R[30], Cpu.R[31]
+                                };
+                                uint resultado = 0;
+                                try
+                                {
+                                    resultado = ChamarCSharp(pc, argumentos);
+                                }
+                                finally
+                                {
+                                    for (int i = 0; i < 8; i++)
+                                        Cpu.R[16 + i] = preservados[i];
+                                    Cpu.R[28] = preservados[8];
+                                    Cpu.R[29] = preservados[9];
+                                    Cpu.R[30] = preservados[10];
+                                    Cpu.R[31] = preservados[11];
+                                }
 
-                    Cpu.R[Cpu.V0] = resultado;
-                    pc = Cpu.R[Cpu.RA];
-                    proximo = unchecked(pc + 4);
-                    continue;
+                                Cpu.R[Cpu.V0] = resultado;
+                                pc = Cpu.R[Cpu.RA];
+                                proximo = unchecked(pc + 4);
+                                continue;
+                            }
+                        }
+
+                        if (ExecutarBios(ref pc, ref proximo))
+                            continue;
+
+                        uint atual = pc;
+                        uint instrucao = Mem.U32(pc);
+                        Cpu.Pc = pc;
+                        RegistrarPc(pc);
+                        pc = proximo;
+                        proximo += 4;
+
+                        ExecutarInstrucao(instrucao, atual, ref proximo, ref alvoPendente);
+
+                        Cpu.R[Cpu.ZERO] = 0;
+                        Instrucoes++;
+                        InstrucoesNoQuadro++;
+                        if (InstrucoesNoQuadro >= LimiteInstrucoesSemVSync)
+                        {
+                            InstrucoesNoQuadro = 0;
+                            QuadroSemVSync?.Invoke();
+                        }
+                    }
+                    return;
+                }
+                catch (SaltoLongoException e) when (nivel == 1)
+                {
+                    // T9.0: um longjmp lançado pelo C# chegou ao nível mais externo do interpretador.
+                    // Continua no longjmp original, que restaura os registradores do setjmp (main em MIPS).
+                    // Níveis internos não capturam: a exceção desfaz as chamadas C# e MIPS do meio.
+                    Log.Info($"longjmp(0x{e.Buffer:X8}, {e.Valor}) do C# capturado; continua no longjmp original");
+                    Cpu.R[Cpu.A0] = e.Buffer;
+                    Cpu.R[Cpu.A1] = (uint)e.Valor;
+                    pc = EnderecoLongjmp;
+                    proximo = pc + 4;
+                    alvoPendente = 0xFFFFFFFF;
                 }
             }
-
-            if (ExecutarBios(ref pc, ref proximo))
-                continue;
-
-            uint atual = pc;
-            uint instrucao = Mem.U32(pc);
-            Cpu.Pc = pc;
-            RegistrarPc(pc);
-            pc = proximo;
-            proximo += 4;
-
-            ExecutarInstrucao(instrucao, atual, ref proximo, ref alvoPendente);
-
-            Cpu.R[Cpu.ZERO] = 0;
-            Instrucoes++;
-            InstrucoesNoQuadro++;
-            if (InstrucoesNoQuadro >= LimiteInstrucoesSemVSync)
-            {
-                InstrucoesNoQuadro = 0;
-                QuadroSemVSync?.Invoke();
-            }
+        }
+        finally
+        {
+            profundidade--;
         }
     }
 
