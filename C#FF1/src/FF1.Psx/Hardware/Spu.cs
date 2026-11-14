@@ -12,7 +12,21 @@ public static class Spu
     public static readonly Voz[] Vozes = Enumerable.Range(0, 24).Select(numero => new Voz(numero)).ToArray();
 
     private static readonly ushort[] Registradores = new ushort[(EnderecoFim - EnderecoBase) / 2];
+    private static readonly int[] VolumesEsquerdos = new int[24];
+    private static readonly int[] VolumesDireitos = new int[24];
     private static uint EnderecoTransferencia;
+    private static int _volumePrincipalEsquerdo;
+    private static int _volumePrincipalDireito;
+    private static int _volumeCdEsquerdo;
+    private static int _volumeCdDireito;
+
+    public static int VolumePrincipalEsquerdo => _volumePrincipalEsquerdo;
+    public static int VolumePrincipalDireito => _volumePrincipalDireito;
+    public static int VolumeCdEsquerdo => _volumeCdEsquerdo;
+    public static int VolumeCdDireito => _volumeCdDireito;
+
+    public static int VolumeVozEsquerdo(int numero) => VolumesEsquerdos[ValidarNumeroVoz(numero)];
+    public static int VolumeVozDireito(int numero) => VolumesDireitos[ValidarNumeroVoz(numero)];
 
     public static uint Ler(uint endereco, int tamanho) => tamanho switch
     {
@@ -51,7 +65,13 @@ public static class Spu
     {
         Array.Clear(Ram);
         Array.Clear(Registradores);
+        Array.Clear(VolumesEsquerdos);
+        Array.Clear(VolumesDireitos);
         EnderecoTransferencia = 0;
+        _volumePrincipalEsquerdo = 0;
+        _volumePrincipalDireito = 0;
+        _volumeCdEsquerdo = 0;
+        _volumeCdDireito = 0;
         foreach (Voz voz in Vozes)
             voz.Reiniciar();
     }
@@ -93,9 +113,9 @@ public static class Spu
         if (alinhado == 0x1F801DAE)
             return (ushort)(Registradores[IndiceRegistrador(0x1F801DAA)] & 0x003F);
         if (alinhado == 0x1F801DB8)
-            return Registradores[IndiceRegistrador(0x1F801D80)];
+            return unchecked((ushort)_volumePrincipalEsquerdo);
         if (alinhado == 0x1F801DBA)
-            return Registradores[IndiceRegistrador(0x1F801D82)];
+            return unchecked((ushort)_volumePrincipalDireito);
         if (alinhado >= 0x1F801E00 && alinhado < 0x1F801E60)
         {
             uint deslocamento = alinhado - 0x1F801E00;
@@ -109,6 +129,7 @@ public static class Spu
         uint alinhado = endereco & ~1u;
         int indice = IndiceRegistrador(alinhado);
         Registradores[indice] = valor;
+        AtualizarVolume(alinhado, valor);
 
         if (alinhado == 0x1F801DA6)
             EnderecoTransferencia = ((uint)valor << 3) & MascaraRam;
@@ -122,6 +143,45 @@ public static class Spu
             IniciarVozes(alinhado, valor);
         else if (alinhado == 0x1F801D8C || alinhado == 0x1F801D8E)
             SoltarVozes(alinhado, valor);
+    }
+
+    private static void AtualizarVolume(uint endereco, ushort valor)
+    {
+        if (endereco >= EnderecoBase && endereco < EnderecoBase + 0x180)
+        {
+            uint deslocamento = endereco - EnderecoBase;
+            int numero = (int)(deslocamento / 0x10);
+            uint registrador = deslocamento % 0x10;
+            if ((valor & 0x8000) != 0)
+                return;
+            if (registrador == 0)
+                VolumesEsquerdos[numero] = VolumeFixo(valor);
+            else if (registrador == 2)
+                VolumesDireitos[numero] = VolumeFixo(valor);
+        }
+        else if (endereco == 0x1F801D80 && (valor & 0x8000) == 0)
+            _volumePrincipalEsquerdo = VolumeFixo(valor);
+        else if (endereco == 0x1F801D82 && (valor & 0x8000) == 0)
+            _volumePrincipalDireito = VolumeFixo(valor);
+        else if (endereco == 0x1F801DB0 && (valor & 0x8000) == 0)
+            _volumeCdEsquerdo = VolumeFixo(valor);
+        else if (endereco == 0x1F801DB2 && (valor & 0x8000) == 0)
+            _volumeCdDireito = VolumeFixo(valor);
+    }
+
+    private static int VolumeFixo(ushort valor)
+    {
+        int volume = valor & 0x7FFF;
+        if ((volume & 0x4000) != 0)
+            volume -= 0x8000;
+        return volume * 2;
+    }
+
+    private static int ValidarNumeroVoz(int numero)
+    {
+        if ((uint)numero >= Vozes.Length)
+            throw new ArgumentOutOfRangeException(nameof(numero));
+        return numero;
     }
 
     private static void IniciarVozes(uint endereco, ushort mascara)

@@ -108,7 +108,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.28 Registradores e DMA do SPU
 - [x] T7.29 Vozes: ADPCM e pitch
 - [x] T7.30 ADSR, KON/KOFF
-- [ ] T7.31 Mistura e saída de áudio
+- [x] T7.31 Mistura e saída de áudio
 - [ ] T7.32 SPU com a biblioteca original
 - [ ] T7.33 Float
 - [ ] T7.34 Pontes Spu*
@@ -187,3 +187,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.28 | Implementados registradores SPU, RAM/FIFO de 512 KB e DMA4 bidirecional, com roteamento de hardware. | `dotnet build` 0 avisos/erros; `dotnet test` 151 aprovados
 2026-11-14 | T7.29 | Criadas as 24 vozes com decodificação ADPCM, histórico de predição, avanço fracionário por pitch e marcação de ENDX. | `dotnet build` 0 avisos/erros; `dotnet test` 154 aprovados
 2026-11-14 | T7.30 | Integrados envelopes ADSR, leitura do volume atual e registradores KON/KOFF para iniciar e liberar vozes. | `dotnet build` 0 avisos/erros; `dotnet test` 155 aprovados
+2026-11-14 | T7.31 | Implementadas mistura das vozes e do CD-DA e saída estéreo Raylib; usuário confirmou que ouviu a faixa 2. | `dotnet build` 0 avisos/erros; `dotnet test` 156 aprovados; `--teste-som` executado por 10 segundos e audível

@@ -1,6 +1,8 @@
 ﻿// Ponto de entrada do porte de Fighting Force 1 (PS1, SLUS-00433) para C#.
 // O conteúdo real é escrito na fase 8 (Boot) — por enquanto só identifica o programa.
 using FF1.Psx;
+using FF1.Psx.Cd;
+using FF1.Psx.Hardware;
 using FF1.Runtime;
 
 namespace FF1.App;
@@ -9,6 +11,9 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        if (args.Contains("--teste-som", StringComparer.Ordinal))
+            return ExecutarTesteSom();
+
         if (args.Contains("--teste-gpu", StringComparer.Ordinal))
             return ExecutarTesteGpu();
 
@@ -35,6 +40,45 @@ public static class Program
         }
 
         Console.WriteLine("Fighting Force 1 (SLUS-00433) - porte C#. Ainda sem boot (fase 8).");
+        return 0;
+    }
+
+    private static int ExecutarTesteSom()
+    {
+        using var janela = new JanelaRaylib();
+        IJanela janelaAnterior = Plataforma.Janela;
+        Plataforma.Janela = janela;
+
+        try
+        {
+            Roteador.Instalar();
+            Spu.Reiniciar();
+            using var imagem = new ImagemCd(CaminhoDisc01());
+            PsyQ.ConfigurarCd(imagem);
+            PsyQ.CdInit();
+
+            const uint mix = 0x80100000;
+            Mem.W8(mix, 0x80);
+            Mem.W8(mix + 1, 0);
+            Mem.W8(mix + 2, 0x80);
+            Mem.W8(mix + 3, 0);
+            PsyQ.CdMix(mix);
+            Mem.W16(0x1F801DB0, 0x3FFF);
+            Mem.W16(0x1F801DB2, 0x3FFF);
+            Mem.W16(0x1F801D80, 0x3FFF);
+            Mem.W16(0x1F801D82, 0x3FFF);
+
+            int lbaFaixaDois = imagem.Trilhas.Single(trilha => trilha.Numero == 2).LbaArquivo;
+            MusicaCd.Tocar(lbaFaixaDois);
+            for (int quadro = 0; quadro < 600 && !janela.DeveFechar; quadro++)
+                PsyQ.VSync(0);
+            MusicaCd.Parar();
+        }
+        finally
+        {
+            Plataforma.Janela = janelaAnterior;
+        }
+
         return 0;
     }
 
@@ -117,6 +161,16 @@ public static class Program
         Mem.W16(endereco + 2, y);
         Mem.W16(endereco + 4, largura);
         Mem.W16(endereco + 6, altura);
+    }
+
+    private static string CaminhoDisc01()
+    {
+        DirectoryInfo diretorio = new(AppContext.BaseDirectory);
+        while (diretorio != null && !Directory.Exists(Path.Combine(diretorio.FullName, "dados")))
+            diretorio = diretorio.Parent;
+        if (diretorio == null)
+            throw new DirectoryNotFoundException("Não achei a pasta C#FF1/dados.");
+        return Path.Combine(diretorio.FullName, "dados", "DISC01.bin");
     }
 
     private static uint Coordenada(ushort x, ushort y) => ((uint)y << 16) | x;

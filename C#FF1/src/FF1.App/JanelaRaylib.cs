@@ -9,8 +9,15 @@ public sealed class JanelaRaylib : IJanela, IDisposable
 {
     private const int LarguraTextura = 640;
     private const int AlturaTextura = 512;
+    private const int QuadrosAudio = 735;
+    private const int CapacidadeAudioQuadros = 44100 * 2;
     private readonly Texture2D _textura;
     private readonly Color[] _pixels = new Color[LarguraTextura * AlturaTextura];
+    private readonly AudioStream _audioStream;
+    private readonly short[] _filaAudio = new short[CapacidadeAudioQuadros * 2];
+    private readonly short[] _blocoAudio = new short[QuadrosAudio * 2];
+    private int _inicioFilaAudio;
+    private int _quadrosNaFilaAudio;
     private bool _disposed;
 
     public JanelaRaylib()
@@ -18,6 +25,11 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         SetConfigFlags(ConfigFlags.ResizableWindow);
         InitWindow(960, 720, "Fighting Force 1 - C#");
         InitAudioDevice();
+        SetAudioStreamBufferSizeDefault(QuadrosAudio);
+        _audioStream = LoadAudioStream(44100, 16, 2);
+        if (!IsAudioStreamValid(_audioStream))
+            throw new InvalidOperationException("Não foi possível inicializar o fluxo de áudio Raylib.");
+        PlayAudioStream(_audioStream);
 
         Image imagem = GenImageColor(LarguraTextura, AlturaTextura, Color.Black);
         _textura = LoadTextureFromImage(imagem);
@@ -140,6 +152,24 @@ public sealed class JanelaRaylib : IJanela, IDisposable
 
     public void EnviarAudio(short[] amostras, int quadros)
     {
+        ArgumentNullException.ThrowIfNull(amostras);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (quadros < 0 || quadros > amostras.Length / 2)
+            throw new ArgumentOutOfRangeException(nameof(quadros));
+        if (quadros > CapacidadeAudioQuadros - _quadrosNaFilaAudio)
+            throw new InvalidOperationException("A fila circular de áudio Raylib está cheia.");
+
+        int fim = (_inicioFilaAudio + _quadrosNaFilaAudio) % CapacidadeAudioQuadros;
+        for (int i = 0; i < quadros; i++)
+        {
+            int destino = (fim + i) % CapacidadeAudioQuadros;
+            _filaAudio[destino * 2] = amostras[i * 2];
+            _filaAudio[destino * 2 + 1] = amostras[i * 2 + 1];
+        }
+        _quadrosNaFilaAudio += quadros;
+
+        if (IsAudioStreamProcessed(_audioStream) && _quadrosNaFilaAudio > 0)
+            EnviarProximoBlocoAudio();
     }
 
     public void Dispose()
@@ -147,10 +177,31 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         if (_disposed)
             return;
 
+        StopAudioStream(_audioStream);
+        UnloadAudioStream(_audioStream);
         UnloadTexture(_textura);
         CloseAudioDevice();
         CloseWindow();
         _disposed = true;
+    }
+
+    private void EnviarProximoBlocoAudio()
+    {
+        int quadros = Math.Min(QuadrosAudio, _quadrosNaFilaAudio);
+        for (int i = 0; i < quadros; i++)
+        {
+            int origem = (_inicioFilaAudio + i) % CapacidadeAudioQuadros;
+            _blocoAudio[i * 2] = _filaAudio[origem * 2];
+            _blocoAudio[i * 2 + 1] = _filaAudio[origem * 2 + 1];
+        }
+
+        unsafe
+        {
+            fixed (short* amostras = _blocoAudio)
+                UpdateAudioStream(_audioStream, amostras, quadros);
+        }
+        _inicioFilaAudio = (_inicioFilaAudio + quadros) % CapacidadeAudioQuadros;
+        _quadrosNaFilaAudio -= quadros;
     }
 
     private void CopiarPixels15Bits(ushort[] vram, int x, int y, int largura, int altura)
