@@ -81,11 +81,13 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
 ## 2026-11-14 — T7.3 — Divergência nas assinaturas de memset
 - O que eu estava fazendo: conferir as referências para iniciar `PsyQ.Libc.cs`.
 - O que tentei (cada tentativa):
-  - Abri os C do Ghidra para as duas funções `memset` listadas na tabela da T7.3.
+  - Abri os C do Ghidra para as funções de memória e texto listadas na T7.3.
 - Mensagem de erro exata / saída:
   - `docs/fases/FASE_7_PLATAFORMA.md` especifica `memset_80071B4C` com a mesma assinatura e retorno `dst` da primeira função.
   - `referencia/GAME/80071B4C_memset.c` declara `void memset(undefined1 *param_1, undefined1 param_2, int param_3)`.
   - `referencia/GAME/8006D31C_memset.c` declara retorno `undefined1 *` e retorna `0` se `param_1 == 0`, enquanto a tabela da fase diz que retorna `dst`.
-  - A instrução geral da fase (`n <= 0` não faz nada) também diverge do laço `do/while` de `80071B4C_memset.c` para `n == 0`.
-  - Essas diferenças mudam assinatura e comportamento. Não criei implementações sem esclarecer qual contrato deve prevalecer.
-- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/80071B4C_memset.c`, `referencia/GAME/8006D31C_memset.c`.
+  - A tabela também atribui retorno `dst` a `memcpy_80075320`, enquanto `referencia/GAME/80075320_memcpy.c` declara `void memcpy(...)`.
+  - `referencia/GAME/8006D230_memcmp.c` usa `do/while`, comparando o primeiro byte mesmo com `n == 0`; isso difere da regra geral `n <= 0` da fase.
+- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/80071B4C_memset.c`, `referencia/GAME/8006D31C_memset.c`, `referencia/GAME/80075320_memcpy.c`, `referencia/GAME/8006D230_memcmp.c`.
+- Decisão: conforme orientação do usuário, os C do Ghidra prevalecem para assinaturas e retornos. Os dois métodos `_80071B4C`/`_80075320` são `void`; `memset` e `memcpy` em `0x8006...` retornam o ponteiro conforme o C; `memcmp` preserva a comparação inicial do `do/while` para `n == 0`. A guarda da fase para `n <= 0` é mantida nas rotinas cujo C faria contagem negativa não terminante.
+- Situação: resolvido em 2026-11-14. Implementação e testes concluídos; `dotnet build` sem avisos/erros e 60 testes aprovados.

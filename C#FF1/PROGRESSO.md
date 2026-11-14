@@ -80,7 +80,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 ## Fase 7 — Plataforma (`docs/fases/FASE_7_PLATAFORMA.md`)
 - [x] T7.1 Interface com a janela e relógio virtual
 - [x] T7.2 Roteador de hardware
-- [ ] T7.3 Memória e textos
+- [x] T7.3 Memória e textos
 - [ ] T7.4 sprintf
 - [ ] T7.5 rand, srand, __main
 - [ ] T7.6 Eventos, seções críticas, callbacks
@@ -159,3 +159,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T6.8 | Medido o laço de 10 milhões: 84,39 milhões de instruções/s em Release, acima do mínimo de 30 milhões. | teste explícito aprovado; 40.000.005 instruções
 2026-11-14 | T7.1 | Criados IJanela, JanelaNula e Plataforma com relógio virtual em ciclos de CPU. | `dotnet build` da solução: 0 erros (8 avisos CS8981 preexistentes)
 2026-11-14 | T7.2 | Criado o roteador de hardware para SPU/DMA4, registradores de interrupção e DPCR/DICR, com fallback de log. | `dotnet build` 0 avisos/erros; `dotnet test` 54 aprovados
+2026-11-14 | T7.3 | Implementadas funções de memória e texto PsyQ; assinaturas/retornos divergentes seguem os C de referência, com a decisão registrada em BLOQUEIOS.md. | `dotnet build` 0 avisos/erros; `dotnet test` 60 aprovados
