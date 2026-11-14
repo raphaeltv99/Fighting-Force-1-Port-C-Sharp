@@ -90,4 +90,42 @@ public class PsyQTests
             Mips.QuadroSemVSync = quadroAnterior;
         }
     }
+
+    [Test]
+    public void RCnt_de_VBlank_conta_os_quadros_desde_o_reset()
+    {
+        PsyQ.Instalar();
+        Assert.That(PsyQ.SetRCnt(0xF2000003, 0, 0), Is.EqualTo(1u));
+        Assert.That(PsyQ.ResetRCnt(0xF2000003), Is.True);
+
+        PsyQ.VSync(0);
+        PsyQ.VSync(0);
+        PsyQ.VSync(0);
+
+        Assert.That(PsyQ.GetRCnt(0xF2000003), Is.EqualTo((ushort)3));
+    }
+
+    [Test]
+    public void RCnt_aplica_modo_alvo_e_preserva_valor_ao_parar()
+    {
+        Assert.That(PsyQ.SetRCnt(0xF2000000, 4, 0), Is.EqualTo(1u));
+        Assert.That(PsyQ.ResetRCnt(0xF2000000), Is.True);
+        Mips.InstrucoesNoQuadro = 17;
+        Assert.That(PsyQ.GetRCnt(0xF2000000), Is.EqualTo((ushort)2));
+
+        Assert.That(PsyQ.SetRCnt(0xF2000002, 0, 0x200), Is.EqualTo(1u));
+        Assert.That(PsyQ.ResetRCnt(0xF2000002), Is.True);
+        Mips.InstrucoesNoQuadro = 97;
+        Assert.That(PsyQ.GetRCnt(0xF2000002), Is.EqualTo((ushort)10));
+
+        Mips.InstrucoesNoQuadro = 12;
+        Assert.That(PsyQ.ResetRCnt(0xF2000000), Is.True);
+        Mips.InstrucoesNoQuadro = 14;
+        Assert.That(PsyQ.StopRCnt(0xF2000000), Is.EqualTo(1u));
+        Mips.InstrucoesNoQuadro = 30;
+        Assert.That(PsyQ.GetRCnt(0xF2000000), Is.EqualTo((ushort)2));
+        Assert.That(PsyQ.StartRCnt(0xF2000000), Is.True);
+        Mips.InstrucoesNoQuadro = 33;
+        Assert.That(PsyQ.GetRCnt(0xF2000000), Is.EqualTo((ushort)0));
+    }
 }

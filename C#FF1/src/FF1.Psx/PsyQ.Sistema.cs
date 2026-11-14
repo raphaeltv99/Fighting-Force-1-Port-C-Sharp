@@ -13,7 +13,20 @@ public static partial class PsyQ
         public int Estado;
     }
 
+    private sealed class Contador
+    {
+        public ushort Alvo;
+        public int Modo;
+        public bool Ligado = true;
+        public long Inicio;
+        public long Congelado;
+    }
+
     private static readonly Evento[] Eventos = new Evento[16];
+    private static readonly Contador[] ContadoresRCnt =
+    {
+        new(), new(), new(), new()
+    };
     private static uint CallbackVSync { get; set; }
     private static uint CallbackDrawSync { get; set; }
     private static readonly Stopwatch RelogioVBlank = Stopwatch.StartNew();
@@ -167,6 +180,67 @@ public static partial class PsyQ
         VSyncInicializado = true;
     }
 
+    [Ps1(0x8006CF30)]
+    public static uint SetRCnt(uint spec, ushort alvo, int modo)
+    {
+        int indice = IndiceRCnt(spec);
+        Contador contador = ContadoresRCnt[indice];
+        contador.Alvo = alvo;
+        contador.Modo = modo;
+        contador.Inicio = ValorBrutoRCnt(indice, contador);
+        contador.Congelado = 0;
+        Log.Info($"SetRCnt spec=0x{spec:X8} alvo=0x{alvo:X4} modo=0x{modo:X}");
+        return 1;
+    }
+
+    [Ps1(0x8006CFD0)]
+    public static ushort GetRCnt(uint spec)
+    {
+        int indice = IndiceRCnt(spec);
+        Contador contador = ContadoresRCnt[indice];
+        long valor = contador.Ligado
+            ? ValorBrutoRCnt(indice, contador) - contador.Inicio
+            : contador.Congelado;
+        long modulo = contador.Alvo == 0 ? 0x10000L : contador.Alvo + 1L;
+        return unchecked((ushort)(valor % modulo));
+    }
+
+    [Ps1(0x8006D008)]
+    public static bool StartRCnt(uint spec)
+    {
+        int indice = IndiceRCnt(spec);
+        Contador contador = ContadoresRCnt[indice];
+        if (!contador.Ligado)
+        {
+            contador.Inicio = ValorBrutoRCnt(indice, contador) - contador.Congelado;
+            contador.Ligado = true;
+        }
+        return true;
+    }
+
+    [Ps1(0x8006D03C)]
+    public static uint StopRCnt(uint spec)
+    {
+        int indice = IndiceRCnt(spec);
+        Contador contador = ContadoresRCnt[indice];
+        if (contador.Ligado)
+        {
+            contador.Congelado = ValorBrutoRCnt(indice, contador) - contador.Inicio;
+            contador.Ligado = false;
+        }
+        return 1;
+    }
+
+    [Ps1(0x8006D070)]
+    public static bool ResetRCnt(uint spec)
+    {
+        int indice = IndiceRCnt(spec);
+        Contador contador = ContadoresRCnt[indice];
+        contador.Inicio = ValorBrutoRCnt(indice, contador);
+        contador.Congelado = 0;
+        return true;
+    }
+
     [Ps1(0x80079FD4)]
     public static int PCcreat() => -1;
 
@@ -223,4 +297,21 @@ public static partial class PsyQ
         UltimoQuadroVSync = U32(0x8008CAE8);
         UltimoCicloVSync = Plataforma.Ciclos;
     }
+
+    private static int IndiceRCnt(uint spec)
+    {
+        const uint baseSpec = 0xF2000000;
+        if ((spec & 0xFFFFFFFCu) != baseSpec)
+            throw new ArgumentOutOfRangeException(nameof(spec), $"Especificação RCnt inválida: 0x{spec:X8}");
+        return (int)(spec & 3);
+    }
+
+    private static long ValorBrutoRCnt(int indice, Contador contador) => indice switch
+    {
+        0 => Plataforma.Ciclos,
+        1 => Plataforma.Ciclos / 2152,
+        2 => (contador.Modo & 0x200) != 0 ? Plataforma.Ciclos / 8 : Plataforma.Ciclos,
+        3 => Plataforma.Quadros,
+        _ => throw new ArgumentOutOfRangeException(nameof(indice))
+    };
 }

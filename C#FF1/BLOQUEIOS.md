@@ -124,3 +124,13 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
 - Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/80075A20_VSync.c`, `referencia/GAME/80075CA4_VSyncCallback.c`, `referencia/GAME/80075C14_ResetCallback.c`, `src/FF1.Psx/PsyQ.Sistema.cs`.
 - Decisão: conforme orientação do usuário, as assinaturas/retornos dos C prevalecem; os modos de espera continuam seguindo a tabela HLE simplificada da fase.
 - Situação: resolvido em 2026-11-14; os testes de modos, contador RAM e callback passaram.
+
+## 2026-11-14 — T7.8 — Contador de VBlank além dos RCnt do C
+- O que eu estava fazendo: implementar os contadores PsyQ a partir do relógio virtual.
+- O que tentei (cada tentativa):
+  - Comparei as cinco funções de RCnt do C com os endereços do `.hle` e a especificação da fase.
+- Mensagem de erro exata / saída:
+  - Os C de `SetRCnt`, `GetRCnt`, `StartRCnt` e `ResetRCnt` limitam os índices a 0–2 e usam registradores de hardware; a fase define `spec` como `0xF2000000+n` e acrescenta o índice 3 para VBlank.
+- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/8006CF30_SetRCnt.c`, `referencia/GAME/8006CFD0_GetRCnt.c`, `referencia/GAME/8006D008_StartRCnt.c`, `referencia/GAME/8006D03C_StopRCnt.c`, `referencia/GAME/8006D070_ResetRCnt.c`, `src/FF1.Psx/PsyQ.Sistema.cs`.
+- Decisão: usar os ciclos virtuais e o VBlank definidos pela T7.8 para os quatro índices; preservar os tipos de retorno revelados pelo C onde aplicável.
+- Situação: resolvido em 2026-11-14; verificados alvo/módulo, pausa/retomada e 3 VBlanks = 3.
