@@ -24,7 +24,7 @@ public class CdTests
         Assert.That(ImagemCd.DeBcd(0x23), Is.EqualTo(23));
     }
 
-    private static string CaminhoDisc01()
+    internal static string CaminhoDisc01()
     {
         var diretorio = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (diretorio != null && !Directory.Exists(Path.Combine(diretorio.FullName, "dados")))
