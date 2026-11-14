@@ -2,6 +2,8 @@ namespace FF1.Psx;
 
 public static class Gpu
 {
+    private readonly record struct VerticeGpu(int X, int Y, int R, int G, int B);
+
     public static readonly ushort[] Vram = new ushort[1024 * 512];
 
     public static int Texpage { get; internal set; }
@@ -56,6 +58,13 @@ public static class Gpu
                         throw new InvalidDataException("Pacote GP0 0x02 incompleto.");
                     PreencherRetangulo(palavra, palavras[i + 1], palavras[i + 2]);
                     i += 3;
+                    break;
+
+                case >= 0x20 and <= 0x23:
+                case >= 0x28 and <= 0x2B:
+                case >= 0x30 and <= 0x33:
+                case >= 0x38 and <= 0x3B:
+                    ExecutarPoligono(palavras, ref i, comando);
                     break;
 
                 case >= 0x60 and <= 0x7F:
@@ -181,6 +190,107 @@ public static class Gpu
         DesenharRetangulo(comando, cor, xy, uvClut, largura, altura, texturizado);
         i += quantidade;
     }
+
+    private static void ExecutarPoligono(uint[] palavras, ref int i, byte comando)
+    {
+        int baseComando = comando & 0xFC;
+        bool quadrilatero = baseComando is 0x28 or 0x38;
+        bool gouraud = baseComando is 0x30 or 0x38;
+        int quantidadeVertices = quadrilatero ? 4 : 3;
+        int quantidadePalavras = gouraud ? quantidadeVertices * 2 : quantidadeVertices + 1;
+
+        if (i + quantidadePalavras > palavras.Length)
+            throw new InvalidDataException($"Pacote GP0 0x{comando:X2} incompleto.");
+
+        var vertices = new VerticeGpu[quantidadeVertices];
+        uint corUnica = palavras[i];
+        for (int indice = 0; indice < quantidadeVertices; indice++)
+        {
+            uint cor = gouraud && indice > 0 ? palavras[i + indice * 2] : corUnica;
+            uint xy = palavras[i + (gouraud ? indice * 2 + 1 : indice + 1)];
+            vertices[indice] = CriarVertice(xy, cor);
+        }
+
+        DesenharTriangulo(vertices[0], vertices[1], vertices[2]);
+        if (quadrilatero)
+            DesenharTriangulo(vertices[1], vertices[2], vertices[3]);
+
+        i += quantidadePalavras;
+    }
+
+    private static VerticeGpu CriarVertice(uint xy, uint cor)
+    {
+        return new VerticeGpu(
+            Assinar11((int)(xy & 0x7FF)) + OffsetX,
+            Assinar11((int)((xy >> 16) & 0x7FF)) + OffsetY,
+            (int)(cor & 0xFF),
+            (int)((cor >> 8) & 0xFF),
+            (int)((cor >> 16) & 0xFF));
+    }
+
+    private static void DesenharTriangulo(VerticeGpu v0, VerticeGpu v1, VerticeGpu v2)
+    {
+        int minimoX = Math.Min(v0.X, Math.Min(v1.X, v2.X));
+        int maximoX = Math.Max(v0.X, Math.Max(v1.X, v2.X));
+        int minimoY = Math.Min(v0.Y, Math.Min(v1.Y, v2.Y));
+        int maximoY = Math.Max(v0.Y, Math.Max(v1.Y, v2.Y));
+        if (maximoX - minimoX > 1023 || maximoY - minimoY > 511)
+            return;
+
+        long area = Area(v0, v1, v2);
+        if (area == 0)
+            return;
+        if (area < 0)
+        {
+            (v1, v2) = (v2, v1);
+            area = -area;
+        }
+
+        int esquerda = Math.Max(Math.Max(minimoX, AreaX1), 0);
+        int direita = Math.Min(Math.Min(maximoX - 1, AreaX2), 1023);
+        int topo = Math.Max(Math.Max(minimoY, AreaY1), 0);
+        int baseLinha = Math.Min(Math.Min(maximoY - 1, AreaY2), 511);
+        if (esquerda > direita || topo > baseLinha)
+            return;
+
+        long areaAmostrada = area * 2;
+        for (int y = topo; y <= baseLinha; y++)
+        {
+            int py2 = y * 2 + 1;
+            for (int x = esquerda; x <= direita; x++)
+            {
+                int px2 = x * 2 + 1;
+                long e0 = Aresta(v1, v2, px2, py2);
+                long e1 = Aresta(v2, v0, px2, py2);
+                long e2 = Aresta(v0, v1, px2, py2);
+                if (!Dentro(e0, v1, v2) || !Dentro(e1, v2, v0) || !Dentro(e2, v0, v1))
+                    continue;
+
+                double w0 = (double)e0 / areaAmostrada;
+                double w1 = (double)e1 / areaAmostrada;
+                double w2 = (double)e2 / areaAmostrada;
+                int r = Interpolar(v0.R, v1.R, v2.R, w0, w1, w2);
+                int g = Interpolar(v0.G, v1.G, v2.G, w0, w1, w2);
+                int b = Interpolar(v0.B, v1.B, v2.B, w0, w1, w2);
+                Vram[y * 1024 + x] = (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
+            }
+        }
+    }
+
+    private static long Area(VerticeGpu a, VerticeGpu b, VerticeGpu c) =>
+        (long)(b.X - a.X) * (c.Y - a.Y) - (long)(b.Y - a.Y) * (c.X - a.X);
+
+    private static long Aresta(VerticeGpu a, VerticeGpu b, int px2, int py2) =>
+        (long)(b.X - a.X) * (py2 - 2 * a.Y) - (long)(b.Y - a.Y) * (px2 - 2 * a.X);
+
+    private static bool Dentro(long valor, VerticeGpu a, VerticeGpu b) =>
+        valor > 0 || (valor == 0 && BordaSuperiorEsquerda(a, b));
+
+    private static bool BordaSuperiorEsquerda(VerticeGpu a, VerticeGpu b) =>
+        b.Y < a.Y || (b.Y == a.Y && b.X > a.X);
+
+    private static int Interpolar(int c0, int c1, int c2, double w0, double w1, double w2) =>
+        Math.Clamp((int)(c0 * w0 + c1 * w1 + c2 * w2), 0, 255);
 
     private static void DesenharRetangulo(
         byte comando, uint cor, uint xy, uint uvClut, int largura, int altura, bool texturizado)

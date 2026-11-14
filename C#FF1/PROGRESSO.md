@@ -94,7 +94,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.14 Música CD-DA
 - [x] T7.15 VRAM, estado, leitor de OT
 - [x] T7.16 Retângulos e sprites
-- [ ] T7.17 Triângulos e quadriláteros
+- [x] T7.17 Triângulos e quadriláteros
 - [ ] T7.18 Polígonos texturizados
 - [ ] T7.19 Semitransparência e máscara
 - [ ] T7.20 Linhas
@@ -173,3 +173,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.14 | Implementado streaming CD-DA por setores e fração, matriz de volumes, pausa/retomada, AutoPause e avanço de faixa; `CdGetlocP` usa a posição musical. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 82 aprovados
 2026-11-14 | T7.15 | Implementados VRAM 1024×512, estado GPU por GP0 E1–E6, preenchimento 0x02 e execução de ordering tables. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 84 aprovados
 2026-11-14 | T7.16 | Implementados retângulos sólidos e sprites 4/8/15 bits, incluindo CLUT, janela, transparência de texel zero e modulação. | `dotnet build` 0 avisos/erros; `dotnet test` 88 aprovados
+2026-11-14 | T7.17 | Implementados triângulos/quadriláteros sólidos e Gouraud com amostragem no centro, borda superior-esquerda e interpolação. | `dotnet build` 0 avisos/erros; `dotnet test` 91 aprovados

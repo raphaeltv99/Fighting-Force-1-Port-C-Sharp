@@ -142,6 +142,56 @@ public class GpuTests
         Assert.That(Gpu.Vram[1], Is.EqualTo(0));
     }
 
+    [Test]
+    public void Triangulo_plano_usa_centros_de_pixel_e_limite_superior_esquerdo()
+    {
+        ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[]
+        {
+            0x200000FFu,
+            0u,
+            8u,
+            8u << 16
+        });
+
+        Assert.That(Gpu.Vram[1024 + 1], Is.EqualTo(0x001F));
+        Assert.That(Gpu.Vram[7 * 1024 + 7], Is.EqualTo(0));
+        Assert.That(Gpu.Vram.Count(pixel => pixel == 0x001F), Is.InRange(28, 36));
+    }
+
+    [Test]
+    public void Quadrilatero_plano_cobre_exatamente_dezesseis_pixels()
+    {
+        ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[]
+        {
+            0x280000FFu,
+            0u,
+            4u,
+            4u << 16,
+            (4u << 16) | 4u
+        });
+
+        Assert.That(Gpu.Vram.Count(pixel => pixel == 0x001F), Is.EqualTo(16));
+    }
+
+    [Test]
+    public void Triangulo_Gouraud_interpole_a_cor_entre_os_vertices()
+    {
+        ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[]
+        {
+            0x30000000u,
+            0u,
+            0x00FFFFFFu,
+            8u,
+            0x00FFFFFFu,
+            8u << 16
+        });
+
+        Assert.That(Gpu.Vram[0], Is.LessThan(Gpu.Vram[6]));
+    }
+
     private static void ConfigurarAreaTotal()
     {
         Gpu.ExecutarGp0(new[]
