@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Avisos comuns em código traduzido do Ghidra: código inalcançável, rótulo não usado,
+         variável declarada e não usada, variável atribuída e não usada, função local não usada. -->
+    <NoWarn>$(NoWarn);CS0162;CS0164;CS0168;CS0219;CS8321</NoWarn>
+  </PropertyGroup>
+</Project>
