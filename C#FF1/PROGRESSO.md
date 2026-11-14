@@ -107,7 +107,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.27 Funções do cartão
 - [x] T7.28 Registradores e DMA do SPU
 - [x] T7.29 Vozes: ADPCM e pitch
-- [ ] T7.30 ADSR, KON/KOFF
+- [x] T7.30 ADSR, KON/KOFF
 - [ ] T7.31 Mistura e saída de áudio
 - [ ] T7.32 SPU com a biblioteca original
 - [ ] T7.33 Float
@@ -186,3 +186,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.27 | Implementados os stubs do cartão e eventos por porta; o chamador `test_cards` confirma as quatro specs abertas em `0x8006B050`. | `dotnet build` 0 avisos/erros; `dotnet test` 147 aprovados
 2026-11-14 | T7.28 | Implementados registradores SPU, RAM/FIFO de 512 KB e DMA4 bidirecional, com roteamento de hardware. | `dotnet build` 0 avisos/erros; `dotnet test` 151 aprovados
 2026-11-14 | T7.29 | Criadas as 24 vozes com decodificação ADPCM, histórico de predição, avanço fracionário por pitch e marcação de ENDX. | `dotnet build` 0 avisos/erros; `dotnet test` 154 aprovados
+2026-11-14 | T7.30 | Integrados envelopes ADSR, leitura do volume atual e registradores KON/KOFF para iniciar e liberar vozes. | `dotnet build` 0 avisos/erros; `dotnet test` 155 aprovados

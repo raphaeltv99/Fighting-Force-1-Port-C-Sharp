@@ -97,7 +97,10 @@ public static class Spu
         if (alinhado == 0x1F801DBA)
             return Registradores[IndiceRegistrador(0x1F801D82)];
         if (alinhado >= 0x1F801E00 && alinhado < 0x1F801E60)
-            return 0;
+        {
+            uint deslocamento = alinhado - 0x1F801E00;
+            return (deslocamento & 3) == 0 ? (ushort)Vozes[deslocamento / 4].NivelAdsr : (ushort)0;
+        }
         return Registradores[indice];
     }
 
@@ -115,6 +118,50 @@ public static class Spu
             Ram[(int)((EnderecoTransferencia + 1) & MascaraRam)] = (byte)(valor >> 8);
             EnderecoTransferencia = (EnderecoTransferencia + 2u) & MascaraRam;
         }
+        else if (alinhado == 0x1F801D88 || alinhado == 0x1F801D8A)
+            IniciarVozes(alinhado, valor);
+        else if (alinhado == 0x1F801D8C || alinhado == 0x1F801D8E)
+            SoltarVozes(alinhado, valor);
+    }
+
+    private static void IniciarVozes(uint endereco, ushort mascara)
+    {
+        int deslocamento = endereco == 0x1F801D8A ? 16 : 0;
+        for (int bit = 0; bit < 16; bit++)
+        {
+            if ((mascara & (1 << bit)) == 0 || deslocamento + bit >= Vozes.Length)
+                continue;
+
+            int numero = deslocamento + bit;
+            uint baseVoz = EnderecoBase + (uint)(numero * 0x10);
+            uint enderecoInicial = (uint)Registradores[IndiceRegistrador(baseVoz + 6)] << 3;
+            uint enderecoRepeticao = (uint)Registradores[IndiceRegistrador(baseVoz + 0x0E)] << 3;
+            Vozes[numero].Iniciar(
+                enderecoInicial,
+                Registradores[IndiceRegistrador(baseVoz + 4)],
+                Registradores[IndiceRegistrador(baseVoz + 8)],
+                Registradores[IndiceRegistrador(baseVoz + 0x0A)],
+                enderecoRepeticao);
+            LimparEndx(numero);
+        }
+    }
+
+    private static void SoltarVozes(uint endereco, ushort mascara)
+    {
+        int deslocamento = endereco == 0x1F801D8E ? 16 : 0;
+        for (int bit = 0; bit < 16; bit++)
+        {
+            if ((mascara & (1 << bit)) != 0 && deslocamento + bit < Vozes.Length)
+                Vozes[deslocamento + bit].Soltar();
+        }
+    }
+
+    private static void LimparEndx(int numero)
+    {
+        uint endereco = numero < 16 ? 0x1F801D9Cu : 0x1F801D9Eu;
+        int bit = numero < 16 ? numero : numero - 16;
+        int indice = IndiceRegistrador(endereco);
+        Registradores[indice] &= (ushort)~(1 << bit);
     }
 
     private static int IndiceRegistrador(uint endereco)

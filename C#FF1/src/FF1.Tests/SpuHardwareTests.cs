@@ -110,6 +110,31 @@ public class SpuHardwareTests
         Assert.That(Mem.U16(0x1F801D9C), Is.EqualTo(1 << 3));
     }
 
+    [Test]
+    public void KON_inicia_o_ataque_e_KOFF_libera_o_envelope()
+    {
+        const uint baseVoz = 0x1F801C00;
+        Mem.W16(baseVoz + 0x04, 0x1000);
+        Mem.W16(baseVoz + 0x06, 0x0100);
+        Mem.W16(baseVoz + 0x08, 0x00FF);
+        Mem.W16(baseVoz + 0x0A, 0);
+        Mem.W16(0x1F801D88, 1);
+
+        Voz voz = Spu.Vozes[0];
+        Assert.That(voz.EnderecoAtual, Is.EqualTo(0x800u));
+        for (int i = 0; i < 3; i++)
+            voz.ProximaAmostra();
+        Assert.That(voz.NivelAdsr, Is.EqualTo(0x7FFF));
+        Assert.That(Mem.U16(0x1F801E00), Is.EqualTo(0x7FFF));
+
+        Mem.W16(0x1F801D8C, 1);
+        voz.ProximaAmostra();
+        Assert.That(voz.NivelAdsr, Is.EqualTo(0x3FFF));
+        voz.ProximaAmostra();
+        Assert.That(voz.NivelAdsr, Is.Zero);
+        Assert.That(voz.Parada, Is.True);
+    }
+
     private static void EscreverBloco(uint endereco, byte bandeiras, byte amostras0, byte amostras1)
     {
         Spu.Ram[(int)endereco] = 0x0C;
