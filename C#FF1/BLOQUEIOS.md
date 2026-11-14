@@ -183,3 +183,16 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
   - `The user is not available to answer your question. Choose a pragmatic option best aligned with the context of the request.`
 - Arquivos envolvidos: `src/FF1.Psx/Audio.cs`, `src/FF1.App/JanelaRaylib.cs`, `src/FF1.App/Program.cs`, `src/FF1.Tests/AudioTests.cs`.
 - Situação: resolvido em 2026-11-14; após nova execução, o usuário confirmou que ouviu a faixa. T7.31 concluída.
+
+## 2026-11-14 — T8.5 — Confirmação visual indisponível
+- O que eu estava fazendo: verificar se o jogo mostra uma imagem na janela Raylib após executar `dotnet run --project FF1.App -c Release`.
+- O que tentei (cada tentativa):
+  - Computer Use `getScreenshot`;
+  - Computer Use `getAXStateAndScreenshot`;
+  - nova observação da janela e `getScreenshot({multishot: true})`.
+  - Solicitei a confirmação visual ao usuário, mas ele não estava disponível.
+- Mensagem de erro exata / saída:
+  - `perception note: the requested screenshot could not be captured; accessibility state is returned without an image.`
+  - `The user is not available to answer your question. Choose a pragmatic option best aligned with the context of the request.`
+- Arquivos envolvidos: `src/FF1.App/Boot.cs`, `src/FF1.App/JanelaRaylib.cs`.
+- Situação: T8.5 não verificada; a janela abriu, mas não foi possível confirmar a imagem exibida. T8.6 e tarefas posteriores dependem dessa confirmação.
