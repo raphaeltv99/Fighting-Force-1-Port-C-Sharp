@@ -100,7 +100,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.20 Linhas
 - [x] T7.21 Transferências de imagem
 - [x] T7.22 Ambientes, sincronização, exibição
-- [ ] T7.23 Conferência visual
+- [x] T7.23 Conferência visual
 - [ ] T7.24 Funções de primitivas (portar)
 - [ ] T7.25 InitGeom e geometria
 - [ ] T7.26 Arquivos do cartão
@@ -179,3 +179,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.20 | Implementadas linhas sólidas/Gouraud e polilinhas com Bresenham, marcador de fim e extremos inclusivos. | `dotnet build` 0 avisos/erros; `dotnet test` 100 aprovados
 2026-11-14 | T7.21 | Implementadas transferências RAM↔VRAM, Clear/MoveImage e GP0 0x80/0xA0; retorno especial de MoveImage documentado conforme o C. | `dotnet build` 0 avisos/erros; `dotnet test` 105 aprovados
 2026-11-14 | T7.22 | Implementados ambientes DRAWENV/DISPENV, sincronização/callbacks, primitivas, reset gráfico e controle de exibição; isolado o registro de callback no teste. | `dotnet build` 0 avisos/erros; `dotnet test` 110 aprovados
+2026-11-14 | T7.23 | Criado `--teste-gpu` com quadrilátero Gouraud, sprite e linha; captura local confirmou as três primitivas e levou a textura-fonte para fora da área exibida. | `dotnet build` 0 avisos/erros; `dotnet test` 110 aprovados; janela Raylib capturada e inspecionada (confirmação humana indisponível)

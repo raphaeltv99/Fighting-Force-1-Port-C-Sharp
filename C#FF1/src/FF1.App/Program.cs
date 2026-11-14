@@ -1,6 +1,7 @@
 ﻿// Ponto de entrada do porte de Fighting Force 1 (PS1, SLUS-00433) para C#.
 // O conteúdo real é escrito na fase 8 (Boot) — por enquanto só identifica o programa.
 using FF1.Psx;
+using FF1.Runtime;
 
 namespace FF1.App;
 
@@ -8,6 +9,9 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        if (args.Contains("--teste-gpu", StringComparer.Ordinal))
+            return ExecutarTesteGpu();
+
         if (args.Contains("--teste-janela", StringComparer.Ordinal))
         {
             using var janela = new JanelaRaylib();
@@ -33,4 +37,87 @@ public static class Program
         Console.WriteLine("Fighting Force 1 (SLUS-00433) - porte C#. Ainda sem boot (fase 8).");
         return 0;
     }
+
+    private static int ExecutarTesteGpu()
+    {
+        using var janela = new JanelaRaylib();
+        IJanela janelaAnterior = Plataforma.Janela;
+        Plataforma.Janela = janela;
+
+        try
+        {
+            const uint ot = 0x80100000;
+            const uint ambienteDesenho = 0x80100400;
+            const uint ambienteExibicao = 0x80100440;
+
+            PsyQ.ResetGraph(0);
+            EscreverRect(ambienteDesenho, 0, 0, 640, 480);
+            Mem.W16(ambienteDesenho + 0x14, 0x10C);
+            Mem.W8(ambienteDesenho + 0x16, 1);
+            EscreverRect(ambienteExibicao, 0, 0, 640, 480);
+            PsyQ.PutDrawEnv(ambienteDesenho);
+            PsyQ.PutDispEnv(ambienteExibicao);
+            PsyQ.SetDispMask(1);
+
+            for (int y = 0; y < 96; y++)
+            {
+                for (int x = 0; x < 96; x++)
+                {
+                    ushort cor = (ushort)(((x / 12 + y / 12) % 4) switch
+                    {
+                        0 => 0x001F,
+                        1 => 0x03E0,
+                        2 => 0x7C00,
+                        _ => 0x7FFF
+                    });
+                    Gpu.Vram[y * 1024 + 768 + x] = cor;
+                }
+            }
+
+            Mem.W32(ot, (9u << 24) | 0x00100040u);
+            Mem.W32(ot + 4, 0x380000FF);
+            Mem.W32(ot + 8, Coordenada(40, 60));
+            Mem.W32(ot + 12, 0x0000FF00);
+            Mem.W32(ot + 16, Coordenada(280, 60));
+            Mem.W32(ot + 20, 0x00FF0000);
+            Mem.W32(ot + 24, Coordenada(280, 260));
+            Mem.W32(ot + 28, 0x0000FFFF);
+            Mem.W32(ot + 32, Coordenada(40, 260));
+
+            Mem.W32(ot + 0x40, (4u << 24) | 0x00100080u);
+            Mem.W32(ot + 0x44, 0x65000000);
+            Mem.W32(ot + 0x48, Coordenada(380, 100));
+            Mem.W32(ot + 0x4C, 0);
+            Mem.W32(ot + 0x50, (96u << 16) | 96u);
+
+            Mem.W32(ot + 0x80, (3u << 24) | 0x00FFFFFFu);
+            Mem.W32(ot + 0x84, 0x4000FFFF);
+            Mem.W32(ot + 0x88, Coordenada(40, 340));
+            Mem.W32(ot + 0x8C, Coordenada(600, 340));
+            PsyQ.DrawOTag(ot);
+
+            while (!janela.DeveFechar)
+            {
+                janela.ProcessarEventos();
+                if (!janela.DeveFechar)
+                    Gpu.Apresentar();
+            }
+        }
+        finally
+        {
+            Plataforma.Janela = janelaAnterior;
+        }
+
+        return 0;
+    }
+
+    private static void EscreverRect(uint endereco, short x, short y, short largura, short altura)
+    {
+        Mem.W16(endereco, x);
+        Mem.W16(endereco + 2, y);
+        Mem.W16(endereco + 4, largura);
+        Mem.W16(endereco + 6, altura);
+    }
+
+    private static uint Coordenada(ushort x, ushort y) => ((uint)y << 16) | x;
 }
