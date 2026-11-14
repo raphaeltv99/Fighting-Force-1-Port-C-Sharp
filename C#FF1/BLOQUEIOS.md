@@ -102,3 +102,14 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
 - Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/8006D4A4_sprintf.c`, `src/FF1.Psx/PsyQ.Libc.cs`.
 - Decisão: seguindo a orientação do usuário de priorizar os C de referência, um formato desconhecido preserva somente o prefixo já escrito, encerra a formatação e registra um aviso único.
 - Situação: resolvido em 2026-11-14; teste verifica o encerramento no ponto do especificador desconhecido.
+
+## 2026-11-14 — T7.6 — Assinaturas dos stubs de sistema
+- O que eu estava fazendo: implementar os HLEs de eventos, seção crítica e callback.
+- O que tentei (cada tentativa):
+  - Comparei os C de referência e `GAME.EXE.hle` com a especificação da T7.6.
+- Mensagem de erro exata / saída:
+  - Os C de `OpenEvent`, `TestEvent` e `EnableEvent` são stubs sem parâmetros que saltam para `SUB_000000b0`; `EnterCriticalSection`/`ExitCriticalSection` são stubs de syscall. Portanto, as assinaturas decompiladas não expõem a API real. `GAME.EXE.hle` confirma nomes e endereços, mas não assinaturas.
+  - `DisableEvent` e `CloseEvent` não aparecem em `GAME.EXE.hle`; não foram adicionados.
+- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/8006CE40_OpenEvent.c`, `referencia/GAME/8006CE50_TestEvent.c`, `referencia/GAME/8006CE60_EnableEvent.c`, `game/ff1_v3/GAME.EXE.hle`.
+- Decisão: para estes stubs HLE, usar as assinaturas e o comportamento explicitamente definidos na T7.6, sem inferir assinaturas dos stubs. Endereços foram conferidos no C e no `.hle`.
+- Situação: resolvido em 2026-11-14; teste de evento e callback aprovado.
