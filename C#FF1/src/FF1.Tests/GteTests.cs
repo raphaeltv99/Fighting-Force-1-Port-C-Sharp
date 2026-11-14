@@ -1,4 +1,5 @@
 using FF1.Runtime;
+using FF1.Psx;
 using NUnit.Framework;
 
 namespace FF1.Tests;
@@ -234,6 +235,32 @@ public class GteTests
         Ghidra.setCopReg(2, 0x4800, 5);
 
         Assert.That(Ghidra.getCopReg(2, 0x4800), Is.EqualTo(5u));
+    }
+
+    [Test]
+    public void InitGeom_reinicia_o_GTE_e_aplica_os_controles_da_referencia()
+    {
+        Gte.EscreverControle(32, 0x12345678);
+
+        PsyQ.InitGeom();
+
+        Assert.That(Gte.LerControle(56), Is.EqualTo(0u));
+        Assert.That(Gte.LerControle(57), Is.EqualTo(0u));
+        Assert.That(Gte.LerControle(58), Is.EqualTo(1000u));
+        Assert.That(Gte.LerControle(59), Is.EqualTo(0xFFFFEF9Eu));
+        Assert.That(Gte.LerControle(60), Is.EqualTo(0x01400000u));
+        Assert.That(Gte.LerControle(61), Is.EqualTo(0x155u));
+        Assert.That(Gte.LerControle(62), Is.EqualTo(0x100u));
+    }
+
+    [Test]
+    public void Ponte_Ghidra_aceita_indices_diretos_de_dados_e_controle()
+    {
+        Ghidra.setCopReg(2, 0x19, 0x12345678);
+        Ghidra.setCopControlWord(2, 24, 0x23456789);
+
+        Assert.That(Ghidra.getCopReg(2, 0x19), Is.EqualTo(0x12345678u));
+        Assert.That(Ghidra.getCopControlWord(2, 24), Is.EqualTo(0x23456789u));
     }
 
     private static void PrepararIdentidade()

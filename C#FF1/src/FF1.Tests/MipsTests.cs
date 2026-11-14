@@ -618,6 +618,95 @@ public class MipsTests
         CompararComOriginal(0x8006E2A8, dados, 320, 300);
     }
 
+    [Test]
+    public void SetGeomOffset_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x80072694, () => { }, 320, unchecked((uint)-240));
+    }
+
+    [Test]
+    public void SetGeomScreen_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x800726B4, () => { }, 777);
+    }
+
+    [Test]
+    public void RotTrans_compara_com_MIPS()
+    {
+        PrepararGame();
+        const uint vetor = 0x801D2000;
+        const uint resultado = 0x801D2100;
+        const uint flag = 0x801D2200;
+        Mem.W32(vetor, EmpacotarXY(120, -80));
+        Mem.W32(vetor + 4, 450);
+
+        CompararComOriginal(0x800726C4, () =>
+        {
+            Gte.EscreverControle(32, 0x1000);
+            Gte.EscreverControle(34, 0x1000);
+            Gte.EscreverControle(36, 0x1000);
+        }, vetor, resultado, flag);
+    }
+
+    [Test]
+    public void FUN_800724f0_compara_com_MIPS()
+    {
+        PrepararGame();
+        CompararComOriginal(0x800724F0, () =>
+        {
+            Cpu.R[Cpu.T0] = 100;
+            Cpu.R[Cpu.T1] = 200;
+            Cpu.R[Cpu.T2] = 300;
+        });
+    }
+
+    [Test]
+    public void VectorNormalS_compara_com_MIPS()
+    {
+        PrepararGame();
+        const uint vetor = 0x801D2000;
+        const uint resultado = 0x801D2100;
+        Mem.W32(vetor, 100);
+        Mem.W32(vetor + 4, 200);
+        Mem.W32(vetor + 8, 300);
+
+        CompararComOriginal(0x80072480,
+            () => Despacho.Desligar(0x800724F0), vetor, resultado);
+
+        Cpu.Reiniciar();
+        Gte.Reiniciar();
+        PsyQ.VectorNormalS(vetor, resultado);
+        Assert.That(new[] { Mem.U16(resultado), Mem.U16(resultado + 2), Mem.U16(resultado + 4) },
+            Is.EqualTo(new ushort[] { 1097, 2194, 3291 }));
+    }
+
+    [Test]
+    public void VectorNormalS_com_componentes_negativos_compara_com_MIPS()
+    {
+        PrepararGame();
+        const uint vetor = 0x801D2000;
+        const uint resultado = 0x801D2100;
+        Mem.W32(vetor, unchecked((uint)(short)-100));
+        Mem.W32(vetor + 4, unchecked((uint)(short)-200));
+        Mem.W32(vetor + 8, unchecked((uint)(short)-300));
+
+        CompararComOriginal(0x80072480,
+            () => Despacho.Desligar(0x800724F0), vetor, resultado);
+
+        Cpu.Reiniciar();
+        Gte.Reiniciar();
+        PsyQ.VectorNormalS(vetor, resultado);
+        Assert.That(new[] { Mem.U16(resultado), Mem.U16(resultado + 2), Mem.U16(resultado + 4) },
+            Is.EqualTo(new ushort[]
+            {
+                unchecked((ushort)-1098),
+                unchecked((ushort)-2195),
+                unchecked((ushort)-3292)
+            }));
+    }
+
     private static void PrepararGame()
     {
         Mem.Zerar();
@@ -628,6 +717,11 @@ public class MipsTests
     }
 
     private static void CompararComOriginal(uint endereco, params uint[] argumentos)
+    {
+        CompararComOriginal(endereco, null, argumentos);
+    }
+
+    private static void CompararComOriginal(uint endereco, Action? prepararEstado, params uint[] argumentos)
     {
         const uint chamador = 0x801D0000;
         Programa(chamador,
@@ -645,19 +739,25 @@ public class MipsTests
         {
             Despacho.Desligar(endereco);
             Cpu.Reiniciar();
+            Gte.Reiniciar();
+            prepararEstado?.Invoke();
             Cpu.R[16] = Mips.Sentinela;
             uint resultadoOriginal = Mips.Chamar(chamador, argumentos);
             byte[] ramOriginal = (byte[])Mem.Ram.Clone();
             byte[] scratchOriginal = (byte[])Mem.Scratch.Clone();
             ushort[] vramOriginal = (ushort[])Gpu.Vram.Clone();
+            uint[] estadoGteOriginal = CapturarEstadoGte();
 
             Array.Copy(ramInicial, Mem.Ram, Mem.Ram.Length);
             Array.Copy(scratchInicial, Mem.Scratch, Mem.Scratch.Length);
             Array.Copy(vramInicial, Gpu.Vram, Gpu.Vram.Length);
             Cpu.Reiniciar();
+            Gte.Reiniciar();
+            prepararEstado?.Invoke();
             Cpu.R[16] = Mips.Sentinela;
             Despacho.Ligar(endereco);
             uint resultadoCSharp = Mips.Chamar(chamador, argumentos);
+            uint[] estadoGteCSharp = CapturarEstadoGte();
 
             MethodInfo metodo = typeof(PsyQ).GetMethods()
                 .Single(m => m.GetCustomAttribute<Ps1Attribute>()?.Endereco == endereco);
@@ -669,15 +769,32 @@ public class MipsTests
                 Is.EqualTo(ramOriginal.AsSpan(0, fimRamComparavel).ToArray()));
             Assert.That(Mem.Scratch, Is.EqualTo(scratchOriginal));
             Assert.That(Gpu.Vram, Is.EqualTo(vramOriginal));
+            Assert.That(estadoGteCSharp, Is.EqualTo(estadoGteOriginal));
         }
         finally
         {
             Array.Copy(ramInicial, Mem.Ram, Mem.Ram.Length);
             Array.Copy(scratchInicial, Mem.Scratch, Mem.Scratch.Length);
             Array.Copy(vramInicial, Gpu.Vram, Gpu.Vram.Length);
+            Gte.Reiniciar();
             Despacho.Limpar();
         }
     }
+
+    private static uint[] CapturarEstadoGte()
+    {
+        var estado = new uint[64];
+        for (int i = 0; i < 32; i++)
+        {
+            estado[i] = Gte.LerDado(i);
+            estado[i + 32] = Gte.LerControle(i + 32);
+        }
+
+        return estado;
+    }
+
+    private static uint EmpacotarXY(short x, short y) =>
+        ((uint)(ushort)y << 16) | (ushort)x;
 
     private static void Programa(uint inicio, params uint[] palavras)
     {
