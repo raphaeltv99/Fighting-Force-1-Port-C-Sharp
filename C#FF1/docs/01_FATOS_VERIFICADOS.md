@@ -198,3 +198,4 @@ Limitações descobertas:
   * Implementação: classe estática Gte no namespace FF1.Runtime com campos privados _vxy0, _vz0, etc. e métodos públicos estáticos Read*/Write*.
   * Erro de compilação inicial CS0266 em WriteFlag() resolvido com conversão explícita `unchecked((byte)(flag & 0x7FF))` para manter apenas bits 12-30 do registrador FLAG.
   * Compilação final: 0 erros, 0 avisos.
+- Fase 7 T7.13 (2026-11-14): `CdGetToc` coloca o cabeçalho com a primeira/última trilha em `loc[0]` e as posições das faixas a partir de `loc[1]`; portanto a posição da trilha 1 está em `loc[1]`. Prova: `referencia/GAME/800727B8_CdGetToc2.c` grava primeiro/último número nos bytes 0–1 e começa as posições de faixa em `param_2 + 4`; `referencia/GAME/800675FC_FUN_800675fc.c` passa `0x80094948` e usa o retorno como quantidade válida de faixas.

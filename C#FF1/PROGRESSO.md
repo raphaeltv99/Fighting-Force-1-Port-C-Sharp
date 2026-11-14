@@ -90,7 +90,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.10 Controle
 - [x] T7.11 Imagem do CD e trilhas
 - [x] T7.12 ISO9660
-- [ ] T7.13 API do CD
+- [x] T7.13 API do CD
 - [ ] T7.14 Música CD-DA
 - [ ] T7.15 VRAM, estado, leitor de OT
 - [ ] T7.16 Retângulos e sprites
@@ -169,3 +169,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.10 | Implementados buffers PAD por VBlank, início/parada, detecção da porta desconectada e leitura de teclado/controles Raylib. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 71 aprovados
 2026-11-14 | T7.11 | Implementada leitura de setores MODE2/2352, tabela baseada no cue e tamanhos das trilhas, conversões LBA/MSF e BCD. | `dotnet build` 0 erros (4 avisos CS8981 preexistentes); `dotnet test` 73 aprovados
 2026-11-14 | T7.12 | Criado o índice ISO9660 recursivo com caminhos normalizados; conferidos 217 arquivos, GAME.EXE e cinco entradas do manifesto. | `dotnet build` 0 avisos/erros; `dotnet test` 75 aprovados
+2026-11-14 | T7.13 | Implementados HLEs de busca/leitura de arquivos e setores, controle de unidade, TOC, volumes e sincronização; registrada a trilha 1 em `loc[1]`. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 79 aprovados

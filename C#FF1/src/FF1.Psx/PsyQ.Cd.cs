@@ -1,0 +1,286 @@
+using System.Text;
+using FF1.Psx.Cd;
+
+namespace FF1.Psx;
+
+public static partial class PsyQ
+{
+    private static ImagemCd _imagemCd;
+    private static Iso9660 _iso9660;
+    private static int _posicaoCd;
+    private static bool _tocandoCd;
+    private static bool _pausadoCd;
+    private static bool _mudoCd;
+    private static byte _modoCd;
+    private static int _nivelDebugCd;
+
+    public static (byte EsqParaEsq, byte EsqParaDir, byte DirParaDir, byte DirParaEsq) VolumesCd { get; private set; }
+    public static int PosicaoCd => _posicaoCd;
+    public static bool CdAudioTocando => _tocandoCd;
+    public static bool CdAudioPausado => _pausadoCd;
+    public static bool CdAudioMudo => _mudoCd;
+    public static byte ModoCd => _modoCd;
+
+    public static void ConfigurarCd(ImagemCd imagem)
+    {
+        ArgumentNullException.ThrowIfNull(imagem);
+        _imagemCd = imagem;
+        _iso9660 = new Iso9660(imagem);
+        _posicaoCd = 0;
+        _tocandoCd = false;
+        _pausadoCd = false;
+        _mudoCd = false;
+        _modoCd = 0;
+    }
+
+    [Ps1(0x800729DC)]
+    public static int CdInit()
+    {
+        _ = ObterImagem();
+        _ = ObterIso();
+        _posicaoCd = 0;
+        _tocandoCd = false;
+        _pausadoCd = false;
+        _mudoCd = false;
+        _modoCd = 0;
+        Log.Info("CdInit: unidade de CD inicializada.");
+        return 1;
+    }
+
+    [Ps1(0x80072CB0)]
+    public static int CdControl(byte comando, uint parametro, uint resultado)
+    {
+        bool sucesso = true;
+        switch (comando)
+        {
+            case 0x01:
+                break;
+            case 0x02:
+                _posicaoCd = LerLbaLoc(parametro);
+                break;
+            case 0x03:
+                if (parametro != 0)
+                    _posicaoCd = LerLbaLoc(parametro);
+                _tocandoCd = true;
+                _pausadoCd = false;
+                RegistrarComandoMusica(comando, parametro);
+                break;
+            case 0x06:
+            case 0x1B:
+                break;
+            case 0x08:
+                _tocandoCd = false;
+                _pausadoCd = false;
+                RegistrarComandoMusica(comando, parametro);
+                break;
+            case 0x09:
+                _tocandoCd = false;
+                _pausadoCd = true;
+                RegistrarComandoMusica(comando, parametro);
+                break;
+            case 0x0B:
+                _mudoCd = true;
+                break;
+            case 0x0C:
+                _mudoCd = false;
+                break;
+            case 0x0E:
+                _modoCd = parametro == 0 ? (byte)0 : Mem.U8(parametro);
+                break;
+            case 0x11:
+                EscreverLocalizacaoAtual(parametro, resultado);
+                break;
+            case 0x13:
+                EscreverByteSeValido(resultado, 0, StatusCd());
+                EscreverByteSeValido(resultado, 1, ImagemCd.ParaBcd(1));
+                EscreverByteSeValido(resultado, 2, ImagemCd.ParaBcd(ObterImagem().Trilhas.Count));
+                break;
+            case 0x14:
+                EscreverPosicaoTrilha(parametro, resultado);
+                break;
+            case 0x15:
+            case 0x16:
+                break;
+            default:
+                Log.Aviso($"CdControl: comando não suportado 0x{comando:X2}.");
+                sucesso = false;
+                break;
+        }
+
+        EscreverByteSeValido(resultado, 0, StatusCd());
+        return sucesso ? 1 : 0;
+    }
+
+    [Ps1(0x80072F14)]
+    public static bool CdControlB(byte comando, uint parametro, uint resultado) =>
+        CdControl(comando, parametro, resultado) != 0;
+
+    [Ps1(0x80072C40)]
+    public static int CdSync(int modo, uint resultado)
+    {
+        EscreverByteSeValido(resultado, 0, StatusCd());
+        return 2;
+    }
+
+    [Ps1(0x80072794)]
+    public static int CdGetToc(uint localizacao)
+    {
+        IReadOnlyList<TrilhaCd> trilhas = ObterImagem().Trilhas;
+        Mem.W8(localizacao, ImagemCd.ParaBcd(1));
+        Mem.W8(unchecked(localizacao + 1), ImagemCd.ParaBcd(trilhas.Count));
+        Mem.W8(unchecked(localizacao + 2), 0);
+
+        foreach (TrilhaCd trilha in trilhas)
+            EscreverLoc(unchecked(localizacao + (uint)(trilha.Numero * 4)), trilha.LbaInicio, trilha.Numero);
+
+        return trilhas.Count;
+    }
+
+    [Ps1(0x80073058)]
+    public static int CdMix(uint atv)
+    {
+        VolumesCd = (
+            Mem.U8(atv),
+            Mem.U8(unchecked(atv + 1)),
+            Mem.U8(unchecked(atv + 2)),
+            Mem.U8(unchecked(atv + 3)));
+        return 1;
+    }
+
+    [Ps1(0x80075834)]
+    public static bool CdRead(int setores, uint buffer, int modo)
+    {
+        if (setores < 0)
+            throw new ArgumentOutOfRangeException(nameof(setores));
+
+        ImagemCd imagem = ObterImagem();
+        int bytesPorSetor = (modo & 0x20) != 0 ? 2340 : 2048;
+        for (int setor = 0; setor < setores; setor++)
+        {
+            int lba = checked(_posicaoCd + setor);
+            byte[] dados = (modo & 0x20) != 0
+                ? imagem.LerSetorBruto(lba).AsSpan(12, bytesPorSetor).ToArray()
+                : imagem.LerSetor(lba);
+            for (int i = 0; i < dados.Length; i++)
+                Mem.W8(unchecked(buffer + (uint)(setor * bytesPorSetor + i)), dados[i]);
+        }
+        _posicaoCd = checked(_posicaoCd + setores);
+        return true;
+    }
+
+    [Ps1(0x8007593C)]
+    public static int CdReadSync(int modo, uint resultado)
+    {
+        EscreverByteSeValido(resultado, 0, StatusCd());
+        return 0;
+    }
+
+    [Ps1(0x80074988)]
+    public static uint CdSearchFile(uint arquivo, uint nome)
+    {
+        string caminho = Mem.LerTexto(nome).ToUpperInvariant();
+        if (ObterIso().Arquivos.TryGetValue(caminho, out (int Lba, int Tamanho) entrada))
+        {
+            if (arquivo == 0)
+                throw new ArgumentOutOfRangeException(nameof(arquivo));
+
+            EscreverLoc(arquivo, entrada.Lba, 1);
+            Mem.W32(unchecked(arquivo + 4), (uint)entrada.Tamanho);
+            string nomeArquivo = caminho[(caminho.LastIndexOf('\\') + 1)..];
+            byte[] nomeBytes = Encoding.ASCII.GetBytes(nomeArquivo);
+            for (int i = 0; i < 16; i++)
+                Mem.W8(unchecked(arquivo + 8 + (uint)i), i < nomeBytes.Length ? nomeBytes[i] : 0u);
+
+            Log.Info($"CdSearchFile nome={caminho} lba={entrada.Lba} tamanho={entrada.Tamanho}");
+            return arquivo;
+        }
+
+        Log.Info($"CdSearchFile nome={caminho} resultado=não encontrado");
+        Log.Aviso($"CdSearchFile: arquivo não encontrado: {caminho}");
+        return 0;
+    }
+
+    [Ps1(0x80072BC0)]
+    public static int CdSetDebug(int nivel)
+    {
+        int anterior = _nivelDebugCd;
+        _nivelDebugCd = nivel;
+        return anterior;
+    }
+
+    private static ImagemCd ObterImagem() =>
+        _imagemCd ?? throw new InvalidOperationException("Imagem do CD não configurada.");
+
+    private static Iso9660 ObterIso() =>
+        _iso9660 ?? throw new InvalidOperationException("Índice ISO9660 não configurado.");
+
+    private static int LerLbaLoc(uint endereco)
+    {
+        if (endereco == 0)
+            throw new ArgumentOutOfRangeException(nameof(endereco));
+
+        int minuto = ImagemCd.DeBcd(Mem.U8(endereco));
+        int segundo = ImagemCd.DeBcd(Mem.U8(unchecked(endereco + 1)));
+        int setor = ImagemCd.DeBcd(Mem.U8(unchecked(endereco + 2)));
+        _ = ImagemCd.DeBcd(Mem.U8(unchecked(endereco + 3)));
+        return ImagemCd.MsfParaLba(minuto, segundo, setor);
+    }
+
+    private static void EscreverPosicaoTrilha(uint parametro, uint resultado)
+    {
+        if (parametro == 0)
+            throw new ArgumentOutOfRangeException(nameof(parametro));
+        int numeroTrilha = ImagemCd.DeBcd(Mem.U8(parametro));
+        TrilhaCd trilha = ObterImagem().Trilhas.FirstOrDefault(item => item.Numero == numeroTrilha)
+            ?? throw new ArgumentOutOfRangeException(nameof(parametro), $"Trilha inexistente: {numeroTrilha}.");
+        var (minuto, segundo, quadro) = ImagemCd.LbaParaMsf(trilha.LbaInicio);
+        EscreverByteSeValido(resultado, 0, StatusCd());
+        EscreverByteSeValido(resultado, 1, ImagemCd.ParaBcd(minuto));
+        EscreverByteSeValido(resultado, 2, ImagemCd.ParaBcd(segundo));
+        EscreverByteSeValido(resultado, 3, ImagemCd.ParaBcd(quadro));
+    }
+
+    private static void EscreverLocalizacaoAtual(uint parametro, uint resultado)
+    {
+        int lba = _posicaoCd;
+        TrilhaCd trilha = ObterImagem().Trilhas
+            .LastOrDefault(item => lba >= item.LbaArquivo && lba < item.LbaArquivo + item.Setores)
+            ?? throw new InvalidOperationException($"A posição atual não pertence a uma trilha: LBA {lba}.");
+        var (relMinuto, relSegundo, relQuadro) =
+            ImagemCd.LbaParaMsf(lba - trilha.LbaInicio - 150);
+        var (absMinuto, absSegundo, absQuadro) = ImagemCd.LbaParaMsf(lba);
+        byte[] resposta =
+        {
+            ImagemCd.ParaBcd(trilha.Numero),
+            ImagemCd.ParaBcd(1),
+            ImagemCd.ParaBcd(relMinuto),
+            ImagemCd.ParaBcd(relSegundo),
+            ImagemCd.ParaBcd(relQuadro),
+            ImagemCd.ParaBcd(absMinuto),
+            ImagemCd.ParaBcd(absSegundo),
+            ImagemCd.ParaBcd(absQuadro)
+        };
+        for (int i = 0; i < resposta.Length; i++)
+            Mem.W8(unchecked(resultado + (uint)i), resposta[i]);
+    }
+
+    private static void EscreverLoc(uint endereco, int lba, int numeroTrilha)
+    {
+        var (minuto, segundo, quadro) = ImagemCd.LbaParaMsf(lba);
+        Mem.W8(endereco, ImagemCd.ParaBcd(minuto));
+        Mem.W8(unchecked(endereco + 1), ImagemCd.ParaBcd(segundo));
+        Mem.W8(unchecked(endereco + 2), ImagemCd.ParaBcd(quadro));
+        Mem.W8(unchecked(endereco + 3), ImagemCd.ParaBcd(numeroTrilha));
+    }
+
+    private static byte StatusCd() => (byte)(0x02 | (_tocandoCd ? 0x80 : 0));
+
+    private static void EscreverByteSeValido(uint endereco, int deslocamento, byte valor)
+    {
+        if (endereco != 0)
+            Mem.W8(unchecked(endereco + (uint)deslocamento), valor);
+    }
+
+    private static void RegistrarComandoMusica(byte comando, uint parametro) =>
+        Log.Info($"CdControl comando de música=0x{comando:X2} parametro=0x{parametro:X8}");
+}

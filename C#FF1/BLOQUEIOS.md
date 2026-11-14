@@ -147,3 +147,14 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
   - Confirmação visual: `The user is not available to answer your question. Choose a pragmatic option best aligned with the context of the request.`
 - Arquivos envolvidos: `src/FF1.App/JanelaRaylib.cs`, `src/FF1.App/Program.cs`.
 - Situação: resolvido em 2026-11-14; após o teste inicial, o usuário confirmou visualmente as três faixas coloridas. T7.9 foi concluída e registrada em `PROGRESSO.md`.
+
+## 2026-11-14 — T7.13 — Protótipos da API do CD no C de referência
+- O que eu estava fazendo: comparar as assinaturas HLE da T7.13 com as referências e os chamadores do jogo.
+- O que tentei (cada tentativa):
+  - Li os C de `CdGetToc`, `CdGetToc2`, `CdSync`, `CdMix` e seus chamadores no jogo.
+- Mensagem de erro exata / saída:
+  - `CdGetToc.c` declara retorno `void`, mas `FUN_800675fc.c` usa o retorno como quantidade; `CdGetToc2.c` retorna a quantidade.
+  - `CdSync.c` e `CdMix.c` omitem parâmetros nos protótipos decompilados, mas `FUN_80067758.c`, `FUN_800677a0.c` e `FUN_80067640.c` os passam explicitamente.
+- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/80072794_CdGetToc.c`, `referencia/GAME/800727B8_CdGetToc2.c`, `referencia/GAME/800675FC_FUN_800675fc.c`, `referencia/GAME/80072C40_CdSync.c`, `referencia/GAME/80067758_FUN_80067758.c`, `referencia/GAME/800677A0_FUN_800677a0.c`, `referencia/GAME/80073058_CdMix.c`, `referencia/GAME/80067640_FUN_80067640.c`.
+- Decisão: usar os chamadores e a implementação de `CdGetToc2` para os argumentos/retorno que os protótipos decompilados não recuperam; `CdGetToc` retorna 27 e a trilha 1 fica em `loc[1]`. Os demais efeitos seguem a API prescrita na fase.
+- Situação: resolvido em 2026-11-14; testes de busca, leitura, posições, estado e sincronização passaram.
