@@ -224,3 +224,5 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
   - `The user is not available to answer your question. Choose a pragmatic option best aligned with the context of the request.`
 - Arquivos envolvidos: `src/FF1.Psx/EntradaRoteiro.cs`, `src/FF1.App/Boot.cs`, `src/FF1.Tests/EntradaRoteiroTests.cs`, `roteiros/demo.txt`, `roteiros/fase1.txt`.
 - Situação: resolvido em 2026-11-14. O usuário gravou `roteiros/fase1.txt`; duas reproduções de 3000 quadros e duas do roteiro inteiro (41400 quadros) geraram hashes idênticos. T8.7 concluída.
+- 0x80010B18 FUN_80010b18: artefato do Ghidra: in_at (e aviso de instrução sobreposta em 0x80010dd8)
+- 0x80011594 FUN_80011594: artefato do Ghidra: in_at (e aviso de instrução sobreposta)
