@@ -112,7 +112,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.32 SPU com a biblioteca original
 - [x] T7.33 Float
 - [x] T7.34 Pontes Spu*
-- [ ] T7.35 Todas as 108 funções existem
+- [x] T7.35 Todas as 108 funções existem
 
 ## Fase 8 — Primeira execução (`docs/fases/FASE_8_PRIMEIRA_EXECUCAO.md`)
 - [ ] T8.1 Opções e boot
@@ -191,3 +191,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.32 | Executada a SpuInit original do GAME.EXE com o Roteador instalado; verificado timeout de 5 s e ausência de leituras de hardware não tratadas. | teste dedicado aprovado em 47 ms; `dotnet build` 0 avisos/erros; `dotnet test` 157 aprovados
 2026-11-14 | T7.33 | Implementadas `__addsf3`, `__divsf3`, `__fixsfsi` e `__floatsisf` com os endereços PsyQ verificados. | teste dos quatro vetores aprovado; `dotnet build` 0 avisos/erros; `dotnet test` 158 aprovados
 2026-11-14 | T7.34 | Criadas pontes para as 15 funções `Spu*`, encaminhando parâmetros e retornos às rotinas MIPS originais; `SpuInit` testada pela ponte. | teste aprovado sem exceção; `dotnet build` 0 avisos/erros; `dotnet test` 159 aprovados
+2026-11-14 | T7.35 | Verificadas por reflexão as 108 funções únicas da coluna `chama_biblioteca`; excluídas apenas `setjmp` e `longjmp` da busca de métodos. | teste aprovado; `dotnet build` 0 avisos/erros; `dotnet test` 160 aprovados

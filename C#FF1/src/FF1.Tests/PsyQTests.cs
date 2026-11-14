@@ -1,6 +1,7 @@
 using FF1.Psx;
 using FF1.Runtime;
 using NUnit.Framework;
+using System.Reflection;
 
 namespace FF1.Tests;
 
@@ -99,6 +100,42 @@ public class PsyQTests
         Assert.That(PsyQ.__divsf3(0x40E00000, 0x40000000), Is.EqualTo(0x40600000u));
         Assert.That(PsyQ.__fixsfsi(0xC06CCCCD), Is.EqualTo(-3));
         Assert.That(PsyQ.__floatsisf(5), Is.EqualTo(0x40A00000u));
+    }
+
+    [Test]
+    public void TodasAsFuncoesPsyQExistem()
+    {
+        DirectoryInfo? diretorio = new(TestContext.CurrentContext.TestDirectory);
+        while (diretorio != null && !File.Exists(Path.Combine(diretorio.FullName, "FILA_DE_FUNCOES.tsv")))
+            diretorio = diretorio.Parent;
+        Assert.That(diretorio, Is.Not.Null, "Não achei FILA_DE_FUNCOES.tsv.");
+
+        string caminho = Path.Combine(diretorio!.FullName, "FILA_DE_FUNCOES.tsv");
+        string[] linhas = File.ReadAllLines(caminho);
+        string[] cabecalho = linhas[0].Split('\t');
+        int coluna = Array.IndexOf(cabecalho, "chama_biblioteca");
+        Assert.That(coluna, Is.GreaterThanOrEqualTo(0), "A fila não tem a coluna chama_biblioteca.");
+
+        var nomes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string linha in linhas.Skip(1))
+        {
+            string[] campos = linha.Split('\t');
+            Assert.That(campos.Length, Is.GreaterThan(coluna));
+            foreach (string nome in campos[coluna].Split(',', StringSplitOptions.RemoveEmptyEntries))
+                nomes.Add(nome);
+        }
+        Assert.That(nomes, Has.Count.EqualTo(108), "A fila deve listar 108 funções de biblioteca únicas.");
+
+        var disponiveis = typeof(PsyQ)
+            .GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Select(metodo => metodo.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        string[] ausentes = nomes
+            .Where(nome => nome != "setjmp" && nome != "longjmp" && !disponiveis.Contains(nome))
+            .OrderBy(nome => nome, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.That(ausentes, Is.Empty, $"Métodos PsyQ ausentes: {string.Join(", ", ausentes)}");
     }
 
     [Test]
