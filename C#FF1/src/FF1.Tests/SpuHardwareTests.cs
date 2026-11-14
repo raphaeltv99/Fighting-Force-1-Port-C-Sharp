@@ -1,3 +1,4 @@
+using FF1.Psx;
 using FF1.Psx.Hardware;
 using FF1.Psx.Spu;
 using FF1.Runtime;
@@ -133,6 +134,33 @@ public class SpuHardwareTests
         voz.ProximaAmostra();
         Assert.That(voz.NivelAdsr, Is.Zero);
         Assert.That(voz.Parada, Is.True);
+    }
+
+    [Test]
+    [Timeout(5000)]
+    public void SpuInit_original_nao_faz_leituras_de_hardware_nao_tratadas()
+    {
+        Cpu.Reiniciar();
+        Gte.Reiniciar();
+        Despacho.Limpar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+
+        TextWriter consoleAnterior = Console.Out;
+        bool noConsoleAnterior = Log.NoConsole;
+        using var saida = new StringWriter();
+        try
+        {
+            Log.NoConsole = true;
+            Console.SetOut(saida);
+            Mips.Chamar(0x8007676C);
+        }
+        finally
+        {
+            Console.SetOut(consoleAnterior);
+            Log.NoConsole = noConsoleAnterior;
+        }
+
+        Assert.That(saida.ToString(), Does.Not.Contain("Leitura de hardware não tratada"));
     }
 
     private static void EscreverBloco(uint endereco, byte bandeiras, byte amostras0, byte amostras1)
