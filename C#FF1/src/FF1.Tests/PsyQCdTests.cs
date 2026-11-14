@@ -105,6 +105,91 @@ public class PsyQCdTests
         Assert.That(Mem.U8(resposta + 3), Is.EqualTo(ImagemCd.ParaBcd(quadro)));
     }
 
+    [Test]
+    public void MusicaCd_le_588_quadros_da_trilha_2_a_partir_do_INDEX_01()
+    {
+        using ImagemCd cd = ConfigurarCd();
+        const uint mix = 0x80100200;
+        const uint loc = 0x80100300;
+        Mem.W8(mix, 0x80);
+        Mem.W8(mix + 1, 0);
+        Mem.W8(mix + 2, 0x80);
+        Mem.W8(mix + 3, 0);
+        PsyQ.CdMix(mix);
+        EscreverLoc(loc, 98742, 2);
+        PsyQ.CdControl(0x03, loc, 0);
+
+        short[] destino = new short[588 * 2];
+        MusicaCd.LerAmostras(destino, 588);
+
+        byte[] raw = File.ReadAllBytes(cd.Trilhas.Single(trilha => trilha.Numero == 2).Caminho);
+        const int deslocamentoIndex01 = 150 * 2352;
+        short[] esperado = new short[destino.Length];
+        for (int i = 0; i < esperado.Length; i++)
+            esperado[i] = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(
+                raw.AsSpan(deslocamentoIndex01 + i * 2, 2));
+        Assert.That(destino, Is.EqualTo(esperado));
+        Assert.That(MusicaCd.PosicaoLba, Is.EqualTo(98743));
+        Assert.That(MusicaCd.QuadroNoSetor, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void MusicaCd_avanca_para_a_proxima_trilha_ou_pausa_com_AutoPause()
+    {
+        using ImagemCd cd = ConfigurarCd();
+        TrilhaCd faixa2 = cd.Trilhas.Single(trilha => trilha.Numero == 2);
+        const uint loc = 0x80100000;
+        EscreverLoc(loc, faixa2.LbaArquivo + faixa2.Setores - 1, 2);
+        PsyQ.CdControl(0x03, loc, 0);
+
+        short[] quadros = new short[600 * 2];
+        MusicaCd.LerAmostras(quadros, 600);
+
+        TrilhaCd faixa3 = cd.Trilhas.Single(trilha => trilha.Numero == 3);
+        Assert.That(MusicaCd.PosicaoLba, Is.EqualTo(faixa3.LbaArquivo));
+        Assert.That(MusicaCd.QuadroNoSetor, Is.EqualTo(12));
+        Assert.That(quadros.Skip(588 * 2).All(amostra => amostra == 0), Is.True);
+
+        Mem.W8(0x80100100, 2);
+        PsyQ.CdControl(0x0E, 0x80100100, 0);
+        EscreverLoc(loc, faixa2.LbaArquivo + faixa2.Setores - 1, 2);
+        PsyQ.CdControl(0x03, loc, 0);
+        MusicaCd.LerAmostras(new short[588 * 2], 588);
+        Assert.That(MusicaCd.Tocando, Is.False);
+        Assert.That(MusicaCd.Pausado, Is.True);
+    }
+
+    [Test]
+    public void MusicaCd_preserva_a_fracao_do_setor_ao_pausar_e_retomar()
+    {
+        using ImagemCd cd = ConfigurarCd();
+        const uint mix = 0x80100200;
+        const uint loc = 0x80100300;
+        Mem.W8(mix, 0x80);
+        Mem.W8(mix + 1, 0);
+        Mem.W8(mix + 2, 0x80);
+        Mem.W8(mix + 3, 0);
+        PsyQ.CdMix(mix);
+        EscreverLoc(loc, 98742, 2);
+        PsyQ.CdControl(0x03, loc, 0);
+
+        short[] primeiro = new short[74];
+        MusicaCd.LerAmostras(primeiro, 37);
+        Assert.That(MusicaCd.QuadroNoSetor, Is.EqualTo(37));
+        PsyQ.CdControl(0x09, 0, 0);
+        PsyQ.CdControl(0x03, 0, 0);
+
+        short[] restante = new short[26];
+        MusicaCd.LerAmostras(restante, 13);
+        byte[] raw = File.ReadAllBytes(cd.Trilhas.Single(trilha => trilha.Numero == 2).Caminho);
+        const int deslocamentoIndex01 = 150 * 2352;
+        short[] esperado = new short[restante.Length];
+        for (int i = 0; i < esperado.Length; i++)
+            esperado[i] = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(
+                raw.AsSpan(deslocamentoIndex01 + 37 * 4 + i * 2, 2));
+        Assert.That(restante, Is.EqualTo(esperado));
+    }
+
     private static ImagemCd ConfigurarCd()
     {
         var cd = new ImagemCd(CdTests.CaminhoDisc01());

@@ -1,0 +1,195 @@
+using System.Buffers.Binary;
+
+namespace FF1.Psx.Cd;
+
+public static class MusicaCd
+{
+    private const int BytesSetor = 2352;
+    private const int QuadrosPorSetor = 588;
+    private const int BytesPorQuadro = 4;
+    private static ImagemCd _imagem;
+    private static FileStream _stream;
+    private static TrilhaCd _trilhaAberta;
+    private static int _lbaAtual;
+    private static int _quadroNoSetor;
+    private static bool _tocando;
+    private static bool _pausado;
+    private static bool _mudo;
+
+    public static int PosicaoLba => _lbaAtual;
+    public static int QuadroNoSetor => _quadroNoSetor;
+    public static bool Tocando => _tocando;
+    public static bool Pausado => _pausado;
+    public static bool Mudo => _mudo;
+
+    public static void Configurar(ImagemCd imagem)
+    {
+        ArgumentNullException.ThrowIfNull(imagem);
+        _stream?.Dispose();
+        _stream = null;
+        _trilhaAberta = null;
+        _imagem = imagem;
+        _lbaAtual = 0;
+        _quadroNoSetor = 0;
+        _tocando = false;
+        _pausado = false;
+        _mudo = false;
+    }
+
+    public static void DefinirPosicao(int lba)
+    {
+        if (lba < 0)
+            throw new ArgumentOutOfRangeException(nameof(lba));
+        _lbaAtual = lba;
+        _quadroNoSetor = 0;
+    }
+
+    public static void Tocar(int lba)
+    {
+        TrilhaCd trilha = ObterTrilha(lba);
+        if (trilha.Numero == 1)
+            throw new ArgumentOutOfRangeException(nameof(lba), "A posição selecionada pertence à trilha de dados.");
+
+        _lbaAtual = lba;
+        _quadroNoSetor = 0;
+        _tocando = true;
+        _pausado = false;
+    }
+
+    public static void Retomar()
+    {
+        TrilhaCd trilha = ObterTrilha(_lbaAtual);
+        if (trilha.Numero == 1)
+            throw new InvalidOperationException("A posição selecionada pertence à trilha de dados.");
+        _tocando = true;
+        _pausado = false;
+    }
+
+    public static void Pausar()
+    {
+        if (_tocando)
+        {
+            _tocando = false;
+            _pausado = true;
+        }
+    }
+
+    public static void Parar()
+    {
+        _tocando = false;
+        _pausado = false;
+    }
+
+    public static void DefinirMudo(bool mudo) => _mudo = mudo;
+
+    public static void LerAmostras(short[] destino, int quadros)
+    {
+        ArgumentNullException.ThrowIfNull(destino);
+        if (quadros < 0 || quadros > destino.Length / 2)
+            throw new ArgumentOutOfRangeException(nameof(quadros));
+
+        if (!_tocando)
+        {
+            Array.Clear(destino, 0, quadros * 2);
+            return;
+        }
+
+        int quadrosRestantes = quadros;
+        int quadroDestino = 0;
+        while (quadrosRestantes > 0 && _tocando)
+        {
+            TrilhaCd trilha = ObterTrilha(_lbaAtual);
+            if (trilha.Numero == 1)
+                throw new InvalidOperationException($"A música CD-DA alcançou a trilha de dados no LBA {_lbaAtual}.");
+            if (_lbaAtual >= trilha.LbaArquivo + trilha.Setores)
+            {
+                AvancarTrilha(trilha);
+                continue;
+            }
+
+            AbrirTrilha(trilha);
+            int quantidadeQuadros = Math.Min(quadrosRestantes, QuadrosPorSetor - _quadroNoSetor);
+            byte[] bytes = new byte[quantidadeQuadros * BytesPorQuadro];
+            long deslocamento = (long)(_lbaAtual - trilha.LbaArquivo) * BytesSetor
+                + (long)_quadroNoSetor * BytesPorQuadro;
+            _stream.Position = deslocamento;
+            _stream.ReadExactly(bytes);
+
+            Misturar(bytes, destino, quadroDestino, quantidadeQuadros);
+            quadrosRestantes -= quantidadeQuadros;
+            quadroDestino += quantidadeQuadros;
+            _quadroNoSetor += quantidadeQuadros;
+            if (_quadroNoSetor == QuadrosPorSetor)
+            {
+                _quadroNoSetor = 0;
+                _lbaAtual++;
+                if (_lbaAtual == trilha.LbaArquivo + trilha.Setores)
+                    AvancarTrilha(trilha);
+            }
+        }
+
+        if (quadrosRestantes > 0)
+            Array.Clear(destino, quadroDestino * 2, quadrosRestantes * 2);
+    }
+
+    private static TrilhaCd ObterTrilha(int lba)
+    {
+        if (_imagem == null)
+            throw new InvalidOperationException("Imagem do CD não configurada.");
+        return _imagem.Trilhas.LastOrDefault(trilha =>
+                   lba >= trilha.LbaArquivo && lba < trilha.LbaArquivo + trilha.Setores)
+            ?? throw new ArgumentOutOfRangeException(nameof(lba), $"LBA fora das trilhas do CD: {lba}.");
+    }
+
+    private static void AbrirTrilha(TrilhaCd trilha)
+    {
+        if (_stream != null && _trilhaAberta.Numero == trilha.Numero)
+            return;
+
+        _stream?.Dispose();
+        _stream = new FileStream(trilha.Caminho, FileMode.Open, FileAccess.Read, FileShare.Read);
+        _trilhaAberta = trilha;
+    }
+
+    private static void AvancarTrilha(TrilhaCd trilha)
+    {
+        if ((PsyQ.ModoCd & 2) != 0)
+        {
+            _tocando = false;
+            _pausado = true;
+            return;
+        }
+
+        TrilhaCd proxima = _imagem.Trilhas.FirstOrDefault(item => item.Numero == trilha.Numero + 1);
+        if (proxima == null || proxima.Numero == 1)
+        {
+            _tocando = false;
+            _pausado = false;
+            return;
+        }
+
+        _lbaAtual = proxima.LbaArquivo;
+        _quadroNoSetor = 0;
+    }
+
+    private static void Misturar(byte[] bytes, short[] destino, int quadroDestino, int quadros)
+    {
+        var volumes = PsyQ.VolumesCd;
+        for (int i = 0; i < quadros; i++)
+        {
+            short esquerdo = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 4, 2));
+            short direito = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 4 + 2, 2));
+            int saidaEsquerda = ((int)esquerdo * volumes.EsqParaEsq
+                + (int)direito * volumes.DirParaEsq) >> 7;
+            int saidaDireita = ((int)esquerdo * volumes.EsqParaDir
+                + (int)direito * volumes.DirParaDir) >> 7;
+
+            destino[(quadroDestino + i) * 2] = _mudo
+                ? (short)0
+                : (short)Math.Clamp(saidaEsquerda, short.MinValue, short.MaxValue);
+            destino[(quadroDestino + i) * 2 + 1] = _mudo
+                ? (short)0
+                : (short)Math.Clamp(saidaDireita, short.MinValue, short.MaxValue);
+        }
+    }
+}

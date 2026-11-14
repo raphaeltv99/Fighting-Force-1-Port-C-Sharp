@@ -7,18 +7,14 @@ public static partial class PsyQ
 {
     private static ImagemCd _imagemCd;
     private static Iso9660 _iso9660;
-    private static int _posicaoCd;
-    private static bool _tocandoCd;
-    private static bool _pausadoCd;
-    private static bool _mudoCd;
     private static byte _modoCd;
     private static int _nivelDebugCd;
 
     public static (byte EsqParaEsq, byte EsqParaDir, byte DirParaDir, byte DirParaEsq) VolumesCd { get; private set; }
-    public static int PosicaoCd => _posicaoCd;
-    public static bool CdAudioTocando => _tocandoCd;
-    public static bool CdAudioPausado => _pausadoCd;
-    public static bool CdAudioMudo => _mudoCd;
+    public static int PosicaoCd => MusicaCd.PosicaoLba;
+    public static bool CdAudioTocando => MusicaCd.Tocando;
+    public static bool CdAudioPausado => MusicaCd.Pausado;
+    public static bool CdAudioMudo => MusicaCd.Mudo;
     public static byte ModoCd => _modoCd;
 
     public static void ConfigurarCd(ImagemCd imagem)
@@ -26,10 +22,7 @@ public static partial class PsyQ
         ArgumentNullException.ThrowIfNull(imagem);
         _imagemCd = imagem;
         _iso9660 = new Iso9660(imagem);
-        _posicaoCd = 0;
-        _tocandoCd = false;
-        _pausadoCd = false;
-        _mudoCd = false;
+        MusicaCd.Configurar(imagem);
         _modoCd = 0;
     }
 
@@ -38,10 +31,9 @@ public static partial class PsyQ
     {
         _ = ObterImagem();
         _ = ObterIso();
-        _posicaoCd = 0;
-        _tocandoCd = false;
-        _pausadoCd = false;
-        _mudoCd = false;
+        MusicaCd.DefinirPosicao(0);
+        MusicaCd.Parar();
+        MusicaCd.DefinirMudo(false);
         _modoCd = 0;
         Log.Info("CdInit: unidade de CD inicializada.");
         return 1;
@@ -56,33 +48,33 @@ public static partial class PsyQ
             case 0x01:
                 break;
             case 0x02:
-                _posicaoCd = LerLbaLoc(parametro);
+                MusicaCd.DefinirPosicao(LerLbaLoc(parametro));
                 break;
             case 0x03:
                 if (parametro != 0)
-                    _posicaoCd = LerLbaLoc(parametro);
-                _tocandoCd = true;
-                _pausadoCd = false;
+                    MusicaCd.Tocar(LerLbaLoc(parametro));
+                else if (MusicaCd.Pausado)
+                    MusicaCd.Retomar();
+                else
+                    MusicaCd.Tocar(MusicaCd.PosicaoLba);
                 RegistrarComandoMusica(comando, parametro);
                 break;
             case 0x06:
             case 0x1B:
                 break;
             case 0x08:
-                _tocandoCd = false;
-                _pausadoCd = false;
+                MusicaCd.Parar();
                 RegistrarComandoMusica(comando, parametro);
                 break;
             case 0x09:
-                _tocandoCd = false;
-                _pausadoCd = true;
+                MusicaCd.Pausar();
                 RegistrarComandoMusica(comando, parametro);
                 break;
             case 0x0B:
-                _mudoCd = true;
+                MusicaCd.DefinirMudo(true);
                 break;
             case 0x0C:
-                _mudoCd = false;
+                MusicaCd.DefinirMudo(false);
                 break;
             case 0x0E:
                 _modoCd = parametro == 0 ? (byte)0 : Mem.U8(parametro);
@@ -157,14 +149,14 @@ public static partial class PsyQ
         int bytesPorSetor = (modo & 0x20) != 0 ? 2340 : 2048;
         for (int setor = 0; setor < setores; setor++)
         {
-            int lba = checked(_posicaoCd + setor);
+            int lba = checked(MusicaCd.PosicaoLba + setor);
             byte[] dados = (modo & 0x20) != 0
                 ? imagem.LerSetorBruto(lba).AsSpan(12, bytesPorSetor).ToArray()
                 : imagem.LerSetor(lba);
             for (int i = 0; i < dados.Length; i++)
                 Mem.W8(unchecked(buffer + (uint)(setor * bytesPorSetor + i)), dados[i]);
         }
-        _posicaoCd = checked(_posicaoCd + setores);
+        MusicaCd.DefinirPosicao(checked(MusicaCd.PosicaoLba + setores));
         return true;
     }
 
@@ -242,7 +234,7 @@ public static partial class PsyQ
 
     private static void EscreverLocalizacaoAtual(uint parametro, uint resultado)
     {
-        int lba = _posicaoCd;
+        int lba = MusicaCd.PosicaoLba;
         TrilhaCd trilha = ObterImagem().Trilhas
             .LastOrDefault(item => lba >= item.LbaArquivo && lba < item.LbaArquivo + item.Setores)
             ?? throw new InvalidOperationException($"A posição atual não pertence a uma trilha: LBA {lba}.");
@@ -273,7 +265,7 @@ public static partial class PsyQ
         Mem.W8(unchecked(endereco + 3), ImagemCd.ParaBcd(numeroTrilha));
     }
 
-    private static byte StatusCd() => (byte)(0x02 | (_tocandoCd ? 0x80 : 0));
+    private static byte StatusCd() => (byte)(0x02 | (MusicaCd.Tocando ? 0x80 : 0));
 
     private static void EscreverByteSeValido(uint endereco, int deslocamento, byte valor)
     {
