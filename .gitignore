@@ -10,6 +10,7 @@
 !/.gitignore
 !/AGENTS.md
 !/.continue/
+!/.github/
 !/C#FF1/
 
 # Dentro de C#FF1: dados e código gerados ficam de fora

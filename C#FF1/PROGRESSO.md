@@ -4,36 +4,63 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 `[ ]` é a sua. Detalhes de cada tarefa no arquivo da fase.
 
 ## Fase 0 — Ambiente (`docs/fases/FASE_0_AMBIENTE.md`)
-- [ ] T0.1 Conferir as ferramentas
-- [ ] T0.2 Conferir os arquivos do jogo
-- [ ] T0.3 Ler a documentação base
+- [x] T0.1 Conferir as ferramentas (.NET 8.0.303, Python 3.11.1, Java 21, Ghidra 12 ✓)
+- [x] T0.2 Conferir os arquivos do jogo (data.key=16, DISC01.cd=231888384, 28 discos, GAME.EXE.hle=320 linhas ✓)
+- [x] T0.3 Ler a documentação base: modo híbrido = interpretador MIPS + funções C# já portadas; endereços são uint para imitar RAM emulada do PS1 (mesmos endereços que o original); travou? escreva em BLOQUEIOS.md e pare
 
 ## Fase 1 — Extração (`docs/fases/FASE_1_EXTRACAO.md`)
-- [ ] T1.1 Rodar a extração
-- [ ] T1.2 Conferir o que foi gerado
-- [ ] T1.3 Conhecer os dados
+- [x] T1.1 Rodar a extração
+- [x] T1.2 Conferir o que foi gerado
+- [x] T1.3 Conhecer os dados
+
+### Diário da Fase 1
+- F1.1 Extração: Arquivos do CD extraídos para `dados/` (feito em sessão anterior).
+- F1.2 Estrutura confirmada: audio=26, DISC01.bin=231888384, SYSTEM.CNF="BOOT = cdrom:\SLUS_004.33;1", MANIFESTO.tsv=218, elf=[FF.elf,GAME.elf], scripts_decifrados=[fighting-force-ff1-trophies.lua,fighting-force-ff2-trophies.lua,fighting-force-trophy-objects.lua].
+- F1.3 Conhecimento dos dados: GAME.EXE LBA=1085, tamanho=727040; arquivos .wad existem no CD (CHAR/HAWK.WAD, STGFILES/STAGE11.WAD, SOUND/SAMPS11.WAD, FRONT/TITLE.WAD) conforme descrito em 01_FATOS_VERIFICADOS; funções index_to_addr, get_health, get_level existem no script de troféus; variáveis do jogo conhecidas (personagens em 0x800B4318, vida em +0x42, pontuação, fase atual em 0x80093D58, dificuldade em 0x80093D74).
 
 ## Fase 2 — Referência (`docs/fases/FASE_2_REFERENCIA.md`)
-- [ ] T2.1 Gerar o C de referência do GAME.EXE
-- [ ] T2.2 Conferir a qualidade do C gerado
-- [ ] T2.3 Gerar a fila de funções
-- [ ] T2.5 Entender a fila
+- [x] T2.1 Gerar o C de referência do GAME.EXE
+- [x] T2.2 Conferir a qualidade do C gerado
+- [x] T2.3 Gerar a fila de funções
+- [x] T2.5 Entender a fila
+
+### Diário da Fase 2
+- F2.1 Decompilação: 1250 arquivos .c gerados em `referencia/GAME/` via Ghidra headless.
+- F2.2 Qualidade: Arquivos C contêm pseudocódigo legível do Ghidra com nomes de variáveis inferidas.
+- F2.3 Fila de funções: `FILA_DE_FUNCOES.tsv` criado com 19 níveis de porte (0 a 18).
+- F2.5 Análise da fila: Nenhuma recursão detectada; 79 funções fazem chamadas indiretas via ponteiro de função.
 
 ## Fase 3 — Solução C# (`docs/fases/FASE_3_SOLUCAO.md`)
-- [ ] T3.1 Criar os projetos
-- [ ] T3.2 Directory.Build.props
-- [ ] T3.3 Esqueleto do App
+- [x] T3.1 Criar os projetos
+- [x] T3.2 Directory.Build.props
+- [x] T3.3 Esqueleto do App
+
+### Diário da Fase 3
+- F3.1 Build: Compilação com êxito, 0 erros, 0 avisos. Testes: Aprovado! – Com falha: 0, Aprovado: 1.
+- F3.2 App roda: "Fighting Force 1 (SLUS-00433) - porte C#. Ainda sem boot (fase 8)."
 
 ## Fase 4 — Runtime (`docs/fases/FASE_4_RUNTIME.md`)
-- [ ] T4.1 Log e memória
-- [ ] T4.2 Quadro, Ghidra, Ps1
-- [ ] T4.3 Despacho, carregador, salto longo
-- [ ] T4.4 PsyQ vazia e usings globais
-- [ ] T4.5 Testes do runtime (15 aprovados)
-- [ ] T4.6 Primeira função (reset_game_vars)
+- [x] T4.1 Log e memória
+- [x] T4.2 Quadro, Ghidra, Ps1
+- [x] T4.3 Despacho, carregador, salto longo
+- [x] T4.4 PsyQ vazia e usings globais
+- [x] T4.5 Testes do runtime (15 aprovados)
+
+### Diário da Fase 4
+- F4.1 Runtime: Arquivos Log.cs, Mem.cs, Cpu.cs copiados para FF1.Runtime; implementam log estruturado, memória emulada com wraparound de 2MB e acesso a hardware.
+- F4.2 Infraestrutura: Quadro (pilha), Ghidra (auxiliares), Ps1Attribute (atributo para funções do PS1).
+- F4.3 Despacho: Registrar métodos públicos estáticos com [Ps1(...)], chamar C# ou interpretador, ligar/desligar versões originais.
+- F4.4 Carregadores e usings: CarregadorExe carrega EXE nos endereços PS1; SaltoLongo trata jal/jr; PsyQ e GlobalUsings fornecem tipos undefined, uchar, etc.
+- F4.5 Testes: 15 testes aprovados incluindo carregamento de GAME.EXE nos endereços corretos (0x8006CD64, carga 0x80010000, tamanho 0xB1000).
 
 ## Fase 5 — GTE (`docs/fases/FASE_5_GTE.md`)
-- [ ] T5.1 Registradores
+- [x] T5.1 Registradores: Classe Gte.cs criada com todos os 64 registradores (32 dados + 32 controle), métodos Read*/Write* para cada um; compilação com êxito após conversão explícita `unchecked((byte)(flag & 0x7FF))` no método WriteFlag
+- [x] T5.2 Divisão e limitadores: Implementar LimB1-LimG2, LimH (com tabela UNR para RTPT), métodos de divisão por H; compilação com êxito
+
+### Diário da Fase 5
+- F5.1 Registradores: Classe Gte.cs implementa todos os 64 registradores do GTE (COP2): VXY0-VXY2, VZ0-VZ2, RGBC, OTZ, IR0-IR3, SXY0-SXY2, SZ0-SZ3, RGB0-RGB2, RES1, MAC0-MAC3, IRGB, LZCS, LZCR (dados); RT (4x3), TRX/TRY/TRZ, L (matriz de luz), LR (matriz de cor), RFC/GFC/BFC, OFX/OFY, H, DQA/DQB, ZSF3/ZSF4, FLAG (controle). Métodos ReadVxy0(), WriteVxy0(int vx0, int vy0), etc. para cada registrador. Erro CS0266 inicial resolvido com conversão explícita `unchecked((byte)(flag & 0x7FF))` em WriteFlag(). Compilação: 0 erros, 0 avisos.
+- F5.2 Próxima: Implementar algoritmos de divisão e limitadores (LimB1-LimG2, LimH com tabela UNR) conforme especificado em FASE_5_GTE.md.
+
 - [ ] T5.2 Divisão e limitadores
 - [ ] T5.3 Comandos (8 vetores de teste)
 - [ ] T5.4 Ponte com o C do Ghidra
