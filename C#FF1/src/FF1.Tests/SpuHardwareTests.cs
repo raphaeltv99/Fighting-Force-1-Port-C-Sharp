@@ -163,6 +163,27 @@ public class SpuHardwareTests
         Assert.That(saida.ToString(), Does.Not.Contain("Leitura de hardware não tratada"));
     }
 
+    [Test]
+    [Timeout(5000)]
+    public void Ponte_SpuInit_executa_a_rotina_original()
+    {
+        Cpu.Reiniciar();
+        Gte.Reiniciar();
+        Despacho.Limpar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+
+        Func<uint, uint[], uint> chamarOriginalAnterior = Despacho.ChamarOriginal;
+        try
+        {
+            Mips.Instalar();
+            Assert.DoesNotThrow(() => PsyQ.SpuInit());
+        }
+        finally
+        {
+            Despacho.ChamarOriginal = chamarOriginalAnterior;
+        }
+    }
+
     private static void EscreverBloco(uint endereco, byte bandeiras, byte amostras0, byte amostras1)
     {
         Spu.Ram[(int)endereco] = 0x0C;
