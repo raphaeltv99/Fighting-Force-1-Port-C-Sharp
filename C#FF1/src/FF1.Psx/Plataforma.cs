@@ -7,6 +7,8 @@ public interface IJanela
     bool DeveFechar { get; }
     /// <summary>Processa eventos do sistema (teclado, fechar janela). Chamado uma vez por quadro.</summary>
     void ProcessarEventos();
+    /// <summary>Informa se há uma fonte de entrada conectada à porta.</summary>
+    bool ControleConectado(int porta);
     /// <summary>Mostra a área da VRAM indicada. vram tem 1024*512 pixels de 16 bits.</summary>
     void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada);
     /// <summary>Botões do controle 'porta' (0 ou 1) no formato PS1, 1 = pressionado (bit 0 SELECT ... bit 15 QUADRADO).</summary>
@@ -20,6 +22,7 @@ public sealed class JanelaNula : IJanela
 {
     public bool DeveFechar => false;
     public void ProcessarEventos() { }
+    public bool ControleConectado(int porta) => porta == 0;
     public void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada) { }
     public ushort LerBotoes(int porta) => Roteiro?.Invoke(porta) ?? 0;
     public void EnviarAudio(short[] amostras, int quadros) { }

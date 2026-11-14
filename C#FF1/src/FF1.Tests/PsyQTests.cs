@@ -17,6 +17,7 @@ public class PsyQTests
         Plataforma.VelocidadeMaxima = true;
         Plataforma.Janela = new JanelaNula();
         Mips.ZerarQuadro();
+        PsyQ.StopPAD2();
     }
 
     [Test]
@@ -127,5 +128,37 @@ public class PsyQTests
         Assert.That(PsyQ.StartRCnt(0xF2000000), Is.True);
         Mips.InstrucoesNoQuadro = 33;
         Assert.That(PsyQ.GetRCnt(0xF2000000), Is.EqualTo((ushort)0));
+    }
+
+    [Test]
+    public void InitPAD_e_StartPAD_atualizam_os_buffers_a_cada_VBlank()
+    {
+        Plataforma.Janela = new JanelaNula
+        {
+            Roteiro = porta => porta == 0 ? (ushort)(1 << 3) : (ushort)0
+        };
+
+        PsyQ.InitPAD(0x80100000, 0x22, 0x80100100, 0x22);
+        PsyQ.StartPAD();
+        PsyQ.VSync(0);
+
+        Assert.That(Mem.U8(0x80100000), Is.EqualTo(0));
+        Assert.That(Mem.U8(0x80100001), Is.EqualTo(0x41));
+        Assert.That(Mem.U16(0x80100002), Is.EqualTo(0xFFF7));
+        Assert.That(Mem.U8(0x80100100), Is.EqualTo(0xFF));
+    }
+
+    [Test]
+    public void StopPAD2_interrompe_a_atualizacao_dos_buffers()
+    {
+        Plataforma.Janela = new JanelaNula { Roteiro = _ => 0 };
+        PsyQ.InitPAD(0x80100000, 0x22, 0, 0);
+        PsyQ.StartPAD();
+        PsyQ.VSync(0);
+        PsyQ.StopPAD2();
+        Mem.W16(0x80100002, 0);
+        PsyQ.VSync(0);
+
+        Assert.That(Mem.U16(0x80100002), Is.EqualTo(0));
     }
 }

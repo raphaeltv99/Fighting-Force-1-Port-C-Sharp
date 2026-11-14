@@ -87,7 +87,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.7 VSync e fim de quadro
 - [x] T7.8 Contadores (RCnt)
 - [x] T7.9 Janela com Raylib
-- [ ] T7.10 Controle
+- [x] T7.10 Controle
 - [ ] T7.11 Imagem do CD e trilhas
 - [ ] T7.12 ISO9660
 - [ ] T7.13 API do CD
@@ -166,3 +166,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.7 | Implementados VBlank temporizado, contagem em RAM, modos de VSync, callback e conexão com os ciclos MIPS; criados pontos de extensão para GPU, controles e áudio. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 67 aprovados
 2026-11-14 | T7.8 | Implementados RCnt 0–2 e contador virtual de VBlank, com alvo, escala por modo e pausa/retomada. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 69 aprovados
 2026-11-14 | T7.9 | Criada a janela Raylib redimensionável, conversão de VRAM 15/24 bits e modo `--teste-janela`; usuário confirmou visualmente as três faixas. | `dotnet build` 0 avisos/erros; `dotnet test` 69 aprovados; confirmação visual recebida
+2026-11-14 | T7.10 | Implementados buffers PAD por VBlank, início/parada, detecção da porta desconectada e leitura de teclado/controles Raylib. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 71 aprovados

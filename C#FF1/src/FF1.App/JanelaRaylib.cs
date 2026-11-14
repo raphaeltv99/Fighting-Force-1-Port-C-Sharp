@@ -30,6 +30,9 @@ public sealed class JanelaRaylib : IJanela, IDisposable
     {
     }
 
+    public bool ControleConectado(int porta) =>
+        porta == 0 || (porta == 1 && IsGamepadAvailable(1));
+
     public void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura,
                                  bool cor24Bits, bool exibicaoLigada)
     {
@@ -88,7 +91,52 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         EndDrawing();
     }
 
-    public ushort LerBotoes(int porta) => 0;
+    public ushort LerBotoes(int porta)
+    {
+        if (porta is < 0 or > 1)
+            throw new ArgumentOutOfRangeException(nameof(porta));
+
+        ushort botoes = 0;
+        if (porta == 0)
+        {
+            DefinirBotao(ref botoes, 3, IsKeyDown(KeyboardKey.Enter));
+            DefinirBotao(ref botoes, 4, IsKeyDown(KeyboardKey.Up));
+            DefinirBotao(ref botoes, 5, IsKeyDown(KeyboardKey.Right));
+            DefinirBotao(ref botoes, 6, IsKeyDown(KeyboardKey.Down));
+            DefinirBotao(ref botoes, 7, IsKeyDown(KeyboardKey.Left));
+            DefinirBotao(ref botoes, 8, IsKeyDown(KeyboardKey.One));
+            DefinirBotao(ref botoes, 9, IsKeyDown(KeyboardKey.Two));
+            DefinirBotao(ref botoes, 10, IsKeyDown(KeyboardKey.Q));
+            DefinirBotao(ref botoes, 11, IsKeyDown(KeyboardKey.W));
+            DefinirBotao(ref botoes, 12, IsKeyDown(KeyboardKey.S));
+            DefinirBotao(ref botoes, 13, IsKeyDown(KeyboardKey.X));
+            DefinirBotao(ref botoes, 14, IsKeyDown(KeyboardKey.Z));
+            DefinirBotao(ref botoes, 15, IsKeyDown(KeyboardKey.A));
+            DefinirBotao(ref botoes, 0, IsKeyDown(KeyboardKey.Backspace));
+        }
+
+        if (IsGamepadAvailable(porta))
+        {
+            DefinirBotao(ref botoes, 0, IsGamepadButtonDown(porta, GamepadButton.MiddleLeft));
+            DefinirBotao(ref botoes, 1, IsGamepadButtonDown(porta, GamepadButton.LeftThumb));
+            DefinirBotao(ref botoes, 2, IsGamepadButtonDown(porta, GamepadButton.RightThumb));
+            DefinirBotao(ref botoes, 3, IsGamepadButtonDown(porta, GamepadButton.MiddleRight));
+            DefinirBotao(ref botoes, 4, IsGamepadButtonDown(porta, GamepadButton.LeftFaceUp));
+            DefinirBotao(ref botoes, 5, IsGamepadButtonDown(porta, GamepadButton.LeftFaceRight));
+            DefinirBotao(ref botoes, 6, IsGamepadButtonDown(porta, GamepadButton.LeftFaceDown));
+            DefinirBotao(ref botoes, 7, IsGamepadButtonDown(porta, GamepadButton.LeftFaceLeft));
+            DefinirBotao(ref botoes, 8, IsGamepadButtonDown(porta, GamepadButton.LeftTrigger2));
+            DefinirBotao(ref botoes, 9, IsGamepadButtonDown(porta, GamepadButton.RightTrigger2));
+            DefinirBotao(ref botoes, 10, IsGamepadButtonDown(porta, GamepadButton.LeftTrigger1));
+            DefinirBotao(ref botoes, 11, IsGamepadButtonDown(porta, GamepadButton.RightTrigger1));
+            DefinirBotao(ref botoes, 12, IsGamepadButtonDown(porta, GamepadButton.RightFaceUp));
+            DefinirBotao(ref botoes, 13, IsGamepadButtonDown(porta, GamepadButton.RightFaceRight));
+            DefinirBotao(ref botoes, 14, IsGamepadButtonDown(porta, GamepadButton.RightFaceDown));
+            DefinirBotao(ref botoes, 15, IsGamepadButtonDown(porta, GamepadButton.RightFaceLeft));
+        }
+
+        return botoes;
+    }
 
     public void EnviarAudio(short[] amostras, int quadros)
     {
@@ -142,5 +190,11 @@ public sealed class JanelaRaylib : IJanela, IDisposable
     {
         ushort palavra = vram[deslocamento >> 1];
         return (byte)((deslocamento & 1) == 0 ? palavra : palavra >> 8);
+    }
+
+    private static void DefinirBotao(ref ushort botoes, int bit, bool pressionado)
+    {
+        if (pressionado)
+            botoes |= (ushort)(1 << bit);
     }
 }
