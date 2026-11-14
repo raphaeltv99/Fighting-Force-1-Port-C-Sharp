@@ -92,7 +92,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.12 ISO9660
 - [x] T7.13 API do CD
 - [x] T7.14 Música CD-DA
-- [ ] T7.15 VRAM, estado, leitor de OT
+- [x] T7.15 VRAM, estado, leitor de OT
 - [ ] T7.16 Retângulos e sprites
 - [ ] T7.17 Triângulos e quadriláteros
 - [ ] T7.18 Polígonos texturizados
@@ -171,3 +171,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.12 | Criado o índice ISO9660 recursivo com caminhos normalizados; conferidos 217 arquivos, GAME.EXE e cinco entradas do manifesto. | `dotnet build` 0 avisos/erros; `dotnet test` 75 aprovados
 2026-11-14 | T7.13 | Implementados HLEs de busca/leitura de arquivos e setores, controle de unidade, TOC, volumes e sincronização; registrada a trilha 1 em `loc[1]`. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 79 aprovados
 2026-11-14 | T7.14 | Implementado streaming CD-DA por setores e fração, matriz de volumes, pausa/retomada, AutoPause e avanço de faixa; `CdGetlocP` usa a posição musical. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 82 aprovados
+2026-11-14 | T7.15 | Implementados VRAM 1024×512, estado GPU por GP0 E1–E6, preenchimento 0x02 e execução de ordering tables. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 84 aprovados
