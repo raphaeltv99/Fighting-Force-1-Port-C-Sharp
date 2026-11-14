@@ -58,4 +58,98 @@ public class GpuTests
         Assert.That(Gpu.ForcarBitMascara, Is.True);
         Assert.That(Gpu.VerificarBitMascara, Is.True);
     }
+
+    [Test]
+    public void Retangulo_solido_converte_cor_e_respeita_area_e_offset()
+    {
+        ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE5000000u,
+            0x60FF0000u,
+            (10u << 16) | 10u,
+            (4u << 16) | 4u
+        });
+
+        Assert.That(Gpu.Vram[10 * 1024 + 10], Is.EqualTo(0x7C00));
+        Assert.That(Gpu.Vram[13 * 1024 + 13], Is.EqualTo(0x7C00));
+        Assert.That(Gpu.Vram[14 * 1024 + 10], Is.EqualTo(0));
+    }
+
+    [Test]
+    public void Sprite_cru_de_15_bits_copia_os_pixels_da_textura()
+    {
+        ConfigurarAreaTotal();
+        for (int i = 0; i < 4; i++)
+            Gpu.Vram[512 + i] = (ushort)(i + 1);
+
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE1000108u,
+            0x65000000u,
+            0u,
+            0u,
+            0x00010004u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(1));
+        Assert.That(Gpu.Vram[1], Is.EqualTo(2));
+        Assert.That(Gpu.Vram[2], Is.EqualTo(3));
+        Assert.That(Gpu.Vram[3], Is.EqualTo(4));
+    }
+
+    [Test]
+    public void Sprite_cru_de_4_bits_usa_a_paleta_CLUT()
+    {
+        ConfigurarAreaTotal();
+        for (int i = 0; i < 4; i++)
+            Gpu.Vram[500 * 1024 + i] = (ushort)(0x1111 * (i + 1));
+        Gpu.Vram[640] = 0x3210;
+
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE100000Au,
+            0x65000000u,
+            0u,
+            0x7D000000u,
+            0x00010004u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x1111));
+        Assert.That(Gpu.Vram[1], Is.EqualTo(0x2222));
+        Assert.That(Gpu.Vram[2], Is.EqualTo(0x3333));
+        Assert.That(Gpu.Vram[3], Is.EqualTo(0x4444));
+    }
+
+    [Test]
+    public void Sprite_de_8_bits_aplica_janela_modulacao_e_transparencia()
+    {
+        ConfigurarAreaTotal();
+        Gpu.Vram[772] = 0x0001;
+        Gpu.Vram[500 * 1024 + 1] = 0x03E0;
+
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE100008Cu,
+            0xE2000401u,
+            0x64804000u,
+            0u,
+            0x7D000000u,
+            0x00010002u
+        });
+
+        Assert.That(Gpu.Vram[0], Is.EqualTo(0x01E0));
+        Assert.That(Gpu.Vram[1], Is.EqualTo(0));
+    }
+
+    private static void ConfigurarAreaTotal()
+    {
+        Gpu.ExecutarGp0(new[]
+        {
+            0xE3000000u,
+            0xE407FFFFu,
+            0xE2000000u,
+            0xE5000000u
+        });
+    }
 }

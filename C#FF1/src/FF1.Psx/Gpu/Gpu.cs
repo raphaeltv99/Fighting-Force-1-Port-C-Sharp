@@ -58,6 +58,10 @@ public static class Gpu
                     i += 3;
                     break;
 
+                case >= 0x60 and <= 0x7F:
+                    ExecutarRetangulo(palavras, ref i, comando);
+                    break;
+
                 case 0xE1:
                     Texpage = (int)(palavra & 0x1FF);
                     ModoSemitransparencia = (int)((palavra >> 5) & 3);
@@ -151,6 +155,129 @@ public static class Gpu
             for (int dx = 0; dx < largura; dx++)
                 Vram[linha + ((x + dx) & 1023)] = cor;
         }
+    }
+
+    private static void ExecutarRetangulo(uint[] palavras, ref int i, byte comando)
+    {
+        int baseComando = comando & 0xFC;
+        bool texturizado = baseComando is 0x64 or 0x6C or 0x74 or 0x7C;
+        bool tamanhoVariavel = baseComando is 0x60 or 0x64;
+        int quantidade = tamanhoVariavel ? (texturizado ? 4 : 3) : (texturizado ? 3 : 2);
+
+        if (i + quantidade > palavras.Length)
+            throw new InvalidDataException($"Pacote GP0 0x{comando:X2} incompleto.");
+
+        uint cor = palavras[i];
+        uint xy = palavras[i + 1];
+        uint uvClut = texturizado ? palavras[i + 2] : 0;
+        uint wh = tamanhoVariavel ? palavras[i + quantidade - 1] : 0;
+        int largura = tamanhoVariavel
+            ? (int)(wh & 0xFFFF)
+            : baseComando is 0x68 or 0x6C ? 1 : baseComando is 0x70 or 0x74 ? 8 : 16;
+        int altura = tamanhoVariavel
+            ? (int)(wh >> 16)
+            : baseComando is 0x68 or 0x6C ? 1 : baseComando is 0x70 or 0x74 ? 8 : 16;
+
+        DesenharRetangulo(comando, cor, xy, uvClut, largura, altura, texturizado);
+        i += quantidade;
+    }
+
+    private static void DesenharRetangulo(
+        byte comando, uint cor, uint xy, uint uvClut, int largura, int altura, bool texturizado)
+    {
+        if (largura <= 0 || altura <= 0)
+            return;
+
+        int x = Assinar11((int)(xy & 0x7FF)) + OffsetX;
+        int y = Assinar11((int)((xy >> 16) & 0x7FF)) + OffsetY;
+        int esquerda = Math.Max(Math.Max(x, AreaX1), 0);
+        int direita = Math.Min(Math.Min(x + largura - 1, AreaX2), 1023);
+        int topo = Math.Max(Math.Max(y, AreaY1), 0);
+        int baseLinha = Math.Min(Math.Min(y + altura - 1, AreaY2), 511);
+        if (esquerda > direita || topo > baseLinha)
+            return;
+
+        if (texturizado && ProfundidadeTextura > 2)
+        {
+            Log.AvisoUmaVez(
+                $"gpu-profundidade-{ProfundidadeTextura}",
+                $"Profundidade de textura GP0 não suportada: {ProfundidadeTextura}.");
+            return;
+        }
+
+        int r = (int)(cor & 0xFF);
+        int g = (int)((cor >> 8) & 0xFF);
+        int b = (int)((cor >> 16) & 0xFF);
+        ushort corSolida = (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
+        int uInicial = (int)(uvClut & 0xFF);
+        int vInicial = (int)((uvClut >> 8) & 0xFF);
+
+        for (int dy = topo; dy <= baseLinha; dy++)
+        {
+            int v = (vInicial + dy - y) & 0xFF;
+            for (int dx = esquerda; dx <= direita; dx++)
+            {
+                ushort pixel = corSolida;
+                if (texturizado)
+                {
+                    int u = (uInicial + dx - x) & 0xFF;
+                    ushort texel = LerTexel(u, v, uvClut);
+                    if (texel == 0)
+                        continue;
+
+                    pixel = (comando & 1) != 0 ? texel : Modular(texel, r, g, b);
+                }
+
+                Vram[(dy & 511) * 1024 + (dx & 1023)] = pixel;
+            }
+        }
+    }
+
+    private static ushort LerTexel(int u, int v, uint uvClut)
+    {
+        u = (u & ~(JanelaMascaraX * 8)) | ((JanelaDesvioX & JanelaMascaraX) * 8);
+        v = (v & ~(JanelaMascaraY * 8)) | ((JanelaDesvioY & JanelaMascaraY) * 8);
+
+        int baseX = (Texpage & 0xF) * 64;
+        int baseY = ((Texpage >> 4) & 1) * 256;
+        int x;
+        ushort palavra;
+        int indice;
+
+        switch (ProfundidadeTextura)
+        {
+            case 0:
+                x = (baseX + u / 4) & 1023;
+                palavra = Vram[((baseY + v) & 511) * 1024 + x];
+                indice = (palavra >> ((u & 3) * 4)) & 0xF;
+                break;
+
+            case 1:
+                x = (baseX + u / 2) & 1023;
+                palavra = Vram[((baseY + v) & 511) * 1024 + x];
+                indice = (palavra >> ((u & 1) * 8)) & 0xFF;
+                break;
+
+            default:
+                x = (baseX + u) & 1023;
+                return Vram[((baseY + v) & 511) * 1024 + x];
+        }
+
+        int clut = (int)(uvClut >> 16);
+        int clutX = (clut & 0x3F) * 16;
+        int clutY = (clut >> 6) & 0x1FF;
+        return Vram[clutY * 1024 + ((clutX + indice) & 1023)];
+    }
+
+    private static ushort Modular(ushort texel, int r, int g, int b)
+    {
+        int tr = texel & 0x1F;
+        int tg = (texel >> 5) & 0x1F;
+        int tb = (texel >> 10) & 0x1F;
+        int mr = Math.Min(31, (tr * r) >> 7);
+        int mg = Math.Min(31, (tg * g) >> 7);
+        int mb = Math.Min(31, (tb * b) >> 7);
+        return (ushort)((mb << 10) | (mg << 5) | mr);
     }
 
     private static int Assinar11(int valor) => (valor & 0x400) != 0 ? valor - 0x800 : valor;
