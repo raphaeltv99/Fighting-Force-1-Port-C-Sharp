@@ -1,4 +1,5 @@
 using FF1.Runtime;
+using FF1.Psx.Hardware;
 using NUnit.Framework;
 
 namespace FF1.Tests;
@@ -183,7 +184,7 @@ public class DespachoTests
 public class CarregadorExeTests
 {
     // Caminho do GAME.EXE extraído na fase 1, relativo à pasta de saída dos testes.
-    private static string CaminhoGameExe()
+    internal static string CaminhoGameExe()
     {
         var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "dados")))
@@ -204,5 +205,28 @@ public class CarregadorExeTests
         Assert.That(Mem.LerTexto(0x8008D660), Is.EqualTo("VAMP.ACH"));
         Assert.That(Mem.LerTexto(0x80091724), Is.EqualTo("\\CHAR\\HAWK.WAD;1"));
         Assert.That(Mem.U32(0x8007A0CC), Is.EqualTo(0x80013A98u));      // tabela de ponteiros de função
+    }
+}
+
+[NonParallelizable]
+public class RoteadorTests
+{
+    [Test]
+    public void Instalar_guarda_e_devolve_o_ultimo_valor_do_SPU()
+    {
+        var lerAnterior = Mem.LerHardware;
+        var escreverAnterior = Mem.EscreverHardware;
+        try
+        {
+            Roteador.Instalar();
+            Mem.W16(0x1F801DAA, 0xC000);
+
+            Assert.That(Mem.U16(0x1F801DAA), Is.EqualTo(0xC000));
+        }
+        finally
+        {
+            Mem.LerHardware = lerAnterior;
+            Mem.EscreverHardware = escreverAnterior;
+        }
     }
 }

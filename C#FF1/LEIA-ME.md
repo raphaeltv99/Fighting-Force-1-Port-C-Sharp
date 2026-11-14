@@ -70,7 +70,8 @@ Por isso o jogo funciona desde cedo (fase 8) e cada função portada pode ser te
 5. Execute os passos **na ordem**. Não pule. Não "melhore" o que não foi pedido.
 6. Rode a **verificação** da tarefa. Ela tem que dar exatamente o resultado descrito.
 7. Só então marque `[x]` no `PROGRESSO.md` e escreva uma linha no "Diário" no fim do arquivo.
-8. Se ficar travado (mesmo erro 3 vezes, ou algo não bate com a documentação): registre em
+8. Realizar um commit com a mensagem "fase y, tarefa X"(y é a fase, X a tarefa).
+9. Se ficar travado (mesmo erro 3 vezes, ou algo não bate com a documentação): registre em
    `BLOQUEIOS.md` e pare. Não invente uma saída.
 
 Uma tarefa por vez. Termine e verifique antes de começar outra.

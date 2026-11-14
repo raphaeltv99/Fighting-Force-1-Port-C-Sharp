@@ -1,0 +1,410 @@
+using FF1.Runtime;
+using NUnit.Framework;
+using System.Diagnostics;
+
+namespace FF1.Tests;
+
+[NonParallelizable]
+public class MipsTests
+{
+    [SetUp]
+    public void Antes()
+    {
+        Mem.Zerar();
+        Cpu.Reiniciar();
+    }
+
+    [Test]
+    public void Chamar_retorna_6_executando_o_delay_slot_de_JR()
+    {
+        Programa(0x80100000,
+            0x24020005,
+            0x03E00008,
+            0x24420001);
+
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(6u));
+    }
+
+    [Test]
+    public void Executa_LUI_ORI_e_SRA()
+    {
+        Programa(0x80100000,
+            0x3C081234,
+            0x35085678,
+            0x00081103,
+            0x03E00008,
+            0x00000000);
+
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(0x01234567u));
+    }
+
+    [Test]
+    public void SLTI_e_SLTIU_comparam_com_os_sinais_especificados()
+    {
+        Programa(0x80100000,
+            0x2408FFFF,
+            0x29020001,
+            0x03E00008,
+            0x00000000);
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(1u));
+
+        Cpu.Reiniciar();
+        Programa(0x80100000,
+            0x2408FFFF,
+            0x2D020001,
+            0x03E00008,
+            0x00000000);
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(0u));
+    }
+
+    [Test]
+    public void LWL_e_LWR_leem_palavra_desalinhada()
+    {
+        Mem.W32(0x80110000, 0x44332211);
+        Mem.W32(0x80110004, 0x88776655);
+        Programa(0x80100000,
+            0x3C058011,
+            0x88A20004,
+            0x98A20001,
+            0x03E00008,
+            0x00000000);
+
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(0x55443322u));
+    }
+
+    [Test]
+    public void LB_estende_o_sinal_e_LBU_nao()
+    {
+        Mem.W8(0x80110000, 0x80);
+        Programa(0x80100000,
+            0x3C058011,
+            0x80A20000,
+            0x03E00008,
+            0x00000000);
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(0xFFFFFF80u));
+
+        Cpu.Reiniciar();
+        Programa(0x80100000,
+            0x3C058011,
+            0x90A20000,
+            0x03E00008,
+            0x00000000);
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(0x80u));
+    }
+
+    [Test]
+    public void SWL_e_SWR_escrevem_palavra_desalinhada()
+    {
+        Mem.W32(0x80110000, 0x44332211);
+        Mem.W32(0x80110004, 0x88776655);
+        Programa(0x80100000,
+            0x3C058011,
+            0x3C08AABB,
+            0x3508CCDD,
+            0xA8A80004,
+            0xB8A80001,
+            0x03E00008,
+            0x00000000);
+
+        Mips.Chamar(0x80100000);
+
+        Assert.That(Mem.U32(0x80110000), Is.EqualTo(0xBBCCDD11u));
+        Assert.That(Mem.U32(0x80110004), Is.EqualTo(0x887766AAu));
+    }
+
+    [Test]
+    public void Desvios_com_delay_slot_somam_de_1_a_10()
+    {
+        Programa(0x80100000,
+            0x00001021,
+            0x2408000A,
+            0x00481021,
+            0x2508FFFF,
+            0x1500FFFD,
+            0x00000000,
+            0x03E00008,
+            0x00000000);
+
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(55u));
+    }
+
+    [Test]
+    public void JAL_e_JR_executam_os_delay_slots_e_preservam_o_retorno()
+    {
+        Programa(0x80100100,
+            0x27BDFFE8,
+            0xAFBF0010,
+            0x0C040080,
+            0x24040007,
+            0x8FBF0010,
+            0x27BD0018,
+            0x03E00008,
+            0x00000000);
+        Programa(0x80100200,
+            0x03E00008,
+            0x00841021);
+
+        Assert.That(Mips.Chamar(0x80100100), Is.EqualTo(14u));
+    }
+
+    [Test]
+    public void DIV_atualiza_HI_e_LO_com_divisao_com_sinal()
+    {
+        Programa(0x80100000,
+            0x2408FFF9,
+            0x24090002,
+            0x0109001A,
+            0x00001012,
+            0x00001810,
+            0x03E00008,
+            0x00000000);
+
+        Mips.Chamar(0x80100000);
+
+        Assert.That(Cpu.R[Cpu.V0], Is.EqualTo(0xFFFFFFFDu));
+        Assert.That(Cpu.R[Cpu.V1], Is.EqualTo(0xFFFFFFFFu));
+        Assert.That(Cpu.Lo, Is.EqualTo(0xFFFFFFFDu));
+        Assert.That(Cpu.Hi, Is.EqualTo(0xFFFFFFFFu));
+    }
+
+    [Test]
+    public void DIVU_por_zero_produz_os_valores_documentados()
+    {
+        Programa(0x80100000,
+            0x24080007,
+            0x24090000,
+            0x0109001B,
+            0x00001012,
+            0x00001810,
+            0x03E00008,
+            0x00000000);
+
+        Mips.Chamar(0x80100000);
+
+        Assert.That(Cpu.R[Cpu.V0], Is.EqualTo(0xFFFFFFFFu));
+        Assert.That(Cpu.R[Cpu.V1], Is.EqualTo(7u));
+        Assert.That(Cpu.Lo, Is.EqualTo(0xFFFFFFFFu));
+        Assert.That(Cpu.Hi, Is.EqualTo(7u));
+    }
+
+    [Test]
+    public void MULT_separa_o_produto_entre_HI_e_LO()
+    {
+        Programa(0x80100000,
+            0x3C080001,
+            0x3C090001,
+            0x01090018,
+            0x00001012,
+            0x00001810,
+            0x03E00008,
+            0x00000000);
+
+        Mips.Chamar(0x80100000);
+
+        Assert.That(Cpu.R[Cpu.V0], Is.EqualTo(0u));
+        Assert.That(Cpu.R[Cpu.V1], Is.EqualTo(1u));
+        Assert.That(Cpu.Lo, Is.EqualTo(0u));
+        Assert.That(Cpu.Hi, Is.EqualTo(1u));
+    }
+
+    [Test]
+    public void MTHI_e_MTLO_escrevem_e_MFHI_e_MFLO_leem()
+    {
+        Programa(0x80100000,
+            0x2408FFFF,
+            0x01000011,
+            0x01000013,
+            0x00001010,
+            0x00001812,
+            0x03E00008,
+            0x00000000);
+
+        Mips.Chamar(0x80100000);
+
+        Assert.That(Cpu.R[Cpu.V0], Is.EqualTo(0xFFFFFFFFu));
+        Assert.That(Cpu.R[Cpu.V1], Is.EqualTo(0xFFFFFFFFu));
+    }
+
+    [Test]
+    public void MTC0_e_MFC0_escrevem_e_leem_Cop0()
+    {
+        Programa(0x80100000,
+            0x24080005,
+            0x40886000,
+            0x40026000,
+            0x03E00008,
+            0x00000000);
+
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(5u));
+        Assert.That(Mips.Cop0[12], Is.EqualTo(5u));
+    }
+
+    [Test]
+    public void MTC2_e_MFC2_acessam_registrador_de_dados_GTE()
+    {
+        Gte.Reiniciar();
+        Programa(0x80100000,
+            0x24080005,
+            0x48884800,
+            0x48024800,
+            0x03E00008,
+            0x00000000);
+
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(5u));
+    }
+
+    [Test]
+    public void CTC2_e_CFC2_mapeiam_rd_para_registrador_de_controle_GTE()
+    {
+        Gte.Reiniciar();
+        Programa(0x80100000,
+            0x24081234,
+            0x48C82800,
+            0x48422800,
+            0x03E00008,
+            0x00000000);
+
+        Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(0x1234u));
+        Assert.That(Gte.LerControle(37), Is.EqualTo(0x1234u));
+    }
+
+    [Test]
+    public void LWC2_e_SWC2_transferem_dado_entre_memoria_e_GTE()
+    {
+        Gte.Reiniciar();
+        Mem.W32(0x80110000, 0x00001234);
+        Programa(0x80100000,
+            0x3C058011,
+            0xC8A90000,
+            0xE8A90004,
+            0x03E00008,
+            0x00000000);
+
+        Mips.Chamar(0x80100000);
+
+        Assert.That(Gte.LerDado(9), Is.EqualTo(0x1234u));
+        Assert.That(Mem.U32(0x80110004), Is.EqualTo(0x1234u));
+    }
+
+    [Test]
+    public void Chamada_BIOS_invoca_o_callback_e_retorna_em_V0()
+    {
+        Mips.ChamarBios = (tabela, numero) => tabela == 'B' && numero == 0x32 ? 42u : 0u;
+        try
+        {
+            Programa(0x80100000,
+                0x240A00B0,
+                0x01400008,
+                0x24090032);
+
+            Assert.That(Mips.Chamar(0x80100000), Is.EqualTo(42u));
+        }
+        finally
+        {
+            Mips.ChamarBios = null;
+        }
+    }
+
+    [Test]
+    public void Intercepta_JAL_com_CSharp_e_pode_desligar_a_interceptacao()
+    {
+        Despacho.Limpar();
+        Despacho.Registrar(typeof(MipsTests).Assembly);
+        Programa(0x80100100,
+            0x27BDFFE8,
+            0xAFBF0010,
+            0x0C040080,
+            0x24040007,
+            0x8FBF0010,
+            0x27BD0018,
+            0x03E00008,
+            0x00000000);
+        Programa(0x80100200,
+            0x03E00008,
+            0x00841021);
+
+        try
+        {
+            Assert.That(Mips.Chamar(0x80100100), Is.EqualTo(700u));
+
+            Despacho.Desligar(0x80100200);
+            Assert.That(Mips.Chamar(0x80100100), Is.EqualTo(14u));
+        }
+        finally
+        {
+            Despacho.Limpar();
+        }
+    }
+
+    [Ps1(0x80100200)]
+    public static int Dobro(int a) => a * 100;
+
+    [Test]
+    public void GAME_EXE_executa_srand_e_rand_originais()
+    {
+        PrepararGame();
+
+        Mips.Chamar(0x8006D378, 1);
+
+        Assert.That(Mips.Chamar(0x8006D348), Is.EqualTo(16838u));
+        Assert.That(Mips.Chamar(0x8006D348), Is.EqualTo(5758u));
+        Assert.That(Mips.Chamar(0x8006D348), Is.EqualTo(10113u));
+    }
+
+    [Test]
+    public void GAME_EXE_executa_reset_game_vars_original()
+    {
+        PrepararGame();
+        Mem.W16(0x800B4318 + 0x34, 0);
+        Mem.W16(0x800B4318 + 0xF4 + 0x34, 0xFFFF);
+
+        Mips.Chamar(0x80014498);
+
+        Assert.That(Mem.U32(0x800941B0), Is.EqualTo(50000u));
+        Assert.That(Mem.U16(0x800B4318 + 0x42), Is.EqualTo(0x17Cu));
+        Assert.That(Mem.U16(0x800B4318 + 0x48), Is.EqualTo(0x180u));
+        Assert.That(Mem.U16(0x800B4318 + 0xF4 + 0x42), Is.EqualTo(0u));
+    }
+
+    [Test]
+    [Explicit("Medição de desempenho do interpretador MIPS")]
+    public void Velocidade_do_interpretador_em_loop_de_10_milhoes()
+    {
+        Programa(0x80100000,
+            0x00001021,
+            0x3C080098,
+            0x35089680,
+            0x00481021,
+            0x2508FFFF,
+            0x1500FFFD,
+            0x00000000,
+            0x03E00008,
+            0x00000000);
+
+        long instrucoesAntes = Mips.Instrucoes;
+        var cronometro = Stopwatch.StartNew();
+        Mips.Chamar(0x80100000);
+        cronometro.Stop();
+
+        long executadas = Mips.Instrucoes - instrucoesAntes;
+        double milhoesPorSegundo = executadas / cronometro.Elapsed.TotalSeconds / 1_000_000;
+        TestContext.Progress.WriteLine($"{milhoesPorSegundo:F2} milhões de instruções/s ({executadas:N0} instruções)");
+        Assert.That(executadas, Is.EqualTo(40_000_005));
+        Assert.That(milhoesPorSegundo, Is.GreaterThanOrEqualTo(30));
+    }
+
+    private static void PrepararGame()
+    {
+        Mem.Zerar();
+        Cpu.Reiniciar();
+        Gte.Reiniciar();
+        Despacho.Limpar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+    }
+
+    private static void Programa(uint inicio, params uint[] palavras)
+    {
+        for (int i = 0; i < palavras.Length; i++)
+            Mem.W32(inicio + (uint)(i * 4), palavras[i]);
+    }
+}

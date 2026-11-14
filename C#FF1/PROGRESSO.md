@@ -59,25 +59,27 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 
 ### Diário da Fase 5
 - F5.1 Registradores: Classe Gte.cs implementa todos os 64 registradores do GTE (COP2): VXY0-VXY2, VZ0-VZ2, RGBC, OTZ, IR0-IR3, SXY0-SXY2, SZ0-SZ3, RGB0-RGB2, RES1, MAC0-MAC3, IRGB, LZCS, LZCR (dados); RT (4x3), TRX/TRY/TRZ, L (matriz de luz), LR (matriz de cor), RFC/GFC/BFC, OFX/OFY, H, DQA/DQB, ZSF3/ZSF4, FLAG (controle). Métodos ReadVxy0(), WriteVxy0(int vx0, int vy0), etc. para cada registrador. Erro CS0266 inicial resolvido com conversão explícita `unchecked((byte)(flag & 0x7FF))` em WriteFlag(). Compilação: 0 erros, 0 avisos.
-- F5.2 Próxima: Implementar algoritmos de divisão e limitadores (LimB1-LimG2, LimH com tabela UNR) conforme especificado em FASE_5_GTE.md.
+- F5.2 Divisão e limitadores: tabela UNR, divisão RTPT, limitadores com seus bits de FLAG e bit de resumo; acessores de registradores corrigidos para permitir compilar e validar o GTE. `dotnet build` sem avisos/erros; `dotnet test` 24 aprovados.
+- F5.3 Comandos: MVMVA, RTPT, NCLIP, OP, SQR e GPF implementados; oito vetores prescritos aprovados. `dotnet build` 0 avisos/erros; `dotnet test` 32 aprovados.
+- F5.4 Ponte Ghidra: funções `setCopReg`, `getCopReg`, acesso aos controles e despacho de comandos COP2 em `GhidraGte.cs`. Teste da ponte aprovado.
 
-- [ ] T5.2 Divisão e limitadores
-- [ ] T5.3 Comandos (8 vetores de teste)
-- [ ] T5.4 Ponte com o C do Ghidra
+- [x] T5.2 Divisão e limitadores
+- [x] T5.3 Comandos (8 vetores de teste)
+- [x] T5.4 Ponte com o C do Ghidra
 
 ## Fase 6 — Interpretador (`docs/fases/FASE_6_INTERPRETADOR.md`)
-- [ ] T6.1 Esqueleto, ALU e laço
-- [ ] T6.2 Leituras e escritas
-- [ ] T6.3 Saltos e desvios
-- [ ] T6.4 Multiplicação e divisão
-- [ ] T6.5 COP0, COP2, SYSCALL, BREAK, BIOS
-- [ ] T6.6 Interceptação do Despacho
-- [ ] T6.7 Teste com o GAME.EXE real
-- [ ] T6.8 Medir a velocidade
+- [x] T6.1 Esqueleto, ALU e laço
+- [x] T6.2 Leituras e escritas
+- [x] T6.3 Saltos e desvios
+- [x] T6.4 Multiplicação e divisão
+- [x] T6.5 COP0, COP2, SYSCALL, BREAK, BIOS
+- [x] T6.6 Interceptação do Despacho
+- [x] T6.7 Teste com o GAME.EXE real
+- [x] T6.8 Medir a velocidade
 
 ## Fase 7 — Plataforma (`docs/fases/FASE_7_PLATAFORMA.md`)
-- [ ] T7.1 Interface com a janela e relógio virtual
-- [ ] T7.2 Roteador de hardware
+- [x] T7.1 Interface com a janela e relógio virtual
+- [x] T7.2 Roteador de hardware
 - [ ] T7.3 Memória e textos
 - [ ] T7.4 sprintf
 - [ ] T7.5 rand, srand, __main
@@ -144,3 +146,16 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 
 <!-- Uma linha por tarefa concluída: AAAA-MM-DD | Tn.n | o que fez | resultado da verificação -->
 2026-11-13 | (preparação) | Porte antigo arquivado em `_backup\porte_antigo_2026-11-13.zip`. Ferramentas criadas e testadas; fases 1 e 2 já executadas uma vez durante a preparação (dados/ e referencia/ existem). | extração SUCESSO; 1250 funções exportadas; fila 931
+2026-11-14 | T5.2 | Corrigidos os acessores dos registradores GTE e implementados divisão UNR, limitadores e FLAG. | `dotnet build` 0 avisos/erros; `dotnet test` 24 aprovados
+2026-11-14 | T5.3 | Implementados MVMVA, RTPT, NCLIP, OP, SQR e GPF, com os oito vetores documentados. | `dotnet build` 0 avisos/erros; `dotnet test` 32 aprovados
+2026-11-14 | T5.4 | Criada a ponte com os nomes usados pelo C do Ghidra e verificado acesso ao registrador COP2 9 (IR1). | `dotnet build` 0 avisos/erros; `dotnet test` 33 aprovados
+2026-11-14 | T6.1 | Criados o interpretador MIPS inicial, operações ALU, JR com delay slot, chamada e laço de execução; testes de retorno e aritmética. | `dotnet build` 0 erros; `dotnet test` 36 aprovados
+2026-11-14 | T6.2 | Implementadas leituras/escritas MIPS, incluindo LB/LBU e operações desalinhadas LWL/LWR/SWL/SWR, com testes prescritos. | `dotnet build` 0 avisos/erros; `dotnet test` 39 aprovados
+2026-11-14 | T6.3 | Implementados J/JAL/JALR, desvios condicionais e REGIMM, preservando execução dos delay slots; verificados laço e chamada. | `dotnet build` 0 avisos/erros; `dotnet test` 41 aprovados
+2026-11-14 | T6.4 | Implementados MULT/MULTU, DIV/DIVU e transferências MFHI/MTHI/MFLO/MTLO; verificados quociente, resto, divisão por zero e HI/LO. | `dotnet build` 0 avisos/erros; `dotnet test` 45 aprovados
+2026-11-14 | T6.5 | Implementados COP0, COP2 (incluindo CFC2/CTC2 com índice de controle +32), SYSCALL, BREAK, BIOS e LWC2/SWC2. | `dotnet build` 0 avisos/erros; `dotnet test` 50 aprovados
+2026-11-14 | T6.6 | Interceptadas chamadas J/JAL/JR/JALR para versões C#, com argumentos, preservação de registradores e fallback MIPS ao desligar o despacho. | `dotnet build` 0 avisos/erros; `dotnet test` 51 aprovados
+2026-11-14 | T6.7 | Carregado o GAME.EXE real; rand/srand e reset_game_vars executados com os valores de referência. | `dotnet build` 0 avisos/erros; `dotnet test` 53 aprovados
+2026-11-14 | T6.8 | Medido o laço de 10 milhões: 84,39 milhões de instruções/s em Release, acima do mínimo de 30 milhões. | teste explícito aprovado; 40.000.005 instruções
+2026-11-14 | T7.1 | Criados IJanela, JanelaNula e Plataforma com relógio virtual em ciclos de CPU. | `dotnet build` da solução: 0 erros (8 avisos CS8981 preexistentes)
+2026-11-14 | T7.2 | Criado o roteador de hardware para SPU/DMA4, registradores de interrupção e DPCR/DICR, com fallback de log. | `dotnet build` 0 avisos/erros; `dotnet test` 54 aprovados

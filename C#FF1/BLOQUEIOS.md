@@ -13,3 +13,79 @@ Problemas que precisam de ajuda humana (ou de uma IA mais forte). Formato:
 `fila.py bloquear` também acrescenta linhas no fim deste arquivo.
 
 ---
+
+## 2026-11-14 — T5.2 — Gte.cs base incompleta
+- O que eu estava fazendo: implementar a divisão, os limitadores e o FLAG do GTE e executar a verificação de T5.2.
+- O que tentei (cada tentativa):
+  - `dotnet test "C#FF1\src\FF1.Tests\FF1.Tests.csproj" --no-restore` antes das alterações: compilação impedida por declarações duplicadas de `Unr`, `DividirRTPT` e limitadores em `Gte.cs`.
+  - Consolidei a tabela e a implementação T5.2, acrescentei testes de UNR/divisão/limitadores e rodei o mesmo comando novamente.
+- Mensagem de erro exata / saída:
+  - A compilação agora aponta chamadas sem implementação no arquivo `Gte.cs`, apesar de T5.1 estar marcada como concluída:
+```
+Gte.cs(138,14): error CS0103: O nome "CombineVxy0" não existe no contexto atual
+Gte.cs(179,21): error CS0103: O nome "WriteVxy0Low" não existe no contexto atual
+Gte.cs(181,21): error CS0103: O nome "WriteVxy1Low" não existe no contexto atual
+Gte.cs(182,21): error CS0103: O nome "WriteVxy1High" não existe no contexto atual
+Gte.cs(183,21): error CS0103: O nome "WriteVxy2Low" não existe no contexto atual
+Gte.cs(184,21): error CS0103: O nome "WriteVxy2High" não existe no contexto atual
+Gte.cs(191,22): error CS0103: O nome "WriteSxy0Low" não existe no contexto atual
+Gte.cs(192,22): error CS0103: O nome "WriteSxy0High" não existe no contexto atual
+Gte.cs(193,22): error CS0103: O nome "WriteSxy1Low" não existe no contexto atual
+Gte.cs(194,22): error CS0103: O nome "WriteSxy1High" não existe no contexto atual
+Gte.cs(199,32): error CS1503: Argumento 1: não é possível converter de "uint" para "int"
+Gte.cs(200,32): error CS1503: Argumento 1: não é possível converter de "uint" para "int"
+Gte.cs(201,32): error CS1503: Argumento 1: não é possível converter de "uint" para "int"
+Gte.cs(207,32): error CS1503: Argumento 1: não é possível converter de "uint" para "int"
+Gte.cs(235,15): error CS0103: O nome "CombineLr2" não existe no contexto atual
+Gte.cs(236,15): error CS0103: O nome "CombineLr3" não existe no contexto atual
+Gte.cs(259,21): error CS0103: O nome "WriteRt11" não existe no contexto atual
+Gte.cs(259,60): error CS0103: O nome "WriteRt12" não existe no contexto atual
+Gte.cs(260,21): error CS0103: O nome "WriteTrX" não existe no contexto atual
+Gte.cs(260,54): error CS0103: O nome "WriteTrY" não existe no contexto atual
+Gte.cs(261,21): error CS0103: O nome "WriteTrZ" não existe no contexto atual
+Gte.cs(262,21): error CS0103: O nome "WriteL11" não existe no contexto atual
+Gte.cs(262,52): error CS0103: O nome "WriteL12" não existe no contexto atual
+Gte.cs(263,21): error CS0103: O nome "WriteL21" não existe no contexto atual
+Gte.cs(263,60): error CS0103: O nome "WriteL22" não existe no contexto atual
+Gte.cs(264,21): error CS0103: O nome "WriteL31" não existe no contexto atual
+Gte.cs(264,60): error CS0103: O nome "WriteL32" não existe no contexto atual
+Gte.cs(265,21): error CS0103: O nome "WriteL33" não existe no contexto atual
+Gte.cs(266,21): error CS0103: O nome "WriteRbk" não existe no contexto atual
+Gte.cs(266,43): error CS0103: O nome "WriteGbk" não existe no contexto atual
+Gte.cs(267,21): error CS0103: O nome "WriteBbk" não existe no contexto atual
+Gte.cs(268,21): error CS0103: O nome "WriteLr11" não existe no contexto atual
+Gte.cs(268,53): error CS0103: O nome "WriteLr12" não existe no contexto atual
+Gte.cs(269,22): error CS0103: O nome "WriteLr21" não existe no contexto atual
+Gte.cs(269,62): error CS0103: O nome "WriteLr22" não existe no contexto atual
+Gte.cs(270,22): error CS0103: O nome "WriteLr31" não existe no contexto atual
+Gte.cs(270,62): error CS0103: O nome "WriteLr32" não existe no contexto atual
+Gte.cs(271,22): error CS0103: O nome "WriteLr33" não existe no contexto atual
+Gte.cs(275,51): error CS0103: O nome "WriteOfyHi" não existe no contexto atual
+Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
+```
+- Arquivos envolvidos: `src/FF1.Runtime/Gte.cs`, `src/FF1.Tests/GteTests.cs`.
+- Situação: resolvido em 2026-11-14; os acessores foram implementados e o build/teste passaram.
+
+## 2026-11-14 — T6.5 — Índices dos registradores de controle COP2
+- O que eu estava fazendo: iniciar a implementação de COP0, COP2 e chamadas BIOS no interpretador MIPS.
+- O que tentei (cada tentativa):
+  - Comparei o mapeamento de CFC2/CTC2 da seção 6 de `FASE_6_INTERPRETADOR.md` com a API existente do GTE antes de implementar.
+- Mensagem de erro exata / saída:
+  - A fase prescreve `Gte.LerControle(rd)` e `Gte.EscreverControle(rd, R[rt])` para CFC2/CTC2.
+  - Em `Mips.cs`, `rd` é extraído como `(w >> 11) & 31`, portanto seu intervalo é 0–31.
+  - Em `Gte.cs`, `LerControle(int n)` e `EscreverControle(int n, uint v)` documentam e decodificam índices 32–63 (`switch (n - 32)`); valores 0–31 terminam em `ArgumentOutOfRangeException`.
+  - Aplicar literalmente a instrução da fase faz CFC2/CTC2 falharem para todos os registradores COP2 de controle. A documentação não esclarece se a instrução pretendida é passar `rd + 32` ou alterar a API.
+- Arquivos envolvidos: `docs/fases/FASE_6_INTERPRETADOR.md`, `src/FF1.Runtime/Mips.cs`, `src/FF1.Runtime/Gte.cs`.
+- Situação: resolvido em 2026-11-14. CFC2/CTC2 convertem `rd` (0–31) para o índice de controle esperado pela API (32–63) com `rd + 32`; teste dedicado passou. T6.5 completa: `dotnet build` sem avisos/erros e 50 testes aprovados.
+
+## 2026-11-14 — T7.3 — Divergência nas assinaturas de memset
+- O que eu estava fazendo: conferir as referências para iniciar `PsyQ.Libc.cs`.
+- O que tentei (cada tentativa):
+  - Abri os C do Ghidra para as duas funções `memset` listadas na tabela da T7.3.
+- Mensagem de erro exata / saída:
+  - `docs/fases/FASE_7_PLATAFORMA.md` especifica `memset_80071B4C` com a mesma assinatura e retorno `dst` da primeira função.
+  - `referencia/GAME/80071B4C_memset.c` declara `void memset(undefined1 *param_1, undefined1 param_2, int param_3)`.
+  - `referencia/GAME/8006D31C_memset.c` declara retorno `undefined1 *` e retorna `0` se `param_1 == 0`, enquanto a tabela da fase diz que retorna `dst`.
+  - A instrução geral da fase (`n <= 0` não faz nada) também diverge do laço `do/while` de `80071B4C_memset.c` para `n == 0`.
+  - Essas diferenças mudam assinatura e comportamento. Não criei implementações sem esclarecer qual contrato deve prevalecer.
+- Arquivos envolvidos: `docs/fases/FASE_7_PLATAFORMA.md`, `referencia/GAME/80071B4C_memset.c`, `referencia/GAME/8006D31C_memset.c`.

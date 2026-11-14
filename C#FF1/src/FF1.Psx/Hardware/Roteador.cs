@@ -1,0 +1,46 @@
+using FF1.Runtime;
+
+namespace FF1.Psx.Hardware;
+
+public static class Roteador
+{
+    private static readonly Dictionary<uint, uint> Valores = new();
+
+    public static void Instalar()
+    {
+        Mem.LerHardware = LerHardware;
+        Mem.EscreverHardware = EscreverHardware;
+    }
+
+    private static uint LerHardware(uint end, int tamanho)
+    {
+        uint endereco = end & 0x1FFFFFFF;
+        if (EhRegistradorEmulado(endereco))
+            return Valores.TryGetValue(endereco, out uint valor) ? valor : 0;
+
+        Log.AvisoUmaVez("lerhw" + end.ToString("X8"),
+            $"Leitura de hardware não tratada em 0x{end:X8} ({tamanho} bytes), PC=0x{Cpu.Pc:X8}");
+        return 0;
+    }
+
+    private static void EscreverHardware(uint end, int tamanho, uint valor)
+    {
+        uint endereco = end & 0x1FFFFFFF;
+        if (EhRegistradorEmulado(endereco))
+        {
+            Valores[endereco] = valor;
+            return;
+        }
+
+        Log.AvisoUmaVez("escrhw" + end.ToString("X8"),
+            $"Escrita de hardware não tratada em 0x{end:X8} ({tamanho} bytes) = 0x{valor:X}, PC=0x{Cpu.Pc:X8}");
+    }
+
+    private static bool EhRegistradorEmulado(uint endereco) =>
+        (endereco >= 0x1F801C00 && endereco < 0x1F802000)
+        || (endereco >= 0x1F8010C0 && endereco < 0x1F8010D0)
+        || endereco == 0x1F8010F0
+        || endereco == 0x1F8010F4
+        || endereco == 0x1F801070
+        || endereco == 0x1F801074;
+}

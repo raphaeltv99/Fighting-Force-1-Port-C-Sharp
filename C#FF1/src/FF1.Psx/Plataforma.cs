@@ -1,0 +1,40 @@
+// Ponte entre a plataforma (FF1.Psx) e o programa (FF1.App): janela, entrada, áudio, tempo.
+namespace FF1.Psx;
+
+public interface IJanela
+{
+    /// <summary>true quando o usuário fechou a janela.</summary>
+    bool DeveFechar { get; }
+    /// <summary>Processa eventos do sistema (teclado, fechar janela). Chamado uma vez por quadro.</summary>
+    void ProcessarEventos();
+    /// <summary>Mostra a área da VRAM indicada. vram tem 1024*512 pixels de 16 bits.</summary>
+    void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada);
+    /// <summary>Botões do controle 'porta' (0 ou 1) no formato PS1, 1 = pressionado (bit 0 SELECT ... bit 15 QUADRADO).</summary>
+    ushort LerBotoes(int porta);
+    /// <summary>Envia áudio estéreo 44100 Hz: 'quadros' pares (esquerda, direita).</summary>
+    void EnviarAudio(short[] amostras, int quadros);
+}
+
+/// <summary>Implementação sem janela (testes e verificação em lote).</summary>
+public sealed class JanelaNula : IJanela
+{
+    public bool DeveFechar => false;
+    public void ProcessarEventos() { }
+    public void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada) { }
+    public ushort LerBotoes(int porta) => Roteiro?.Invoke(porta) ?? 0;
+    public void EnviarAudio(short[] amostras, int quadros) { }
+    /// <summary>Entrada simulada (fase 8, arquivo de roteiro).</summary>
+    public Func<int, ushort> Roteiro;
+}
+
+public static class Plataforma
+{
+    public static IJanela Janela = new JanelaNula();
+    /// <summary>Se true, não espera 1/60 s entre quadros (verificação em lote).</summary>
+    public static bool VelocidadeMaxima;
+    /// <summary>Quantos quadros (VBlanks) já passaram.</summary>
+    public static long Quadros;
+    /// <summary>Relógio virtual em ciclos de CPU (33,8688 MHz). Avança 564480 por quadro.
+    /// Usado pelos contadores (RCnt) — determinístico, igual em toda execução.</summary>
+    public static long Ciclos => Quadros * 564480L + Runtime.Mips.InstrucoesNoQuadro;
+}
