@@ -24,10 +24,12 @@ registre a contradição em `BLOQUEIOS.md`.
 ## B. Escopo da tarefa
 
 6. Faça **só** o que a tarefa pede. Não crie arquivos, pastas, projetos ou dependências extras.
+   (Exceção autorizada pelo usuário em 2026-11-14: o pacote Python `pycparser`, usado pelo
+   `ferramentas/traduzir.py`. Ver `docs/05_TRADUTOR.md`.)
 7. Não altere `dados/`, `referencia/`, `ferramentas/` nem os arquivos originais do jogo
    (`game/`, `scripts/`, DLLs, `.exe`). Eles são entrada, não saída. Única exceção: quando uma
    tarefa mandar **criar um arquivo novo** em `ferramentas/` (a T8.9 faz isso) ou o usuário pedir
-   (`desmontar.py`, acrescentado a pedido do usuário em 2026-11-14).
+   (`desmontar.py` e `traduzir.py`, acrescentados a pedido do usuário em 2026-11-14).
 8. Não apague nada fora de `C#FF1/src/` sem o usuário pedir.
 9. Não instale pacotes NuGet além dos listados em `docs/02_ARQUITETURA.md`.
 

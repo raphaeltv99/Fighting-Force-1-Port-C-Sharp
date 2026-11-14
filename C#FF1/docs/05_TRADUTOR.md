@@ -1,0 +1,153 @@
+# O tradutor automático (`ferramentas/traduzir.py`)
+
+Gera o **rascunho** em C# de uma função do jogo a partir do C do Ghidra. Criado em 2026-11-14 a
+pedido do usuário, durante a T9.1, para acelerar a fase 9 sem baixar a qualidade.
+
+Resumo para quem só quer usar: veja **Como usar** e **O que continua obrigatório**.
+
+---
+
+## 1. Por que existe (a decisão)
+
+A fase 9 tem 931 funções. A tradução segue regras fixas (doc 03): os mesmos padrões se repetem em
+quase toda função (`DAT_x` → `U32/W16` pelo tamanho do cabeçalho, `p[n]` → `p + n*4`, `(char)` → `S8`,
+o mesmo bloco de 8 `setCopControlWord`...). Escrever isso à mão é lento e propenso a erro de digitação.
+
+### Alternativas pesquisadas (2026-11-14) — nenhuma serve pronta
+
+| Ferramenta | O que faz | Por que não serve |
+|---|---|---|
+| [RecompOne](https://github.com/flafmg/RecompOne) | recompilador estático PS1 → C# | traduz **instrução por instrução** (`c.T0 = c.T0 + 0x10u;`): é o interpretador "congelado", não código por função; o autor recusa contribuições feitas com IA |
+| [PSXRecomp](https://github.com/mstan/psxrecomp) | recompilador estático PS1 → C | idem, e o código gerado "nunca é editado à mão"; licença não comercial |
+| [Hebron](https://github.com/rds1983/Hebron), [SeaSharpener](https://github.com/Cryru/SeaSharpener), [ClangSharp](https://github.com/xoofx/clangsharp) | C → C# genérico (Clang) | exigem C que compila (o do Ghidra não compila sozinho) e geram ponteiros nativos (`unsafe`); o porte usa `U32/W32` sobre a RAM emulada |
+| exportadores de C do Ghidra | C do Ghidra para arquivo | continua sendo C do Ghidra |
+
+Os recompiladores estáticos são uma boa opção para **rodar** o jogo nativo, mas não produzem o código
+C# legível, função por função, que é o objetivo deste projeto (opção escolhida pelo usuário: portar tudo).
+
+### Escolha
+
+Um tradutor próprio, em Python, sobre um **analisador de C de verdade** (`pycparser`), e não por
+substituição de texto. Com a árvore sintática o tradutor sabe o tipo de cada variável e de cada
+ponteiro, e faz sozinho a escala da aritmética de ponteiros (doc 03, seção 5.3), que é onde mais se erra.
+
+- Dependência nova: **pycparser** (`python -m pip install pycparser`, versão 3.12 instalada em
+  2026-11-14 com autorização do usuário). É Python puro, sem outras dependências.
+- Teste de leitura: o pycparser lê **1249 dos 1250** `.c` da `referencia/GAME` com o prelúdio de
+  `typedef`s do tradutor (a exceção é `start`, de biblioteca).
+
+---
+
+## 2. Riscos e as condições para não perder qualidade
+
+| Risco | Como é tratado |
+|---|---|
+| **Erro sistemático**: um erro do tradutor se repete em muitas funções | toda função continua passando por compilação, `fila.py conferir`, verificador e comparação de quadros; erro achado → corrige o tradutor e gera de novo |
+| **Revisão no automático** | o rascunho é lido inteiro contra o `.c` (lista da seção 13 do doc 03), como antes |
+| **Copiar com confiança um erro do Ghidra** | o tradutor confere larguras no assembly (via `desmontar.py`) e marca divergências |
+| **Funções que nenhum roteiro chama** (ficam só FEITO) | mesmo risco da tradução manual; reduzido gravando mais roteiros |
+| **Chutar quando não sabe** | proibido: vira `#error REVISAR: motivo` (o projeto **não compila** até alguém resolver) |
+
+---
+
+## 3. Como funciona
+
+1. Lê o `.c`, tira os comentários, troca a sintaxe de "pedaço" do Ghidra (`x._2_2_`, que não é C) por
+   uma chamada marcada, acrescenta o prelúdio de `typedef`s (`undefined4`, `uint`, `code`...) e
+   analisa com o pycparser.
+2. Lê o cabeçalho do `.c`: tamanho/tipo de cada global e a lista `chama` (resolve nomes repetidos,
+   ex.: os dois `memset`, pelo endereço `[Ps1]` do C#).
+3. Lê as assinaturas C# já existentes (`FF1.Game`, `FF1.Psx`, `Ghidra*.cs`) para converter os
+   argumentos ao tipo de cada parâmetro e saber o tipo de retorno.
+4. Desmonta a função (até o `jr ra` real; funções "de entrada" de poucos bytes caem na seguinte) e
+   anota a largura e o sinal de cada acesso a endereço fixo.
+5. Antes de traduzir (pré-passada):
+   - globais declarados como número mas usados como ponteiro (`*DAT_x`, `DAT_x[n]`): o tipo do
+     elemento vem da variável local que recebe o valor (`puVar1 = DAT_x`, `puVar1` é `uint*`) ou dos
+     deslocamentos que existem no assembly; se nenhum dos dois decidir → `REVISAR`;
+   - globais sem tipo / com `_DAT_`: largura = a do valor que o C atribui; o sinal vem do cast.
+6. Traduz linha por linha seguindo o doc 03: tipos do C (promoção inteira e conversão usual),
+   casts que o C# exige (`int` com `uint` vira `long` no C#: o tradutor converte o lado `int`),
+   constantes no tipo certo (`-1` em `uint` vira `0xFFFFFFFFu`), comparações como `bool`, `switch`
+   com `goto case` onde o C "cai" para o próximo, `longjmp` → `throw new SaltoLongoException`,
+   `Quadro` para arrays locais e `&local`.
+
+### Regra de largura dos globais `_DAT_` (aprendida na validação)
+
+O Ghidra às vezes **junta** duas escritas de 2 bytes do assembly numa de 4 (`_DAT_1f8003ec = x << 16`
+= `sh` em `+0xC` e `sh` em `+0xE`) e às vezes **escreve 4 onde o código escreve 2**
+(`_DAT_1f8003e4 = 0` = só `sh` em `+0x4`, porque o `+0x6` é escrito por outra linha). A regra:
+**vale a largura do C, a não ser que outra atribuição do mesmo C caia dentro do intervalo; nesse caso
+vale a largura da instrução do assembly.** Leituras usam a largura do C.
+
+### O que sempre vira `REVISAR`
+
+- operador vírgula (doc 03, 7.2);
+- "pedaço" de variável do Ghidra (`x._2_2_`);
+- artefatos `in_*`, `unaff_*`, `extraout_*` → normalmente `fila.py bloquear`;
+- global usado como ponteiro sem tipo de elemento dedutível;
+- global sem tipo e sem acesso no assembly;
+- float, `sizeof`, texto literal, atribuição em memória dentro de expressão, `++/--` em memória;
+- identificador desconhecido ou função sem assinatura C#.
+
+Não vira `REVISAR`, mas o **compilador** acusa: `goto` para dentro de bloco (CS0159), variável lida
+antes de ser atribuída (CS0165). Resolva como manda o doc 03.
+
+---
+
+## 4. Como usar (substitui o "Passo 3" da receita da fase 9)
+
+```powershell
+Set-Location "D:\Games\Fighting Force Collection"
+python -I "C#FF1\ferramentas\fila.py" proxima
+python -I "C#FF1\ferramentas\traduzir.py" <ENDERECO>             # grava no caminho da fila
+python -I "C#FF1\ferramentas\traduzir.py" <ENDERECO> --mostrar   # só mostra
+```
+Opções: `--forcar` (sobrescreve um `.cs` existente), `--saida PASTA` (testes).
+
+Depois:
+1. Resolva cada `#error REVISAR` (use `desmontar.py <ENDERECO> --acessos` para larguras e
+   deslocamentos) e **apague a linha**. Ao resolver, deixe um comentário dizendo o que decidiu e por quê.
+2. Leia o `.cs` inteiro contra o `.c` (lista da seção 13 do doc 03).
+3. Siga a receita a partir do Passo 4 (compilar, `fila.py conferir`, concluir, verificar).
+
+O cabeçalho do `.cs` gerado diz `Rascunho gerado por ferramentas/traduzir.py`. Mantenha a linha: ela
+registra a origem do arquivo.
+
+---
+
+## 5. O que continua obrigatório
+
+Nada da verificação muda. Toda função: compila sem avisos, `CONFERÊNCIA OK`, lista da seção 13,
+verificador (puras) ou comparação de quadros (impuras).
+
+**Comparação de quadros mais longa (aprendido na validação):** os 3000 primeiros quadros de
+`fase1.txt` cobrem só a tela de título (o START é apertado no quadro 14339). Ao fim de cada lote rode
+também:
+```powershell
+powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_quadros.ps1" -Quadros 41400
+powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_quadros.ps1" -Roteiro "C#FF1\roteiros\reset.txt" -Quadros 29000
+```
+
+---
+
+## 6. Validação (2026-11-14)
+
+O tradutor foi rodado nas **33 funções já portadas à mão** (lotes 1–3 da T9.1, T9.0 e
+`reset_game_vars`), por cima das versões manuais:
+
+- 30 compilaram direto; 3 ficaram com `REVISAR` — exatamente as 3 que também exigiram decisão manual
+  (o ponteiro de `80010040` e os dois operadores vírgula de `800120BC` e `8005F5AC`);
+- acertou sozinho a armadilha do `_DAT_1f8003e4` (gravou `W16`, como o `sh` do assembly);
+- a primeira versão errou o `_DAT_1f8003ec` (usou 2 bytes; o C junta duas escritas): o **verificador
+  acusou** (`800101E0`: diferentes = 3) e a regra de largura acima foi corrigida;
+- resultado final: `CONFERÊNCIA OK` nas 33; verificador com até 20 chamadas por função:
+  **535 iguais, 0 diferentes**; comparação de quadros `IGUAIS` em 3000 e 41400 quadros de
+  `fase1.txt` e em 29000 de `reset.txt`; 167 testes aprovados.
+
+As versões manuais ficaram no repositório (são equivalentes e têm comentários explicativos); o
+tradutor é usado a partir do lote 4.
+
+A validação também achou um problema do **método** de comparação (não do código portado): veja
+`01_FATOS`, "VBlank forçado no carregamento da fase". Os quadros com VBlank forçado agora aparecem
+como `FORCADO` no `--hash-quadros`.

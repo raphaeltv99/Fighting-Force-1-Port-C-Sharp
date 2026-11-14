@@ -110,25 +110,12 @@ def desmontar(w, a, lui):
     return f".word {w:#010x}", None, False
 
 
-def main():
-    sys.stdout.reconfigure(encoding="utf-8")
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    so_acessos = "--acessos" in sys.argv
-    if not args:
-        print(__doc__)
-        sys.exit(1)
-    inicio = int(args[0], 16)
-    nome = ""
-    if len(args) > 1:
-        tamanho = int(args[1], 0)
-    else:
-        tamanho, nome = tamanho_da_funcao(inicio)
-        if tamanho is None:
-            print(f"0x{inicio:08X} não é início de função no _INDEX.tsv; informe o tamanho.")
-            sys.exit(1)
+def listar(inicio, tamanho):
+    """Desmonta [inicio, inicio+tamanho). Devolve uma lista de (endereço, texto, endereço_de_memória, é_acesso).
+    Usado também pelo traduzir.py para conferir larguras de acesso."""
     dados = open(EXE, "rb").read()
-    print(f"# 0x{inicio:08X} {nome} ({tamanho} bytes)")
     lui = {}   # registrador -> valor carregado por lui/ori/addiu (para calcular endereços)
+    saida = []
     for i in range(tamanho // 4):
         a = inicio + 4 * i
         w = struct.unpack_from("<I", dados, a - CARGA + CABECALHO)[0]
@@ -145,6 +132,28 @@ def main():
                 (w >> 11) & 31 if op == 0 else None)
             if destino is not None:
                 lui.pop(destino, None)
+        saida.append((a, texto, alvo, acesso))
+    return saida
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    so_acessos = "--acessos" in sys.argv
+    if not args:
+        print(__doc__)
+        sys.exit(1)
+    inicio = int(args[0], 16)
+    nome = ""
+    if len(args) > 1:
+        tamanho = int(args[1], 0)
+    else:
+        tamanho, nome = tamanho_da_funcao(inicio)
+        if tamanho is None:
+            print(f"0x{inicio:08X} não é início de função no _INDEX.tsv; informe o tamanho.")
+            sys.exit(1)
+    print(f"# 0x{inicio:08X} {nome} ({tamanho} bytes)")
+    for a, texto, alvo, acesso in listar(inicio, tamanho):
         if so_acessos and not acesso:
             continue
         extra = f"   ; 0x{alvo:08X}" if alvo is not None else ""

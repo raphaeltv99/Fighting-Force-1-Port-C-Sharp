@@ -26,7 +26,8 @@ In phase 9 the task is always the next function: `python -I "C#FF1\ferramentas\f
 
 - `C#FF1/docs/` — all instructions (rules, verified facts, architecture, C→C# translation guide, phases).
 - `C#FF1/ferramentas/` — tested tools: disc extraction, Ghidra decompile, work queue (`fila.py`),
-  address lookup (`onde.py`), purity classifier.
+  address lookup (`onde.py`), purity classifier, MIPS disassembler (`desmontar.py`) and the C→C# draft
+  translator (`traduzir.py`, needs `pycparser`; read `C#FF1/docs/05_TRADUTOR.md` before using it).
 - `C#FF1/dados/` — decrypted CD contents (generated in phase 1).
 - `C#FF1/referencia/GAME/` — one Ghidra C file per GAME.EXE function (generated in phase 2).
 - `C#FF1/src/` — the C# port (created in phase 3).

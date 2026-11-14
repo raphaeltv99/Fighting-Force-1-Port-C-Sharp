@@ -31,6 +31,12 @@ escrita/leitura no assembly antes de escolher `W32/W16/W8`:
 `python -I "C#FF1\ferramentas\desmontar.py" <ENDERECO> --acessos` (ver `01_FATOS`, T9.1).
 
 ### Passo 3 — Escrever o C#
+**Desde 2026-11-14 (T9.1, lote 4 em diante):** gere o rascunho com o tradutor e revise-o, em vez
+de copiar o modelo e digitar: `python -I "C#FF1\ferramentas\traduzir.py" <ENDERECO>`. Resolva
+cada `#error REVISAR`, leia o `.cs` inteiro contra o `.c` e siga do Passo 4. Tudo sobre o tradutor
+(decisão, regras, riscos, validação): `docs/05_TRADUTOR.md`. O texto abaixo continua valendo para
+a revisão e para o que o tradutor marcar.
+
 Copie `docs/modelos/MODELO_FUNCAO.cs` para o caminho do `.cs` indicado pelo `proxima` (crie a pasta
 `Nxx` se não existir). Traduza **linha por linha, na mesma ordem**. Não pule nada, não junte nada.
 
@@ -68,6 +74,8 @@ python -I "C#FF1\ferramentas\fila.py" concluir <ENDERECO>
    rode de novo. Com `verificadas = 0`: a função não foi chamada nesse roteiro — tente `roteiros\demo.txt`
    (modo demonstração) com `--quadros 20000`; se mesmo assim não for chamada, deixe como FEITO.
 2. Funções **impuras**: `powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_quadros.ps1"`.
+   Ao fim de cada lote rode também `-Quadros 41400` e `-Roteiro "C#FF1\roteiros\reset.txt" -Quadros 29000`:
+   os 3000 quadros padrão cobrem só a tela de título (ver `docs/05_TRADUTOR.md`, seção 5).
    `IGUAIS` → marque as impuras novas como `verificado`. Diferente → bisseção (T8.9).
 
 **Importante:** verifique **logo** depois de portar, enquanto quem chama a função ainda roda em MIPS.

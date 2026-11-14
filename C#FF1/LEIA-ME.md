@@ -36,6 +36,7 @@ Por isso o jogo funciona desde cedo (fase 8) e cada função portada pode ser te
 | `docs/02_ARQUITETURA.md` | como o código C# é organizado (decisões fixas) | não |
 | `docs/03_TRADUCAO_C_PARA_CSHARP.md` | como traduzir o C do Ghidra para C# | não |
 | `docs/04_GLOSSARIO.md` | termos do PS1 explicados | não |
+| `docs/05_TRADUTOR.md` | o tradutor automático C → C# da fase 9 (decisão, uso, riscos) | não |
 | `docs/fases/FASE_*.md` | as tarefas detalhadas, fase por fase | não |
 | `docs/modelos/` | modelos de arquivo para copiar | não |
 | `ferramentas/` | scripts prontos e testados (Python, PowerShell, Ghidra) | não |

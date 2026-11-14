@@ -55,10 +55,15 @@ public static class Boot
             {
                 if (hashQuadros != null)
                 {
-                    uint hash = CalcularHashRam();
+                    // Num VBlank forçado (trabalho longo sem VSync, ex.: carregamento da fase) a RAM está no
+                    // meio de uma função, num ponto que depende de quantas instruções MIPS rodaram. Com
+                    // funções em C# esse ponto muda sem que o resultado mude; o hash desse quadro não
+                    // compara nada útil. Os quadros seguintes continuam comparados. (T9.1, 01_FATOS)
+                    string valor = Mips.QuadroForcado ? "FORCADO" : CalcularHashRam().ToString("X8");
                     hashQuadros.WriteLine(
-                        $"{Plataforma.Quadros.ToString(CultureInfo.InvariantCulture)}\t{hash:X8}");
+                        $"{Plataforma.Quadros.ToString(CultureInfo.InvariantCulture)}\t{valor}");
                 }
+                Mips.QuadroForcado = false;
                 if (o.Quadros > 0 && Plataforma.Quadros >= o.Quadros)
                     throw new FimDaExecucaoException();
             };

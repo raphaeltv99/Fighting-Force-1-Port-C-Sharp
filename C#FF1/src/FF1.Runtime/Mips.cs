@@ -21,6 +21,9 @@ public static class Mips
     /// Normal: um quadro (564480). Com --relogio-por-quadro: 50 milhões (T8.9).</summary>
     public static long LimiteInstrucoesSemVSync = InstrucoesPorQuadro;
     public const long LimiteRelogioPorQuadro = 50_000_000;
+    /// <summary>True quando o último VBlank foi forçado por <see cref="LimiteInstrucoesSemVSync"/> (o jogo
+    /// estava no meio de um trabalho longo sem VSync). Usado pelo --hash-quadros (T8.9).</summary>
+    public static bool QuadroForcado;
     public static bool InterceptarCSharp = true;
     public static Func<uint, uint[], uint> ChamarCSharp = Despacho.ChamarCSharp;
     public static Func<char, uint, uint> ChamarBios;
@@ -108,6 +111,7 @@ public static class Mips
                         if (InstrucoesNoQuadro >= LimiteInstrucoesSemVSync)
                         {
                             InstrucoesNoQuadro = 0;
+                            QuadroForcado = true;
                             QuadroSemVSync?.Invoke();
                         }
                     }
