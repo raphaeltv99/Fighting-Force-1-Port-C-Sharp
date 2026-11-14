@@ -1,4 +1,5 @@
 using FF1.Runtime;
+using FF1.Psx;
 using NUnit.Framework;
 using System.Diagnostics;
 
@@ -352,6 +353,53 @@ public class MipsTests
     }
 
     [Test]
+    public void PsyQ_srand_e_rand_produzem_a_sequencia_da_referencia()
+    {
+        PsyQ.srand(1);
+
+        Assert.That(PsyQ.rand(), Is.EqualTo(16838u));
+        Assert.That(PsyQ.rand(), Is.EqualTo(5758u));
+        Assert.That(PsyQ.rand(), Is.EqualTo(10113u));
+    }
+
+    [Test]
+    public void GAME_EXE_interpreta_rand_com_a_versao_CSharp_registrada()
+    {
+        PrepararGame();
+        Despacho.Registrar(typeof(PsyQ).Assembly);
+        Programa(0x80100000,
+            0xAFBF0010,
+            0x24040001,
+            Jal(0x8006D378),
+            0x00000000,
+            Jal(0x8006D348),
+            0x00000000,
+            0x00408021,
+            Jal(0x8006D348),
+            0x00000000,
+            0x00408821,
+            Jal(0x8006D348),
+            0x00000000,
+            0x00409021,
+            0x8FBF0010,
+            0x03E00008,
+            0x00000000);
+
+        try
+        {
+            Mips.Chamar(0x80100000);
+
+            Assert.That(Cpu.R[16], Is.EqualTo(16838u));
+            Assert.That(Cpu.R[17], Is.EqualTo(5758u));
+            Assert.That(Cpu.R[18], Is.EqualTo(10113u));
+        }
+        finally
+        {
+            Despacho.Limpar();
+        }
+    }
+
+    [Test]
     public void GAME_EXE_executa_reset_game_vars_original()
     {
         PrepararGame();
@@ -407,4 +455,6 @@ public class MipsTests
         for (int i = 0; i < palavras.Length; i++)
             Mem.W32(inicio + (uint)(i * 4), palavras[i]);
     }
+
+    private static uint Jal(uint endereco) => 0x0C000000u | ((endereco >> 2) & 0x03FFFFFFu);
 }
