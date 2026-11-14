@@ -1,4 +1,5 @@
 using FF1.Psx.Hardware;
+using FF1.Psx.Spu;
 using FF1.Runtime;
 
 namespace FF1.Tests;
@@ -67,5 +68,53 @@ public class SpuHardwareTests
 
         Assert.That(Mem.U16(0x1F801DAA), Is.EqualTo(0xC02D));
         Assert.That(Mem.U16(0x1F801DAE), Is.EqualTo(0x002D));
+    }
+
+    [Test]
+    public void ADPCM_decodifica_nibbles_e_avanca_com_pitch_fracionario()
+    {
+        EscreverBloco(0x1000, 0, 0x21, 0x43);
+        Spu.Ram[0x1004] = 0x65;
+        Voz voz = Spu.Vozes[0];
+        voz.Iniciar(0x1000, 0x1800);
+
+        Assert.That(voz.ProximaAmostra(), Is.EqualTo(1));
+        Assert.That(voz.ProximaAmostra(), Is.EqualTo(2));
+        Assert.That(voz.ProximaAmostra(), Is.EqualTo(4));
+        Assert.That(voz.ProximaAmostra(), Is.EqualTo(5));
+    }
+
+    [Test]
+    public void ADPCM_filtro_zero_e_deslocamento_doze_produzem_os_nibbles()
+    {
+        EscreverBloco(0x1000, 0, 0x21, 0x03);
+        Voz voz = Spu.Vozes[0];
+        voz.Iniciar(0x1000, 0x1000);
+
+        Assert.That(new[] { voz.ProximaAmostra(), voz.ProximaAmostra(), voz.ProximaAmostra() },
+            Is.EqualTo(new short[] { 1, 2, 3 }));
+    }
+
+    [Test]
+    public void Fim_de_bloco_sem_repeticao_marca_ENDX_e_para_a_voz()
+    {
+        EscreverBloco(0x2000, 0x01, 0, 0);
+        Voz voz = Spu.Vozes[3];
+        voz.Iniciar(0x2000, 0x1000);
+
+        for (int i = 0; i < 28; i++)
+            voz.ProximaAmostra();
+
+        Assert.That(voz.Parada, Is.True);
+        Assert.That(voz.NivelAdsr, Is.Zero);
+        Assert.That(Mem.U16(0x1F801D9C), Is.EqualTo(1 << 3));
+    }
+
+    private static void EscreverBloco(uint endereco, byte bandeiras, byte amostras0, byte amostras1)
+    {
+        Spu.Ram[(int)endereco] = 0x0C;
+        Spu.Ram[(int)endereco + 1] = bandeiras;
+        Spu.Ram[(int)endereco + 2] = amostras0;
+        Spu.Ram[(int)endereco + 3] = amostras1;
     }
 }

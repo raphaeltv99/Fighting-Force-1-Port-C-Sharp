@@ -1,3 +1,5 @@
+using FF1.Psx.Spu;
+
 namespace FF1.Psx.Hardware;
 
 public static class Spu
@@ -7,6 +9,7 @@ public static class Spu
     private const uint MascaraRam = 0x7FFFF;
 
     public static readonly byte[] Ram = new byte[0x80000];
+    public static readonly Voz[] Vozes = Enumerable.Range(0, 24).Select(numero => new Voz(numero)).ToArray();
 
     private static readonly ushort[] Registradores = new ushort[(EnderecoFim - EnderecoBase) / 2];
     private static uint EnderecoTransferencia;
@@ -49,6 +52,19 @@ public static class Spu
         Array.Clear(Ram);
         Array.Clear(Registradores);
         EnderecoTransferencia = 0;
+        foreach (Voz voz in Vozes)
+            voz.Reiniciar();
+    }
+
+    internal static void MarcarEndx(int numero)
+    {
+        if ((uint)numero >= 24)
+            throw new ArgumentOutOfRangeException(nameof(numero));
+
+        uint endereco = numero < 16 ? 0x1F801D9Cu : 0x1F801D9Eu;
+        int bit = numero < 16 ? numero : numero - 16;
+        int indice = IndiceRegistrador(endereco);
+        Registradores[indice] |= (ushort)(1 << bit);
     }
 
     internal static void TransferirDma(uint enderecoRam, ulong quantidade, bool ramParaSpu)
@@ -60,7 +76,7 @@ public static class Spu
             else
                 Mem.W8(unchecked(enderecoRam + (uint)i), Ram[(int)EnderecoTransferencia]);
 
-            EnderecoTransferencia = (EnderecoTransferencia + 1) & MascaraRam;
+            EnderecoTransferencia = (EnderecoTransferencia + 1u) & MascaraRam;
         }
     }
 
@@ -97,7 +113,7 @@ public static class Spu
         {
             Ram[(int)EnderecoTransferencia] = (byte)valor;
             Ram[(int)((EnderecoTransferencia + 1) & MascaraRam)] = (byte)(valor >> 8);
-            EnderecoTransferencia = (EnderecoTransferencia + 2) & MascaraRam;
+            EnderecoTransferencia = (EnderecoTransferencia + 2u) & MascaraRam;
         }
     }
 
