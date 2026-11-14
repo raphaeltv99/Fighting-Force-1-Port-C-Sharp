@@ -2,7 +2,7 @@ namespace FF1.Psx;
 
 public static class Gpu
 {
-    private readonly record struct VerticeGpu(int X, int Y, int R, int G, int B);
+    private readonly record struct VerticeGpu(int X, int Y, int R, int G, int B, int U, int V);
 
     public static readonly ushort[] Vram = new ushort[1024 * 512];
 
@@ -61,9 +61,13 @@ public static class Gpu
                     break;
 
                 case >= 0x20 and <= 0x23:
+                case >= 0x24 and <= 0x27:
                 case >= 0x28 and <= 0x2B:
+                case >= 0x2C and <= 0x2F:
                 case >= 0x30 and <= 0x33:
+                case >= 0x34 and <= 0x37:
                 case >= 0x38 and <= 0x3B:
+                case >= 0x3C and <= 0x3F:
                     ExecutarPoligono(palavras, ref i, comando);
                     break;
 
@@ -72,9 +76,7 @@ public static class Gpu
                     break;
 
                 case 0xE1:
-                    Texpage = (int)(palavra & 0x1FF);
-                    ModoSemitransparencia = (int)((palavra >> 5) & 3);
-                    ProfundidadeTextura = (int)((palavra >> 7) & 3);
+                    AtualizarTexpage((int)(palavra & 0x1FF));
                     Dither = (palavra & (1u << 9)) != 0;
                     DesenharNaAreaExibida = (palavra & (1u << 10)) != 0;
                     TexturaDesligada = (palavra & (1u << 11)) != 0;
@@ -194,41 +196,61 @@ public static class Gpu
     private static void ExecutarPoligono(uint[] palavras, ref int i, byte comando)
     {
         int baseComando = comando & 0xFC;
-        bool quadrilatero = baseComando is 0x28 or 0x38;
-        bool gouraud = baseComando is 0x30 or 0x38;
+        bool texturizado = baseComando is 0x24 or 0x2C or 0x34 or 0x3C;
+        bool quadrilatero = baseComando is 0x28 or 0x2C or 0x38 or 0x3C;
+        bool gouraud = baseComando is 0x30 or 0x34 or 0x38 or 0x3C;
         int quantidadeVertices = quadrilatero ? 4 : 3;
-        int quantidadePalavras = gouraud ? quantidadeVertices * 2 : quantidadeVertices + 1;
+        int quantidadePalavras = 1;
+        for (int indice = 0; indice < quantidadeVertices; indice++)
+        {
+            if (gouraud && indice > 0)
+                quantidadePalavras++;
+            quantidadePalavras++;
+            if (texturizado)
+                quantidadePalavras++;
+        }
 
         if (i + quantidadePalavras > palavras.Length)
             throw new InvalidDataException($"Pacote GP0 0x{comando:X2} incompleto.");
 
         var vertices = new VerticeGpu[quantidadeVertices];
         uint corUnica = palavras[i];
+        uint uvClut = 0;
+        int indicePalavra = i + 1;
         for (int indice = 0; indice < quantidadeVertices; indice++)
         {
-            uint cor = gouraud && indice > 0 ? palavras[i + indice * 2] : corUnica;
-            uint xy = palavras[i + (gouraud ? indice * 2 + 1 : indice + 1)];
-            vertices[indice] = CriarVertice(xy, cor);
+            uint cor = gouraud && indice > 0 ? palavras[indicePalavra++] : corUnica;
+            uint xy = palavras[indicePalavra++];
+            uint uv = texturizado ? palavras[indicePalavra++] : 0;
+            if (indice == 0)
+                uvClut = uv;
+            else if (indice == 1 && texturizado)
+                AtualizarTexpage((int)((uv >> 16) & 0x1FF));
+            vertices[indice] = CriarVertice(xy, cor, uv);
         }
 
-        DesenharTriangulo(vertices[0], vertices[1], vertices[2]);
+        bool crua = (comando & 1) != 0;
+        DesenharTriangulo(vertices[0], vertices[1], vertices[2], texturizado, crua, uvClut);
         if (quadrilatero)
-            DesenharTriangulo(vertices[1], vertices[2], vertices[3]);
+            DesenharTriangulo(vertices[1], vertices[2], vertices[3], texturizado, crua, uvClut);
 
         i += quantidadePalavras;
     }
 
-    private static VerticeGpu CriarVertice(uint xy, uint cor)
+    private static VerticeGpu CriarVertice(uint xy, uint cor, uint uv = 0)
     {
         return new VerticeGpu(
             Assinar11((int)(xy & 0x7FF)) + OffsetX,
             Assinar11((int)((xy >> 16) & 0x7FF)) + OffsetY,
             (int)(cor & 0xFF),
             (int)((cor >> 8) & 0xFF),
-            (int)((cor >> 16) & 0xFF));
+            (int)((cor >> 16) & 0xFF),
+            (int)(uv & 0xFF),
+            (int)((uv >> 8) & 0xFF));
     }
 
-    private static void DesenharTriangulo(VerticeGpu v0, VerticeGpu v1, VerticeGpu v2)
+    private static void DesenharTriangulo(
+        VerticeGpu v0, VerticeGpu v1, VerticeGpu v2, bool texturizado = false, bool crua = false, uint uvClut = 0)
     {
         int minimoX = Math.Min(v0.X, Math.Min(v1.X, v2.X));
         int maximoX = Math.Max(v0.X, Math.Max(v1.X, v2.X));
@@ -253,6 +275,14 @@ public static class Gpu
         if (esquerda > direita || topo > baseLinha)
             return;
 
+        if (texturizado && ProfundidadeTextura > 2)
+        {
+            Log.AvisoUmaVez(
+                $"gpu-profundidade-{ProfundidadeTextura}",
+                $"Profundidade de textura GP0 não suportada: {ProfundidadeTextura}.");
+            return;
+        }
+
         long areaAmostrada = area * 2;
         for (int y = topo; y <= baseLinha; y++)
         {
@@ -269,12 +299,45 @@ public static class Gpu
                 double w0 = (double)e0 / areaAmostrada;
                 double w1 = (double)e1 / areaAmostrada;
                 double w2 = (double)e2 / areaAmostrada;
-                int r = Interpolar(v0.R, v1.R, v2.R, w0, w1, w2);
-                int g = Interpolar(v0.G, v1.G, v2.G, w0, w1, w2);
-                int b = Interpolar(v0.B, v1.B, v2.B, w0, w1, w2);
-                Vram[y * 1024 + x] = (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
+                ushort pixel;
+                if (texturizado)
+                {
+                    int u = Interpolar(v0.U, v1.U, v2.U, w0, w1, w2) & 0xFF;
+                    int v = Interpolar(v0.V, v1.V, v2.V, w0, w1, w2) & 0xFF;
+                    ushort texel = LerTexel(u, v, uvClut);
+                    if (texel == 0)
+                        continue;
+
+                    if (crua)
+                    {
+                        pixel = texel;
+                    }
+                    else
+                    {
+                        int r = Interpolar(v0.R, v1.R, v2.R, w0, w1, w2);
+                        int g = Interpolar(v0.G, v1.G, v2.G, w0, w1, w2);
+                        int b = Interpolar(v0.B, v1.B, v2.B, w0, w1, w2);
+                        pixel = Modular(texel, r, g, b);
+                    }
+                }
+                else
+                {
+                    int r = Interpolar(v0.R, v1.R, v2.R, w0, w1, w2);
+                    int g = Interpolar(v0.G, v1.G, v2.G, w0, w1, w2);
+                    int b = Interpolar(v0.B, v1.B, v2.B, w0, w1, w2);
+                    pixel = (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
+                }
+
+                Vram[y * 1024 + x] = pixel;
             }
         }
+    }
+
+    private static void AtualizarTexpage(int texpage)
+    {
+        Texpage = texpage & 0x1FF;
+        ModoSemitransparencia = (Texpage >> 5) & 3;
+        ProfundidadeTextura = (Texpage >> 7) & 3;
     }
 
     private static long Area(VerticeGpu a, VerticeGpu b, VerticeGpu c) =>

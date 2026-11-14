@@ -192,6 +192,37 @@ public class GpuTests
         Assert.That(Gpu.Vram[0], Is.LessThan(Gpu.Vram[6]));
     }
 
+    [Test]
+    public void Quadrilatero_texturizado_cru_de_15_bits_copia_a_textura_4_por_4()
+    {
+        ConfigurarAreaTotal();
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 4; x++)
+                Gpu.Vram[y * 1024 + 512 + x] = (ushort)(y * 4 + x + 1);
+        }
+
+        Gpu.ExecutarGp0(new[]
+        {
+            0x2D000000u,
+            0u,
+            0u,
+            4u,
+            0x01080004u,
+            4u << 16,
+            4u << 8,
+            (4u << 16) | 4u,
+            (4u << 8) | 4u
+        });
+
+        Assert.That(Gpu.Texpage, Is.EqualTo(0x108));
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 4; x++)
+                Assert.That(Gpu.Vram[y * 1024 + x], Is.EqualTo(y * 4 + x + 1));
+        }
+    }
+
     private static void ConfigurarAreaTotal()
     {
         Gpu.ExecutarGp0(new[]

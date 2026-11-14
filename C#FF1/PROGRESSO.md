@@ -95,7 +95,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T7.15 VRAM, estado, leitor de OT
 - [x] T7.16 Retângulos e sprites
 - [x] T7.17 Triângulos e quadriláteros
-- [ ] T7.18 Polígonos texturizados
+- [x] T7.18 Polígonos texturizados
 - [ ] T7.19 Semitransparência e máscara
 - [ ] T7.20 Linhas
 - [ ] T7.21 Transferências de imagem
@@ -174,3 +174,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T7.15 | Implementados VRAM 1024×512, estado GPU por GP0 E1–E6, preenchimento 0x02 e execução de ordering tables. | `dotnet build` 0 erros (8 avisos CS8981 preexistentes); `dotnet test` 84 aprovados
 2026-11-14 | T7.16 | Implementados retângulos sólidos e sprites 4/8/15 bits, incluindo CLUT, janela, transparência de texel zero e modulação. | `dotnet build` 0 avisos/erros; `dotnet test` 88 aprovados
 2026-11-14 | T7.17 | Implementados triângulos/quadriláteros sólidos e Gouraud com amostragem no centro, borda superior-esquerda e interpolação. | `dotnet build` 0 avisos/erros; `dotnet test` 91 aprovados
+2026-11-14 | T7.18 | Implementados polígonos texturizados com interpolação UV e atualização do texpage pelo UV1. | `dotnet build` 0 avisos/erros; `dotnet test` 92 aprovados
