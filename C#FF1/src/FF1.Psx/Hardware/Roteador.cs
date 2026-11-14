@@ -6,6 +6,8 @@ public static class Roteador
 {
     private static readonly Dictionary<uint, uint> Valores = new();
 
+    public static bool LogHardware;
+
     public static void Instalar()
     {
         Mem.LerHardware = LerHardware;
@@ -15,6 +17,8 @@ public static class Roteador
     private static uint LerHardware(uint end, int tamanho)
     {
         uint endereco = end & 0x1FFFFFFF;
+        if (LogHardware)
+            Log.Info($"Leitura hardware em 0x{end:X8} ({tamanho} bytes), PC=0x{Cpu.Pc:X8}");
         if (endereco >= 0x1F801C00 && endereco < 0x1F802000)
             return Spu.Ler(endereco, tamanho);
         if (endereco >= 0x1F8010C0 && endereco < 0x1F8010D0)
@@ -30,6 +34,8 @@ public static class Roteador
     private static void EscreverHardware(uint end, int tamanho, uint valor)
     {
         uint endereco = end & 0x1FFFFFFF;
+        if (LogHardware)
+            Log.Info($"Escrita hardware em 0x{end:X8} ({tamanho} bytes) = 0x{valor:X8}, PC=0x{Cpu.Pc:X8}");
         if (endereco >= 0x1F801C00 && endereco < 0x1F802000)
         {
             Spu.Escrever(endereco, tamanho, valor);

@@ -4,6 +4,16 @@ public static class Mips
 {
     public const uint Sentinela = 0xFFFFFFF0;
     private const long InstrucoesPorQuadro = 564480;
+    private const int TamanhoRastroPc = 64;
+    private const int TamanhoRastroChamadas = 32;
+
+    private readonly record struct ChamadaRastro(string Instrucao, uint Destino, uint Ra);
+    private static readonly uint[] RastroPcs = new uint[TamanhoRastroPc];
+    private static readonly ChamadaRastro[] RastroChamadas = new ChamadaRastro[TamanhoRastroChamadas];
+    private static int ProximoRastroPc;
+    private static int QuantidadeRastroPcs;
+    private static int ProximaRastroChamada;
+    private static int QuantidadeRastroChamadas;
 
     public static long Instrucoes;
     public static long InstrucoesNoQuadro;
@@ -69,6 +79,7 @@ public static class Mips
             uint atual = pc;
             uint instrucao = Mem.U32(pc);
             Cpu.Pc = pc;
+            RegistrarPc(pc);
             pc = proximo;
             proximo += 4;
 
@@ -120,7 +131,9 @@ public static class Mips
                 case 0x09:
                 {
                     uint destino = Cpu.R[rs];
-                    Cpu.R[rd] = unchecked(pc + 8);
+                    uint ra = unchecked(pc + 8);
+                    RegistrarChamada("JALR", destino, ra);
+                    Cpu.R[rd] = ra;
                     proximo = destino;
                     alvoPendente = destino;
                     break;
@@ -214,7 +227,11 @@ public static class Mips
             {
                 uint destino = (unchecked(pc + 4) & 0xF0000000) | ((w & 0x03FFFFFF) << 2);
                 if (op == 0x03)
-                    Cpu.R[Cpu.RA] = unchecked(pc + 8);
+                {
+                    uint ra = unchecked(pc + 8);
+                    RegistrarChamada("JAL", destino, ra);
+                    Cpu.R[Cpu.RA] = ra;
+                }
                 proximo = destino;
                 alvoPendente = destino;
                 break;
@@ -401,7 +418,62 @@ public static class Mips
         }
     }
 
-    public static void Instalar() => Despacho.ChamarOriginal = Chamar;
+    public static void Instalar()
+    {
+        LimparRastro();
+        Despacho.ChamarOriginal = Chamar;
+    }
 
     public static void ZerarQuadro() => InstrucoesNoQuadro = 0;
+
+    public static void LimparRastro()
+    {
+        Array.Clear(RastroPcs);
+        Array.Clear(RastroChamadas);
+        ProximoRastroPc = 0;
+        QuantidadeRastroPcs = 0;
+        ProximaRastroChamada = 0;
+        QuantidadeRastroChamadas = 0;
+    }
+
+    public static string Rastro()
+    {
+        List<string> linhas = new(QuantidadeRastroPcs + QuantidadeRastroChamadas);
+        int primeiroPc = (ProximoRastroPc - QuantidadeRastroPcs + TamanhoRastroPc) % TamanhoRastroPc;
+        for (int i = 0; i < QuantidadeRastroPcs; i++)
+        {
+            uint pc = RastroPcs[(primeiroPc + i) % TamanhoRastroPc];
+            linhas.Add($"PC 0x{pc:X8}{NomeRastro(pc)}");
+        }
+
+        int primeiraChamada = (ProximaRastroChamada - QuantidadeRastroChamadas + TamanhoRastroChamadas)
+            % TamanhoRastroChamadas;
+        for (int i = 0; i < QuantidadeRastroChamadas; i++)
+        {
+            ChamadaRastro chamada = RastroChamadas[(primeiraChamada + i) % TamanhoRastroChamadas];
+            linhas.Add($"{chamada.Instrucao} destino=0x{chamada.Destino:X8}{NomeRastro(chamada.Destino)} ra=0x{chamada.Ra:X8}");
+        }
+
+        return string.Join(Environment.NewLine, linhas);
+    }
+
+    private static void RegistrarPc(uint pc)
+    {
+        RastroPcs[ProximoRastroPc] = pc;
+        ProximoRastroPc = (ProximoRastroPc + 1) % TamanhoRastroPc;
+        QuantidadeRastroPcs = Math.Min(QuantidadeRastroPcs + 1, TamanhoRastroPc);
+    }
+
+    private static void RegistrarChamada(string instrucao, uint destino, uint ra)
+    {
+        RastroChamadas[ProximaRastroChamada] = new ChamadaRastro(instrucao, destino, ra);
+        ProximaRastroChamada = (ProximaRastroChamada + 1) % TamanhoRastroChamadas;
+        QuantidadeRastroChamadas = Math.Min(QuantidadeRastroChamadas + 1, TamanhoRastroChamadas);
+    }
+
+    private static string NomeRastro(uint endereco)
+    {
+        string nome = Despacho.Nome(endereco);
+        return nome == $"0x{endereco:X8}" ? "" : $" {nome}";
+    }
 }

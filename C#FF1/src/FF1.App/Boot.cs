@@ -35,6 +35,7 @@ public static class Boot
 
             Mips.Instalar();
             Roteador.Instalar();
+            Roteador.LogHardware = o.LogHardware;
             PsyQ.Instalar();
 
             using var imagem = new ImagemCd(Path.Combine(o.PastaDados, "DISC01.bin"));
@@ -66,7 +67,7 @@ public static class Boot
             catch (Exception ex)
             {
                 Log.Erro($"{ex.Message}; PC=0x{Cpu.Pc:X8}");
-                Log.Erro("Rastro indisponível; será implementado na T8.2.");
+                Log.Erro(Mips.Rastro());
                 return 1;
             }
         }
@@ -79,6 +80,7 @@ public static class Boot
         {
             Plataforma.AoCompletarQuadro = null;
             Plataforma.Janela = new JanelaNula();
+            Roteador.LogHardware = false;
         }
     }
 

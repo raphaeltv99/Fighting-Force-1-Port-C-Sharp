@@ -14,6 +14,21 @@ public class MipsTests
     {
         Mem.Zerar();
         Cpu.Reiniciar();
+        Mips.LimparRastro();
+    }
+
+    [Test]
+    public void Rastro_inclui_PC_da_instrucao_invalida()
+    {
+        const uint inicio = 0x80100000;
+        Programa(inicio, 0xFFFFFFFF);
+
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            Mips.Chamar(inicio);
+        });
+
+        Assert.That(Mips.Rastro(), Does.Contain("0x80100000"));
     }
 
     [Test]
