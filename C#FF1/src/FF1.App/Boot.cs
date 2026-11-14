@@ -1,6 +1,7 @@
 #nullable enable
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 using FF1.Game;
 using FF1.Psx;
 using FF1.Psx.Cd;
@@ -41,11 +42,20 @@ public static class Boot
             using var imagem = new ImagemCd(Path.Combine(o.PastaDados, "DISC01.bin"));
             PsyQ.ConfigurarCd(imagem);
 
-            using var janela = o.SemJanela ? null : new JanelaRaylib();
-            Plataforma.Janela = janela is null ? new JanelaNula() : janela;
+            using var janelaReal = o.SemJanela ? null : new JanelaRaylib();
+            using var janela = new JanelaComRoteiro(
+                (IJanela?)janelaReal ?? new JanelaNula(), o.ArquivoEntrada, o.GravarEntrada);
+            using var hashQuadros = AbrirArquivoSaida(o.HashQuadros);
+            Plataforma.Janela = janela;
             Plataforma.VelocidadeMaxima = o.VelocidadeMaxima;
             Plataforma.AoCompletarQuadro = () =>
             {
+                if (hashQuadros != null)
+                {
+                    uint hash = CalcularHashRam();
+                    hashQuadros.WriteLine(
+                        $"{Plataforma.Quadros.ToString(CultureInfo.InvariantCulture)}\t{hash:X8}");
+                }
                 if (o.Quadros > 0 && Plataforma.Quadros >= o.Quadros)
                     throw new FimDaExecucaoException();
             };
@@ -125,6 +135,30 @@ public static class Boot
         {
             if (!enderecos.Contains(endereco))
                 Log.Aviso($"--ligar-somente: endereço 0x{endereco:X8} não registrado em FF1.Game.");
+        }
+    }
+
+    private static StreamWriter? AbrirArquivoSaida(string? caminho)
+    {
+        if (caminho == null)
+            return null;
+
+        string caminhoCompleto = Path.GetFullPath(caminho);
+        string? pasta = Path.GetDirectoryName(caminhoCompleto);
+        if (!string.IsNullOrEmpty(pasta))
+            Directory.CreateDirectory(pasta);
+        return new StreamWriter(caminhoCompleto, false, new UTF8Encoding(false));
+    }
+
+    private static uint CalcularHashRam()
+    {
+        const int FimRamVerificada = 0x1E0000;
+        unchecked
+        {
+            uint hash = 2166136261;
+            for (int i = 0; i < FimRamVerificada; i++)
+                hash = (hash ^ Mem.Ram[i]) * 16777619;
+            return hash;
         }
     }
 }

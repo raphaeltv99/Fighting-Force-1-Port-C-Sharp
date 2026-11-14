@@ -1,0 +1,129 @@
+#nullable enable
+using System.Globalization;
+using System.Text;
+
+namespace FF1.Psx;
+
+public sealed class JanelaComRoteiro : IJanela, IDisposable
+{
+    private readonly IJanela _janela;
+    private readonly ReprodutorRoteiro? _reprodutor;
+    private readonly GravadorRoteiro? _gravador;
+
+    public JanelaComRoteiro(IJanela janela, string? arquivoEntrada, string? gravarEntrada)
+    {
+        ArgumentNullException.ThrowIfNull(janela);
+        _janela = janela;
+        if (arquivoEntrada != null)
+            _reprodutor = new ReprodutorRoteiro(arquivoEntrada);
+        if (gravarEntrada != null)
+            _gravador = new GravadorRoteiro(gravarEntrada);
+    }
+
+    public bool DeveFechar => _janela.DeveFechar;
+
+    public void ProcessarEventos() => _janela.ProcessarEventos();
+
+    public bool ControleConectado(int porta) => _janela.ControleConectado(porta);
+
+    public void ApresentarQuadro(
+        ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada) =>
+        _janela.ApresentarQuadro(vram, x, y, largura, altura, cor24Bits, exibicaoLigada);
+
+    public ushort LerBotoes(int porta)
+    {
+        if (porta != 0)
+            return _janela.LerBotoes(porta);
+
+        ushort botoes = _reprodutor?.Ler(Plataforma.Quadros) ?? _janela.LerBotoes(porta);
+        _gravador?.Registrar(Plataforma.Quadros, botoes);
+        return botoes;
+    }
+
+    public void EnviarAudio(short[] amostras, int quadros) => _janela.EnviarAudio(amostras, quadros);
+
+    public void Dispose() => _gravador?.Dispose();
+}
+
+public sealed class ReprodutorRoteiro
+{
+    private readonly (long Quadro, ushort Botoes)[] _entradas;
+    private int _indice;
+    private long _ultimoQuadro = -1;
+
+    public ReprodutorRoteiro(string caminho)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(caminho);
+        var entradas = new List<(long Quadro, ushort Botoes)>();
+        int numeroLinha = 0;
+        foreach (string linhaOriginal in File.ReadLines(caminho))
+        {
+            numeroLinha++;
+            string linha = linhaOriginal;
+            int inicioComentario = linha.IndexOf('#');
+            if (inicioComentario >= 0)
+                linha = linha[..inicioComentario];
+
+            string[] campos = linha.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (campos.Length == 0)
+                continue;
+            if (campos.Length < 2 || (campos.Length > 2 && campos[2] != "<-"))
+                throw new FormatException($"Linha {numeroLinha} inválida no roteiro: {linhaOriginal}");
+            if (!long.TryParse(campos[0], NumberStyles.None, CultureInfo.InvariantCulture, out long quadro)
+                || !ushort.TryParse(campos[1], NumberStyles.AllowHexSpecifier,
+                    CultureInfo.InvariantCulture, out ushort botoes))
+                throw new FormatException($"Linha {numeroLinha} inválida no roteiro: {linhaOriginal}");
+            if (entradas.Count > 0 && quadro <= entradas[^1].Quadro)
+                throw new FormatException($"Quadros fora de ordem na linha {numeroLinha} do roteiro.");
+
+            entradas.Add((quadro, botoes));
+        }
+
+        if (entradas.Count == 0 || entradas[0].Quadro != 0)
+            throw new FormatException("O roteiro deve começar no quadro 0.");
+        _entradas = entradas.ToArray();
+    }
+
+    public ushort Ler(long quadro)
+    {
+        if (quadro < _ultimoQuadro)
+            throw new InvalidOperationException("O quadro do roteiro não pode retroceder.");
+        _ultimoQuadro = quadro;
+        while (_indice + 1 < _entradas.Length && _entradas[_indice + 1].Quadro <= quadro)
+            _indice++;
+        return _entradas[_indice].Botoes;
+    }
+}
+
+public sealed class GravadorRoteiro : IDisposable
+{
+    private readonly StreamWriter _arquivo;
+    private bool _registrado;
+    private ushort _ultimosBotoes;
+
+    public GravadorRoteiro(string caminho)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(caminho);
+        string caminhoCompleto = Path.GetFullPath(caminho);
+        string? pasta = Path.GetDirectoryName(caminhoCompleto);
+        if (!string.IsNullOrEmpty(pasta))
+            Directory.CreateDirectory(pasta);
+        _arquivo = new StreamWriter(caminhoCompleto, false, new UTF8Encoding(false));
+        _arquivo.AutoFlush = true;
+    }
+
+    public void Registrar(long quadro, ushort botoes)
+    {
+        if (quadro < 0)
+            throw new ArgumentOutOfRangeException(nameof(quadro));
+        if (_registrado && botoes == _ultimosBotoes)
+            return;
+
+        _arquivo.WriteLine(
+            $"{quadro.ToString(CultureInfo.InvariantCulture)}\t{botoes.ToString("X4", CultureInfo.InvariantCulture)}");
+        _registrado = true;
+        _ultimosBotoes = botoes;
+    }
+
+    public void Dispose() => _arquivo.Dispose();
+}

@@ -121,7 +121,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 - [x] T8.3 M1: 300 quadros sem janela
 - [x] T8.5 M2: primeira imagem
 - [x] T8.6 M3: menus, controle, fase 1, som
-- [ ] T8.7 Gravar/reproduzir entrada (determinismo)
+- [x] T8.7 Gravar/reproduzir entrada (determinismo)
 - [ ] T8.8 Verificador por função
 - [ ] T8.9 Comparação de quadros
 - [ ] T8.10 Registrar o estado
@@ -199,3 +199,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T8.3 | O modo sem janela executou 300 quadros; abriu `\FRONT\ENGLISH.WAD;1` e `\SOUND\SAMPSFE.WAD;1`. | última linha `Fim: 300 quadros`; saída 0; 4 avisos distintos (BIOS A(39), BIOS A(28), leitura e escrita em 0x1F801014)
 2026-11-14 | T8.5 | A janela do jogo foi confirmada pelo usuário; o log registrou o carregamento de `TITLE.WAD`, chamadas a `PutDispEnv` e `DrawOTag`, e atualização da VRAM. Corrigido também o evento de conclusão do DMA4/SPU que prendia o boot. | usuário confirmou a janela com o jogo rodando; `dotnet build` 0 avisos/erros; `dotnet test` 162 aprovados
 2026-11-14 | T8.6 | Confirmados Start, menu, seleção, fase 1, combate e áudio; demonstração repetida por três ciclos sem travar nem fechar. Separadas as posições de leitura de dados e CD-DA para corrigir o fechamento ao voltar ao título. | `dotnet test` 164 aprovados; build Release 0 avisos/erros; reteste manual confirmado pelo usuário
+2026-11-14 | T8.7 | Gravação/reprodução de entrada (`--gravar-entrada`, `--entrada`) e `--hash-quadros` (FNV-1a sem a pilha). Usuário gravou `roteiros/fase1.txt` (2694 mudanças; START no quadro 14339, seleção do personagem e fase 1). | 2×3000 quadros com `fase1.txt`: hashes idênticos; 2×41400 quadros (roteiro inteiro, com carga da fase): idênticos; build Release 0 avisos/erros
