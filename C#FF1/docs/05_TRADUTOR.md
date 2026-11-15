@@ -168,3 +168,36 @@ indefinido, e o compilador do jogo põe um `break`, que aqui é o `trap(0x1C00)`
 funções vistas até agora (`8001614C`, `8001627C`, `800164CC`, `80012594`) esses casos não ocorrem
 pela lógica da própria função ou nos roteiros. Ao revisar uma divisão, confira se o divisor pode ser 0.
 Se puder, registre em `BLOQUEIOS.md` (não invente o resultado).
+
+## 9. Plano combinado com o usuário (2026-11-14): conferidor em "modo sombra"
+
+**Situação:** as 53 funções feitas até o lote 4 são quase todas do N00 (pequenas, sem chamar outras
+funções do jogo). Ainda não apareceram, ou apareceram uma vez só: `switch` (e `case` que cai no
+seguinte), `goto` para dentro de bloco, arrays locais (`Quadro`, só `80013848`), chamadas a funções do
+jogo com argumentos/retornos variados (inclusive argumentos pela pilha), funções grandes, float,
+"pedaços" (`x._2_2_`) e ponteiros de função variados. Por isso o tradutor ainda não está maduro o
+bastante para dispensar a revisão manual.
+
+**Próximo passo (o primeiro da próxima sessão):** criar `ferramentas/conferir_traducao.py`, um
+conferidor automático que compara o `.c` com o `.cs` e aponta o que é suspeito. No mínimo:
+- quantidade de `if`, `while`, `do`, `for`, `switch`, `goto` e `return` no C e no C# (com tolerância
+  só para os casos documentados: operador vírgula e `goto` para dentro de bloco trocados por `bool`);
+- largura de cada leitura/escrita de global contra o cabeçalho e contra o assembly (`desmontar.py`);
+- escala de toda aritmética de ponteiro com tipo de 2 ou 4 bytes;
+- `Quadro` para todo array local e `&local`; `Despacho.Chamar` para todo `code *`;
+- presença de divisão (`/`, `%`) → sempre marcar para leitura (seção 8);
+- casts entre `int`/`uint`/`short`/`ushort` que mudam o valor (sinal).
+
+**Como usar nos próximos 2 ou 3 lotes ("modo sombra"):**
+1. o tradutor gera; 2. o conferidor aponta; 3. a revisão manual completa continua igual (seção 4);
+4. no fim do lote, compare: **tudo o que a revisão manual achou, o conferidor também achou?** Cada
+achado só da revisão manual vira uma regra nova no conferidor (registre na seção 7 ou numa seção nova).
+
+**Critério para automatizar a revisão:** dois lotes seguidos em que a revisão manual não ache nada
+além do que o conferidor apontou. A partir daí a leitura completa contra o `.c` fica para: funções que
+o conferidor marcar, funções com divisão, funções com mais de 300 bytes e uma amostra das demais
+(ex.: 1 em cada 5). **Verificador e comparação de quadros continuam obrigatórios para todas.**
+Antes de mudar a regra, confirme com o usuário e registre a mudança aqui e na FASE_9.
+
+**Sessões:** abrir uma sessão nova a cada 2 ou 3 lotes (o histórico longo encarece cada passo). Tudo
+para retomar está em `PROGRESSO.md` (Diário), neste documento e na `FASE_9`.

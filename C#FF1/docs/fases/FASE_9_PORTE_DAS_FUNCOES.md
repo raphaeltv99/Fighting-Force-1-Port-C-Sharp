@@ -36,6 +36,8 @@ de copiar o modelo e digitar: `python -I "C#FF1\ferramentas\traduzir.py" <ENDERE
 cada `#error REVISAR`, leia o `.cs` inteiro contra o `.c` e siga do Passo 4. Tudo sobre o tradutor
 (decisão, regras, riscos, validação): `docs/05_TRADUTOR.md`. O texto abaixo continua valendo para
 a revisão e para o que o tradutor marcar.
+**Plano em andamento (2026-11-14):** conferidor automático em "modo sombra" antes de afrouxar a
+revisão manual — veja `docs/05_TRADUTOR.md`, seção 9. É a primeira coisa a fazer na próxima sessão.
 
 Copie `docs/modelos/MODELO_FUNCAO.cs` para o caminho do `.cs` indicado pelo `proxima` (crie a pasta
 `Nxx` se não existir). Traduza **linha por linha, na mesma ordem**. Não pule nada, não junte nada.
