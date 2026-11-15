@@ -157,6 +157,8 @@ class LadoC:
         info = self.tr.f.globais.get(end, (None, None))[0] or ""
         if t is not None and t[0] == "int" and info.startswith("undefined"):
             t = ("int", t[1], None)
+        if t == ("ptr", T.BYTE) and (nome.startswith("PTR_") or info == "pointer"):
+            t = ("ptr", ("int", 1, None))   # "undefined *": o sinal do byte apontado é desconhecido
         return t
 
     def tipo(self, no):
@@ -193,6 +195,11 @@ class LadoC:
                 return t[1] if t is not None and T.eh_ptr(t) else None
             if no.op == "&":
                 t = self.tipo(no.expr)
+                if t is None and isinstance(no.expr, c_ast.ID):
+                    end = self.endereco_global(no.expr.name)
+                    if end is not None and end not in self.tr.f.globais:
+                        # global fora do cabeçalho: tamanho do elemento desconhecido (lote 5, 8001F004)
+                        return ("ptr", None)
                 if t is None:
                     t = T.BYTE
                 return ("ptr", t)
@@ -417,8 +424,22 @@ class LadoC:
                     self.ponteiro(c, no.right, no.left, tb, op)
                 elif op == "-" and ta is not None and tb is not None and T.eh_ptr(ta) and T.eh_ptr(tb) and (self.escala(ta) or 1) > 1:
                     c.divisoes.append("ptr-ptr")
-            self.visitar(no.left, c, "R")
-            self.visitar(no.right, c, "R")
+            for lado, outro in ((no.left, no.right), (no.right, no.left)):
+                n0 = len(c.acessos)
+                self.visitar(lado, c, "R")
+                # Lote 5 (800196A4): "(&DAT_x)[i] != -1" com DAT_x undefinedN só faz sentido lido COM sinal
+                # (lido sem sinal, a comparação nunca muda): a leitura passa a exigir S8/S16.
+                k = self.constante(outro)
+                nucleo = lado
+                while isinstance(nucleo, c_ast.Cast):
+                    nucleo = nucleo.expr
+                if (op in ("<", ">", "<=", ">=", "==", "!=") and k is not None and k < 0 and len(c.acessos) > n0
+                        and isinstance(nucleo, (c_ast.ArrayRef, c_ast.UnaryOp, c_ast.ID))):
+                    a = c.acessos[n0]
+                    if a[0] == "R" and a[1] in (1, 2) and a[2] is None:
+                        c.acessos[n0] = (a[0], a[1], True, a[3], a[4])
+                        if a[3] is not None:
+                            c.estendidos.add(a[3])
             return
         if isinstance(no, c_ast.Assignment):
             op = no.op
@@ -484,11 +505,19 @@ class LadoC:
         if "W" in modo:
             c.acessos.append(("W", w, None, end, linha))
 
+    @staticmethod
+    def nome_base(base):
+        while isinstance(base, (c_ast.Cast, c_ast.UnaryOp)) and not isinstance(base, c_ast.ID):
+            base = base.expr
+        return base.name if isinstance(base, c_ast.ID) else "?"
+
     def ponteiro(self, c, base, indice, tbase, op):
         """Aritmética de ponteiro: guarda o deslocamento constante esperado ou a escala do índice."""
-        if self.base_constante(base):
-            return
         e = self.escala(tbase)
+        if self.base_constante(base):
+            if e is None and self.constante(indice) is None:
+                c.indice_sem_escala.add(self.nome_base(base))
+            return
         k = self.constante(indice)
         sinal = -1 if op == "-" else 1
         if k is not None:
@@ -500,7 +529,7 @@ class LadoC:
                 c.desl.append(s32(sinal * k * e))
         else:
             if e is None:
-                c.indice_sem_escala += 1
+                c.indice_sem_escala.add(self.nome_base(base))
             elif e > 1:
                 c.escalas[e] = c.escalas.get(e, 0) + 1
 
@@ -511,7 +540,7 @@ class Caracteristicas:
         self.desl = []             # deslocamentos constantes de ponteiro esperados (bytes)
         self.desl_sem_escala = []  # índice constante de global usado como ponteiro sem tipo de elemento
         self.escalas = {}          # escala -> quantidade de índices variáveis
-        self.indice_sem_escala = 0
+        self.indice_sem_escala = set()   # globais sem tipo de elemento indexados por variável
         self.mult = {}             # constante -> quantidade de "* constante" explícitos
         self.rel = ()   # operadores de comparação de ordem (<, >, <=, >=), ordenados
         self.shift = 0
@@ -681,8 +710,23 @@ class LadoCS:
     @staticmethod
     def caracteristicas(texto, enderecos_cs):
         c = Caracteristicas()
+        reinterpretados = 0
         for m in RE_ACESSO.finditer(texto):
             nome = m.group(1)
+            # "(short)(U16(x))": cast da mesma largura logo antes da leitura = leitura com o sinal do cast
+            mc = re.search(r"\((sbyte|byte|short|ushort)\)\s*(\(*)\s*$", texto[:m.start()])
+            cast_mesma = None
+            if mc:
+                # o cast vale só se o operando dele é exatamente a leitura: "(short)((U16(x)))"
+                k = len(mc.group(2))
+                depois = texto[fechar(texto, m.end() - 1):]
+                if not re.match(r"^\s*" + r"\)\s*" * k, depois):
+                    mc = None
+            if mc and nome in LEITURAS:
+                wc = {"sbyte": 1, "byte": 1, "short": 2, "ushort": 2}[mc.group(1)]
+                if wc == LEITURAS[nome][0]:
+                    cast_mesma = mc.group(1) in ("sbyte", "short")
+                    reinterpretados += 1
             abre = m.end() - 1
             fim = fechar(texto, abre)
             dentro = texto[abre + 1:fim - 1]
@@ -706,7 +750,7 @@ class LadoCS:
                 end = enderecos_cs[me.group(1)]
             if nome in LEITURAS:
                 w, s = LEITURAS[nome]
-                c.acessos.append(("R", w, s, end, None))
+                c.acessos.append(("R", w, s if cast_mesma is None else cast_mesma, end, None))
             else:
                 c.acessos.append(("W", ESCRITAS[nome], None, end, None))
         # deslocamentos constantes: "± a * b" (numéricos) e "± a"
@@ -718,8 +762,8 @@ class LadoCS:
         for m in re.finditer(r"(?<![+\-*/%&|^<>=!(,?:])\s*([+-])\s*(0x[0-9A-Fa-f]+|\d+)[uUlL]*\b(?!\s*\*)", consumido):
             v = numero(m.group(2))
             c.desl.append(s32(v if m.group(1) == "+" else -v))
-        for m in re.finditer(r"\*\s*(0x[0-9A-Fa-f]+|\d+)[uUlL]*\b", texto):
-            v = numero(m.group(1)) & 0xFFFFFFFF
+        for m in re.finditer(r"\*\s*(-?)\s*(0x[0-9A-Fa-f]+|\d+)[uUlL]*\b", texto):
+            v = (-numero(m.group(2)) if m.group(1) else numero(m.group(2))) & 0xFFFFFFFF
             c.mult[v] = c.mult.get(v, 0) + 1
         sem_shift = texto.replace("<<", " ").replace(">>", " ").replace("=>", " ")
         c.rel = tuple(sorted(re.findall(r"<=|>=|<|>", sem_shift)))
@@ -731,7 +775,7 @@ class LadoCS:
         c.indiretas = len(re.findall(r"\bDespacho\.Chamar\s*\(", texto))
         c.longjmp = "SaltoLongoException" in texto
         # casts estreitos que não são de literal
-        c.casts_estreitos = len(re.findall(r"\((?:%s)\)\s*(?!-?(?:0x[0-9A-Fa-f]+|\d+)\b)" % "|".join(CAST_ESTREITO_CS), texto))
+        c.casts_estreitos = len(re.findall(r"\((?:%s)\)\s*(?!-?(?:0x[0-9A-Fa-f]+|\d+)\b)" % "|".join(CAST_ESTREITO_CS), texto)) - reinterpretados
         c.casts_sinal = len(re.findall(r"\((?:int|uint)\)", texto))
         return c
 
@@ -926,6 +970,25 @@ class Conferencia:
         ind_cs = len(re.findall(r"\bDespacho\.Chamar\s*\(", self.cs.corpo))
         if len(ind_c) != ind_cs:
             self.add("ERRO", "despacho", f"chamadas por ponteiro (code *): C tem {len(ind_c)}, C# tem {ind_cs} Despacho.Chamar")
+        # Lote 5 (8001A3F8): registradores aN que o assembly escreve além dos argumentos que o C mostra podem
+        # chegar ao jalr (a função chamada lê). Mips.Chamar só preenche os registradores passados.
+        escritos = T.registradores_a_escritos(getattr(self.tr, "asm_lista", []))
+        args_cs = []
+        for m in re.finditer(r"\bDespacho\.Chamar\s*\(", self.cs.corpo):
+            dentro = self.cs.corpo[m.end():fechar(self.cs.corpo, m.end() - 1) - 1]
+            n, prof = 0, 0
+            for ch in dentro:
+                prof += ch in "(["
+                prof -= ch in ")]"
+                n += ch == "," and prof == 0
+            args_cs.append(n)   # vírgulas = argumentos depois do endereço
+        for i, no in enumerate(ind_c):
+            n_c = len(no.args.exprs) if no.args else 0
+            faltam = sorted(k for k in escritos if k >= n_c)
+            if faltam and i < len(args_cs) and args_cs[i] <= max(faltam):
+                self.add("AVISO", "despacho", f"chamada por ponteiro com {n_c} argumento(s) no C, mas o assembly escreve "
+                         f"{', '.join('a%d' % k for k in faltam)}: se chega ao jalr, passe como argumento (desmontar.py)",
+                         no.coord.line - T.LINHAS_PRELUDIO if no.coord else None)
 
     def asm_larguras(self, end, direcao):
         s = self.acessos_asm.get(end) or self.acessos_asm.get((end & 0x1FFFFFFF) | 0x80000000) or set()
@@ -1035,6 +1098,22 @@ class Conferencia:
         cc = [x for x in cmds_c if x[0] not in ignorar]
         cs = [x for x in cmds_cs if x[0] not in ignorar]
         self.sem_escala = []
+        self.sem_escala_var = {}
+        if self.goto_trocado:
+            # goto para dentro de bloco trocado por bool (lote 5, 8001F230): a reescrita pode mudar a ordem
+            # dos blocos rotulados; o par um a um não vale. A função inteira é conferida pelos totais.
+            self.add("INFO", "alinhamento", "goto trocado por bool: a função inteira é conferida pelos totais")
+            self.comparar(cc, cs, True)
+        else:
+            self.alinhar_e_comparar(cc, cs)
+        self.regra_sem_escala()
+        if self.sem_escala_var:
+            lc, lcs = next(iter(self.sem_escala_var.values()))
+            self.add("AVISO", "escala", f"índice variável sobre global sem tipo de elemento ({', '.join(sorted(self.sem_escala_var))}: "
+                     "fora do cabeçalho ou usado como ponteiro): a escala do C# não pode ser conferida; confira no "
+                     "assembly (desmontar.py)", lc, lcs)
+
+    def alinhar_e_comparar(self, cc, cs):
         sm = difflib.SequenceMatcher(None, [self.chave_c(x) for x in cc], [self.chave_cs(x) for x in cs], autojunk=False)
         for op, i1, i2, j1, j2 in sm.get_opcodes():
             if op == "equal":
@@ -1049,7 +1128,6 @@ class Conferencia:
                 tolerado = any(self.chave_c(x) in ("virgula", "if-goto", "if-rotulo") or
                                (self.goto_trocado and x[0] in ("goto", "label")) for x in cc[i1:i2])
                 self.comparar(cc[i1:i2], cs[j1:j2], tolerado)
-        self.regra_sem_escala()
 
     def regra_sem_escala(self):
         """Global usado como ponteiro sem tipo de elemento: a escala escolhida no C# tem de ser a mesma em
@@ -1083,7 +1161,7 @@ class Conferencia:
         if regiao:
             # trecho reescrito à mão por causa de um caso documentado (vírgula / goto -> bool): leia
             for a in self.achados[n0:]:
-                if a.nivel == "ERRO":
+                if a.nivel == "ERRO" and not getattr(a, "firme", False):
                     a.nivel = "AVISO"
                     a.msg += " (trecho reescrito: operador vírgula / goto)"
 
@@ -1114,8 +1192,8 @@ class Conferencia:
         for k, n in fc.mult.items():
             if k not in fc.escalas and fs.mult.get(k, 0) < n:
                 self.add("ERRO", "aritmética", f"'* {k:#x}' aparece {n}x no C e {fs.mult.get(k, 0)}x no C#", lc, lcs)
-        if fc.indice_sem_escala:
-            self.add("AVISO", "escala", "índice variável de global usado como ponteiro sem tipo de elemento", lc, lcs)
+        for nome in fc.indice_sem_escala:
+            self.sem_escala_var.setdefault(nome, (lc, lcs))
         # chamadas
         for nome in set(fc.chamadas):
             alt = {nome, self.tr.nome_cs_da_chamada(nome)}
@@ -1157,6 +1235,14 @@ class Conferencia:
                     return bw in aw
                 return aw is not None and aw == bw
             par = []
+            em_ordem = False
+            mesma_qtd = len(ac) == len(acs)
+            # Mesma quantidade e larguras compatíveis na mesma ordem: pareia pela ordem (o C e o C# avaliam
+            # da esquerda para a direita, endereço antes do valor), o que mantém a identidade de cada acesso.
+            if len(ac) == len(acs) and all(a[1] is None or casa(a[1], b[1]) for a, b in zip(ac, acs)):
+                par = list(zip(ac, acs))
+                ac, acs = [], []
+                em_ordem = True
             for regra in (1, 2, 3):
                 for a in list(ac):
                     for b in acs:
@@ -1177,6 +1263,8 @@ class Conferencia:
                         continue   # endereço fixo: a regra de endereços fixos já conferiu o sinal com o assembly
                     self.add("ERRO", "sinal", f"leitura de {a[1]} byte(s): o C lê {'com' if a[2] else 'sem'} sinal, "
                              f"o C# usa {'S' if b[2] else 'U'}{a[1] * 8}", lc, lcs)
+                    # pareado pela ordem: o mesmo acesso nos dois lados; vale mesmo num trecho reescrito
+                    self.achados[-1].firme = em_ordem
             # sobras: larguras diferentes. Aceita só se o assembly confirmar a largura do C# (endereço fixo).
             for a in list(ac):
                 for b in list(acs):
@@ -1191,6 +1279,8 @@ class Conferencia:
             if ac and acs:
                 self.add("ERRO", "largura", f"{nome}: o C tem {sorted(str(a[1]) for a in ac)} byte(s), o C# usa "
                          f"{sorted(str(b[1]) for b in acs)}", lc, lcs)
+                # mesma quantidade de acessos e larguras diferentes: não é efeito da reescrita (vírgula/goto)
+                self.achados[-1].firme = mesma_qtd
             elif ac:
                 self.add("ERRO", "acesso", f"{len(ac)} {nome}(s) de memória do C sem par no C# (larguras "
                          f"{sorted(str(a[1]) for a in ac)})", lc, lcs)

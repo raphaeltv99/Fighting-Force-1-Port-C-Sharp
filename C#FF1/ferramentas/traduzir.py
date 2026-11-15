@@ -241,6 +241,48 @@ def ler_c(endereco):
     return f
 
 
+DESTINO_ASM = {"addu", "addiu", "add", "addi", "subu", "sub", "or", "ori", "and", "andi", "xor", "xori", "nor",
+               "lui", "lw", "lh", "lhu", "lb", "lbu", "sll", "srl", "sra", "sllv", "srlv", "srav", "slt", "sltu",
+               "slti", "sltiu", "mfhi", "mflo", "mfc2", "cfc2"}
+
+
+def registradores_a_escritos(lista):
+    """Índices n dos registradores aN (a0..a3) que alguma instrução da função escreve (destino)."""
+    escritos = set()
+    for item in lista:
+        partes = item[1].replace(",", " ").split()
+        if len(partes) > 1 and partes[0] in DESTINO_ASM and partes[1] in ("a0", "a1", "a2", "a3"):
+            escritos.add(int(partes[1][1]))
+    return escritos
+
+
+def deslocamento_pilha(nome):
+    """local_18 / auStack_18 / uStack_14 -> 0x18 / 0x14 (distância do topo do quadro, no nome do Ghidra)."""
+    m = re.match(r"^(?:local|[a-z]{1,3}Stack)_([0-9a-f]+)$", nome)
+    return int(m.group(1), 16) if m else None
+
+
+def locais_lidos(corpo):
+    """Nomes que aparecem em algum lugar que não seja o lado esquerdo de uma atribuição simples '='."""
+    lidos = set()
+
+    def vai(n, escrita=False):
+        if n is None:
+            return
+        if isinstance(n, c_ast.ID):
+            if not escrita:
+                lidos.add(n.name)
+            return
+        if isinstance(n, c_ast.Assignment):
+            vai(n.lvalue, escrita=(n.op == "="))
+            vai(n.rvalue)
+            return
+        for _, f in n.children():
+            vai(f)
+    vai(corpo)
+    return lidos
+
+
 def tipo_de_no(no):
     """Converte um nó de tipo do pycparser em tupla de tipo."""
     if isinstance(no, c_ast.TypeDecl):
@@ -341,6 +383,7 @@ class Tradutor:
                 if i + 1 < len(lista):
                     cortado.append(lista[i + 1])
                 break
+        self.asm_lista = cortado
         for _, texto, alvo, acesso in cortado:
             if not acesso:
                 continue
@@ -581,6 +624,9 @@ class Tradutor:
         return self.somar_ponteiro(base, idx, alvo), alvo
 
     def somar_ponteiro(self, base, idx, alvo, sinal="+"):
+        if alvo[0] == "desconhecido" and not (idx.const == 0):
+            self.revisa(f"{base.cod} + índice: o global não está no cabeçalho do .c, o tamanho do elemento é "
+                        "desconhecido (assumido 1 byte; confira a escala no assembly com desmontar.py)")
         escala = tam(alvo)
         bcod = self.cod_end(base)
         if idx.const is not None:
@@ -682,7 +728,12 @@ class Tradutor:
                     return Expr(self.end_quadro(nome), ("ptr", self.locais[nome]))
                 end = self.endereco_de_nome(nome)
                 if end is not None:
-                    t = self.tipo_global(nome, end) or BYTE
+                    t = self.tipo_global(nome, end)
+                    if t is None:
+                        # Fora do cabeçalho: o tipo do símbolo no Ghidra é desconhecido (lote 5, 8001F004:
+                        # "&DAT_8009ec70 + p * 0xc" era de 2 bytes). Com "(sem tipo definido)" é 1 byte.
+                        listado = end in self.f.globais   # nomes de Enderecos.cs (g_chars...) também não têm tipo no cabeçalho
+                        t = BYTE if listado else ("desconhecido",)
                     if t[0] == "array":
                         t = t[1]
                     return Expr(self.cod_endereco_global(nome, end), ("ptr", t), const=None if nome in self.enderecos_cs else end)
@@ -843,6 +894,13 @@ class Tradutor:
             alvo = alvo.expr
         p = self.expr(alvo)
         cods = [self.cod_end(p)] + [self.converter(self.expr(a), UINT) for a in args]
+        a_escritos = sorted(n for n in registradores_a_escritos(getattr(self, "asm_lista", [])) if n >= len(args))
+        if a_escritos:
+            # Lote 5 (8001A3F8): o Ghidra mostrou 3 argumentos, mas o assembly pôs param_2 em a3 e a função
+            # chamada lê a3. Mips.Chamar só preenche os registradores passados.
+            self.revisa(f"chamada por ponteiro com {len(args)} argumento(s), mas o assembly escreve "
+                        f"{', '.join('a%d' % n for n in a_escritos)} na função: se o valor chega ao jalr, passe-o "
+                        "como argumento a mais (confira com desmontar.py)")
         return Expr(f"Despacho.Chamar({', '.join(cods)})", UINT)
 
     def nome_cs_da_chamada(self, nome):
@@ -1027,10 +1085,46 @@ class Tradutor:
                 t = tipo_de_no(item.type)
                 self.locais[item.name] = t
                 self.ordem_locais.append(item.name)
-                if t[0] == "array" or item.name in enderecados:
-                    alinhado = (self.tam_quadro + 3) & ~3
-                    self.quadro[item.name] = alinhado
-                    self.tam_quadro = alinhado + max(tam(t), 1)
+        # Campos de estrutura na pilha (lote 5, 8001A3F8): o Ghidra divide uma estrutura local em várias
+        # variáveis (local_18, local_14, local_10) e só mostra &local_18. As que ficam ACIMA dela na pilha
+        # (deslocamento menor no nome), até a próxima variável com endereço, e que o C só escreve (nunca lê)
+        # são a continuação da estrutura: moram no Quadro, na mesma distância do assembly.
+        self.companheiras = {}   # nome -> (base, distância em bytes)
+        bases = [n for n in self.ordem_locais if self.locais[n][0] == "array" or n in enderecados]
+        lidos = locais_lidos(self.f.ast.body)
+        for b in bases:
+            xb = deslocamento_pilha(b)
+            if xb is None:
+                continue
+            limite = max([deslocamento_pilha(o) for o in bases if o != b and (deslocamento_pilha(o) or 0) < xb] + [0])
+            for n in self.ordem_locais:
+                y = deslocamento_pilha(n)
+                if (n not in bases and n not in lidos and y is not None and limite < y < xb
+                        and n not in self.companheiras):
+                    self.companheiras[n] = (b, xb - y)
+        no_quadro = bases + list(self.companheiras)
+        if no_quadro and all(deslocamento_pilha(n) is not None for n in no_quadro):
+            # todas com nome de pilha: o Quadro copia a disposição da pilha (um índice além do fim de um
+            # array cai na mesma variável vizinha que no PS1)
+            topo = max(deslocamento_pilha(n) for n in no_quadro)
+            for n in no_quadro:
+                self.quadro[n] = topo - deslocamento_pilha(n)
+                self.tam_quadro = max(self.tam_quadro, self.quadro[n] + max(tam(self.locais[n]), 1))
+            self.tam_quadro = (self.tam_quadro + 3) & ~3
+            self.quadro = dict(sorted(self.quadro.items(), key=lambda kv: kv[1]))
+            bases = []
+        for n in self.ordem_locais:
+            if n not in bases:
+                continue
+            t = self.locais[n]
+            alinhado = (self.tam_quadro + 3) & ~3
+            self.quadro[n] = alinhado
+            fim = alinhado + max(tam(t), 1)
+            for c, (b, d) in self.companheiras.items():
+                if b == n:
+                    self.quadro[c] = alinhado + d
+                    fim = max(fim, alinhado + d + max(tam(self.locais[c]), 1))
+            self.tam_quadro = fim
         for nome in enderecados:
             if nome in dict(self.params):
                 self.revisa(f"&{nome}: endereço de parâmetro (copie para o Quadro)")

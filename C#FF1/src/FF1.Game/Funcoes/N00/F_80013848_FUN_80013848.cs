@@ -8,23 +8,23 @@ public static partial class Jogo
     [Ps1(0x80013848)]
     public static void FUN_80013848()
     {
-        using var quadro = new Quadro(32);   // locais com endereço: local_38 +0x0, local_20 +0x10
+        // local_28 e local_10 são o 5º elemento de local_38 e local_20 na pilha (só escritas no C): o Quadro
+        // copia a disposição da pilha (lote 5; 05_TRADUTOR, seção 7). Um índice 4 lê o mesmo que no PS1.
+        using var quadro = new Quadro(44);   // locais com endereço: local_38 +0x0, local_28 +0x10, local_20 +0x18, local_10 +0x28
         uint pbVar1;   // byte*
         int iVar2;
         uint puVar3;   // uint*
-        uint local_28;
-        uint local_10;
 
         W32(quadro.Endereco, S32(0x8008D4E0));
         W32(quadro.Endereco + 1 * 4, S32(0x8008D4E4));
         W32(quadro.Endereco + 2 * 4, S32(0x8008D4E8));
         W32(quadro.Endereco + 3 * 4, S32(0x8008D4EC));
-        local_28 = (uint)S32(0x8008D4F0);
-        W32(quadro.Endereco + 0x10, S32(0x8008D4F4));
-        W32(quadro.Endereco + 0x10 + 1 * 4, S32(0x8008D4F8));
-        W32(quadro.Endereco + 0x10 + 2 * 4, S32(0x8008D4FC));
-        W32(quadro.Endereco + 0x10 + 3 * 4, S32(0x8008D500));
-        local_10 = (uint)S32(0x8008D504);
+        W32(quadro.Endereco + 0x10, S32(0x8008D4F0));
+        W32(quadro.Endereco + 0x18, S32(0x8008D4F4));
+        W32(quadro.Endereco + 0x18 + 1 * 4, S32(0x8008D4F8));
+        W32(quadro.Endereco + 0x18 + 2 * 4, S32(0x8008D4FC));
+        W32(quadro.Endereco + 0x18 + 3 * 4, S32(0x8008D500));
+        W32(quadro.Endereco + 0x28, S32(0x8008D504));
         iVar2 = 0;
         puVar3 = Enderecos.g_chars;
         pbVar1 = 0x800B438Fu;
@@ -79,7 +79,7 @@ public static partial class Jogo
             W32(0x800B43CC, 0x800A8588u);
             W32(0x800B43D0, 0u);
             W8(0x800A858D, (byte)(U32(quadro.Endereco + (uint)(iVar2 * 4))));
-            W8(0x800A858F, (byte)(U32(quadro.Endereco + 0x10 + (uint)(iVar2 * 4))));
+            W8(0x800A858F, (byte)(U32(quadro.Endereco + 0x18 + (uint)(iVar2 * 4))));
             W32(0x800B4408, U32(0x800B6E90 + (uint)(iVar2 * 4)));
         }
         // C: if ((DAT_800940b0 == 2) && (iVar2 = (int)DAT_800b4440, iVar2 != -1)) — operador vírgula:
@@ -95,7 +95,7 @@ public static partial class Jogo
             W32(0x800B44C0, 0x800A85B0u);
             W32(0x800B44C4, 0u);
             W8(0x800A85B5, (byte)(U32(quadro.Endereco + (uint)(iVar2 * 4))));
-            W8(0x800A85B7, (byte)(U32(quadro.Endereco + 0x10 + (uint)(iVar2 * 4))));
+            W8(0x800A85B7, (byte)(U32(quadro.Endereco + 0x18 + (uint)(iVar2 * 4))));
             W32(0x800B44FC, U32(0x800B6E90 + (uint)(iVar2 * 4)));
         }
         return;

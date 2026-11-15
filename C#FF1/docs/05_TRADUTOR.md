@@ -160,6 +160,10 @@ como `FORCADO` no `--hash-quadros`.
 | T9.1 lote 4 | `(int)DAT_800b434c != -1` com cabeçalho `undefined2` saía `U16` (nunca -1) | global `undefinedN` lido com o sinal da instrução do assembly (`lh` → `S16`) |
 | T9.1 lote 4 | `(uint)bVar1` (bool) não compila em C# | bool em contexto numérico vira `(b ? 1 : 0)` |
 | T9.1 lote 4 | `(int)&DAT_8009439c + p` saía `-0x7FF6BC64 + p` (endereço escondido; `fila.py conferir` acusou) | `unchecked((int)0x8009439Cu)` |
+| T9.1 lote 5 | **estrutura na pilha**: o Ghidra divide uma estrutura local em `local_18`, `local_14`, `local_10` e só mostra `&local_18`; o tradutor deixava `local_14`/`local_10` como variáveis C# e a função chamada lia lixo (`8001A3F8`, `8001F004`; assembly: `sw` em sp+0x10/0x14/0x18 e `a2 = sp+16`) | as variáveis com nome de pilha **acima** de uma com endereço (até a próxima com endereço) que o C só escreve vão para o `Quadro`, e o `Quadro` copia a disposição da pilha (`deslocamento = maior − N`). Achou o mesmo em `80013848` (já VERIFICADO): `local_28`/`local_10` são o 5º elemento de `local_38[4]`/`local_20[4]`; corrigido |
+| T9.1 lote 5 | `&DAT_8009ec70 + p * 0xc` com o global **fora do cabeçalho** saía com escala 1 (12·p); o assembly soma 24·p (elemento de 2 bytes) (`8001F004`) | global fora do cabeçalho em aritmética com índice → `REVISAR` (confira a escala no assembly). Com "(sem tipo definido)" no cabeçalho continua 1 byte |
+| T9.1 lote 5 | `&g_chars + param_1 * 0x3d` (`8001F230`): nomes de `Enderecos.cs` também não têm tipo no cabeçalho, e o tradutor usava escala 1; `g_chars` é `undefined4` (0xF4 bytes por personagem; assembly: `0x800B4318 + p * 0xF4`). Passou na revisão manual e no verificador (10 primeiras chamadas); achado pela `comparar_quadros` 41400 (diferente no quadro 7894) e bisseção | global com nome também vira `REVISAR` em aritmética com índice; o conferidor dá AVISO |
+| T9.1 lote 5 | **argumento escondido em registrador**: `8001A3F8` chama `(code *)` com 3 argumentos no C, mas o assembly põe `param_2` em `a3` (`addu a3, a1, zero`) e as funções da tabela `0x80094040` leem `a3` (`brk_handler_car`: `lh 0x38(a3)`). `Mips.Chamar` só preenche os registradores passados, então o C# deixava em `a3` um valor velho. Achado pela verificação (leituras de hardware estranhas e `comparar_quadros` 41400: diferente no quadro 1742), não pela revisão | chamada por ponteiro com N argumentos e assembly que escreve `aK` (K ≥ N) na função → `REVISAR`; o conferidor dá AVISO `despacho`. Em `8001A3F8` o 4º argumento passou a ser `param_2` |
 
 ## 8. Risco conhecido: divisão inteira
 
@@ -218,10 +222,10 @@ achatados na ordem e **alinhados** (tipo do comando + destino da atribuição / 
 | `controle` | quantidade de `if`/`while`/`do`/`for`/`switch`/`goto`/`return` e de `longjmp` × `throw`. Tolerância só para operador vírgula (até +1 `if` por vírgula) e `goto` para dentro de bloco trocado por `bool` declarado no C# | ERRO |
 | `acesso`/`largura` | por comando: cada leitura/escrita de memória do C tem par no C# com a mesma largura (cast estreito logo após a leitura aceita as duas larguras) | ERRO |
 | `largura` (endereço fixo) | `U/S/W(0x8…)` e `Enderecos.x` contra o assembly (`desmontar.listar`); acessos menores que cobrem o intervalo só valem se o próprio C dá aquela largura (o Ghidra junta dois `sh`); sem acesso no assembly, contra o cabeçalho | ERRO / AVISO |
-| `sinal` | leituras de 1/2 bytes: `S`/`U` igual ao tipo do C; em endereço fixo contra `lh/lb` × `lhu/lbu` (ERRO se o C não diz o sinal e alarga a leitura com cast; senão AVISO) | ERRO / AVISO |
-| `escala` | todo deslocamento constante de ponteiro (`k × tamanho do elemento`) aparece no C#; todo índice variável de elemento de 2/4 bytes tem `* N`; global usado como ponteiro sem tipo: mesma escala em todos os índices do mesmo global, confirmada no assembly | ERRO / AVISO |
-| `quadro` | array local e `&local` ficam no `Quadro` (o nome não aparece como variável C#); nada de `&` no C# | ERRO |
-| `despacho` | uma `Despacho.Chamar` para cada chamada por ponteiro (`code *`) | ERRO |
+| `sinal` | leituras de 1/2 bytes: `S`/`U` igual ao tipo do C; `undefinedN` comparado com constante negativa exige `S`; em endereço fixo contra `lh/lb` × `lhu/lbu` (ERRO se o C não diz o sinal e alarga a leitura com cast ou compara com negativo; senão AVISO) | ERRO / AVISO |
+| `escala` | todo deslocamento constante de ponteiro (`k × tamanho do elemento`) aparece no C#; todo índice variável de elemento de 2/4 bytes tem `* N`; global usado como ponteiro sem tipo: mesma escala em todos os índices do mesmo global, confirmada no assembly; índice variável sobre global sem tipo (fora do cabeçalho): AVISO | ERRO / AVISO |
+| `quadro` | array local, `&local` e as variáveis da mesma estrutura na pilha (só escritas, acima de uma com endereço; seção 7, lote 5) ficam no `Quadro` (o nome não aparece como variável C#); nada de `&` no C# | ERRO |
+| `despacho` | uma `Despacho.Chamar` para cada chamada por ponteiro (`code *`); registrador `aK` escrito no assembly além dos N argumentos do C e não passado (AVISO) | ERRO / AVISO |
 | `chamada`, `operador` | por comando: mesmas funções chamadas; mesmos `<`, `>`, `<=`, `>=`; mesma quantidade de `<<`/`>>`; `* constante` do C presente | ERRO |
 | `cast` | cast que estreita (byte/short) ou muda o sinal (int↔uint) no C sem par no C#, ou cast estreito a mais no C# | AVISO |
 | `divisão` | todo `/` e `%` do C (seção 8); `div` no assembly sem `/` no C | LER / AVISO |
@@ -237,6 +241,37 @@ achatados na ordem e **alinhados** (tipo do comando + destino da atribuição / 
   e global `undefined2` alargado: o erro real do lote 4), `<`→`<=`, `>>` tirado e a mais, chamada
   apagada, chamada direta trocada por `Despacho.Chamar`, array local sem `Quadro`, `if` apagado,
   escrita apagada, `(int)` tirado antes de `>>`; e a divisão de `8001614C` sai como LER.
+
+### 9.2 Modo sombra — resultados por lote
+
+**Lote 5 (2026-11-14, `80018670`–`8002C454`, 20 funções).** O conferidor rodou nos rascunhos antes da
+revisão manual.
+- Achados **só da revisão manual** (viraram regra nova no conferidor e correção no tradutor, seção 7):
+  1. estrutura na pilha fora do `Quadro` (`8001A3F8`, `8001F004`; e `80013848`, antigo) → regra `quadro`
+     agora exige no `Quadro` as variáveis da mesma estrutura;
+  2. escala de global fora do cabeçalho (`8001F004`) → AVISO `escala` ("global sem tipo de elemento"),
+     um por função;
+  3. (na reescrita manual de `800196A4`) `undefinedN` comparado com constante negativa precisa de leitura
+     com sinal → regra `sinal`.
+- Achados **só da verificação** (nem a revisão nem o conferidor viram): o 4º argumento em `a3` de
+  `8001A3F8` → regra `despacho` nova (AVISO) e `REVISAR` no tradutor; a escala de `&g_chars` em
+  `8001F230` → o AVISO de escala vale também para nomes de `Enderecos.cs` (seção 7). Os dois passaram no
+  verificador (que só olha as primeiras chamadas e não vê funções impuras): a comparação longa de quadros
+  é indispensável.
+- Achados do conferidor que a revisão confirmou: as 5 linhas `REVISAR` (operador vírgula) e a divisão de
+  `80023C80` (o divisor é ≥ 1 pela própria condição do `if`).
+- **Falsos positivos do conferidor** (padrões novos, corrigidos): cast da mesma largura logo depois da
+  leitura no C# (`(short)U16(x)` = leitura com sinal), multiplicação por constante negativa (`* -0x80`),
+  cast que pega uma expressão inteira (`(ushort)(S16(x) + 1)` não é leitura com sinal), byte de
+  `PTR_DAT_x` (sinal desconhecido), e funções com `goto` trocado por `bool` (a reescrita pode mudar a
+  ordem dos blocos: agora conferidas pelos totais da função inteira; largura diferente com a mesma
+  quantidade de acessos continua ERRO).
+- Depois das correções: 0 ERRO nas 73 funções feitas; 24/24 erros plantados acusados (os 18 da 9.1 e:
+  5º elemento da pilha fora do `Quadro`, `U16 != -1`, escala de global fora do cabeçalho (AVISO), `W16`→`W32`
+  em função com `goto` trocado por `bool`, `a3` do assembly não passado ao `Despacho.Chamar` (AVISO), escala de `&g_chars` tirada (AVISO; o AVISO
+  aparece também com o código certo: só pede leitura do assembly)).
+- **Critério da seção 9 não cumprido** (houve achado exclusivo da revisão manual): a revisão manual
+  completa continua. Próximo lote também em modo sombra.
 
 **Limites conhecidos:** não confere o valor das constantes (isso é do `fila.py conferir`) nem a lógica
 (`&` × `|`, `+` × `-`); trechos reescritos à mão (vírgula/`goto`) só são conferidos pelos totais e
