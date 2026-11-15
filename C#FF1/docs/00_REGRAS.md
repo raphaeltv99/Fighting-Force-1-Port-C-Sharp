@@ -29,7 +29,8 @@ registre a contradição em `BLOQUEIOS.md`.
 7. Não altere `dados/`, `referencia/`, `ferramentas/` nem os arquivos originais do jogo
    (`game/`, `scripts/`, DLLs, `.exe`). Eles são entrada, não saída. Única exceção: quando uma
    tarefa mandar **criar um arquivo novo** em `ferramentas/` (a T8.9 faz isso) ou o usuário pedir
-   (`desmontar.py` e `traduzir.py`, acrescentados a pedido do usuário em 2026-11-14).
+   (`desmontar.py`, `traduzir.py` e `conferir_traducao.py`, acrescentados a pedido do usuário em
+   2026-11-14).
 8. Não apague nada fora de `C#FF1/src/` sem o usuário pedir.
 9. Não instale pacotes NuGet além dos listados em `docs/02_ARQUITETURA.md`.
 

@@ -178,7 +178,7 @@ jogo com argumentos/retornos variados (inclusive argumentos pela pilha), funçõ
 "pedaços" (`x._2_2_`) e ponteiros de função variados. Por isso o tradutor ainda não está maduro o
 bastante para dispensar a revisão manual.
 
-**Próximo passo (o primeiro da próxima sessão):** criar `ferramentas/conferir_traducao.py`, um
+**Passo combinado (feito em 2026-11-14, ver 9.1):** criar `ferramentas/conferir_traducao.py`, um
 conferidor automático que compara o `.c` com o `.cs` e aponta o que é suspeito. No mínimo:
 - quantidade de `if`, `while`, `do`, `for`, `switch`, `goto` e `return` no C e no C# (com tolerância
   só para os casos documentados: operador vírgula e `goto` para dentro de bloco trocados por `bool`);
@@ -198,6 +198,49 @@ além do que o conferidor apontou. A partir daí a leitura completa contra o `.c
 o conferidor marcar, funções com divisão, funções com mais de 300 bytes e uma amostra das demais
 (ex.: 1 em cada 5). **Verificador e comparação de quadros continuam obrigatórios para todas.**
 Antes de mudar a regra, confirme com o usuário e registre a mudança aqui e na FASE_9.
+
+### 9.1 O conferidor (`ferramentas/conferir_traducao.py`, criado em 2026-11-14)
+
+```powershell
+python -I "C#FF1\ferramentas\conferir_traducao.py" <ENDERECO> [<ENDERECO>...]   # uma ou mais funções
+python -I "C#FF1\ferramentas\conferir_traducao.py" --feitas                    # todas FEITO/VERIFICADO
+python -I "C#FF1\ferramentas\conferir_traducao.py" <ENDERECO> --detalhes       # mostra também INFO
+```
+Saída 0 = nenhum ERRO. Só lê; não muda nada. Usa o analisador de `traduzir.py` só para ler o C, os
+tipos e o cabeçalho; as regras são próprias (não repete a lógica de tradução).
+
+**Como funciona:** os comandos do C (árvore do pycparser) e do C# (texto, sem comentários) são
+achatados na ordem e **alinhados** (tipo do comando + destino da atribuição / função chamada). Cada par
+é comparado; trechos sem par um a um são comparados pelos totais do trecho.
+
+| Regra | O que confere | Nível |
+|---|---|---|
+| `controle` | quantidade de `if`/`while`/`do`/`for`/`switch`/`goto`/`return` e de `longjmp` × `throw`. Tolerância só para operador vírgula (até +1 `if` por vírgula) e `goto` para dentro de bloco trocado por `bool` declarado no C# | ERRO |
+| `acesso`/`largura` | por comando: cada leitura/escrita de memória do C tem par no C# com a mesma largura (cast estreito logo após a leitura aceita as duas larguras) | ERRO |
+| `largura` (endereço fixo) | `U/S/W(0x8…)` e `Enderecos.x` contra o assembly (`desmontar.listar`); acessos menores que cobrem o intervalo só valem se o próprio C dá aquela largura (o Ghidra junta dois `sh`); sem acesso no assembly, contra o cabeçalho | ERRO / AVISO |
+| `sinal` | leituras de 1/2 bytes: `S`/`U` igual ao tipo do C; em endereço fixo contra `lh/lb` × `lhu/lbu` (ERRO se o C não diz o sinal e alarga a leitura com cast; senão AVISO) | ERRO / AVISO |
+| `escala` | todo deslocamento constante de ponteiro (`k × tamanho do elemento`) aparece no C#; todo índice variável de elemento de 2/4 bytes tem `* N`; global usado como ponteiro sem tipo: mesma escala em todos os índices do mesmo global, confirmada no assembly | ERRO / AVISO |
+| `quadro` | array local e `&local` ficam no `Quadro` (o nome não aparece como variável C#); nada de `&` no C# | ERRO |
+| `despacho` | uma `Despacho.Chamar` para cada chamada por ponteiro (`code *`) | ERRO |
+| `chamada`, `operador` | por comando: mesmas funções chamadas; mesmos `<`, `>`, `<=`, `>=`; mesma quantidade de `<<`/`>>`; `* constante` do C presente | ERRO |
+| `cast` | cast que estreita (byte/short) ou muda o sinal (int↔uint) no C sem par no C#, ou cast estreito a mais no C# | AVISO |
+| `divisão` | todo `/` e `%` do C (seção 8); `div` no assembly sem `/` no C | LER / AVISO |
+| `revisar` | linha `#error REVISAR` esquecida | ERRO |
+
+**Validação (2026-11-14):**
+- nas **53 funções FEITO/VERIFICADO**: 0 ERRO; 7 AVISO, todos legítimos (6 leituras de 1/2 bytes cujo
+  sinal difere do `lh/lhu` do assembly mas só os bits baixos são usados, e a vírgula de `8005F5AC` cuja
+  atribuição repetida foi tirada à mão); 10 LER (as divisões de `80012594`, `8001614C`, `8001627C`, `800164CC`);
+- **18 erros plantados** em cópias dos `.cs` (os originais não foram tocados), todos acusados como ERRO
+  (ou AVISO no caso do cast): `W16`→`W32` (ponteiro e endereço fixo), `W8`→`W16`, escala `* 4` tirada
+  (índice constante de global-ponteiro, ponteiro local e índice variável), `S16`→`U16` (tipo `short*`
+  e global `undefined2` alargado: o erro real do lote 4), `<`→`<=`, `>>` tirado e a mais, chamada
+  apagada, chamada direta trocada por `Despacho.Chamar`, array local sem `Quadro`, `if` apagado,
+  escrita apagada, `(int)` tirado antes de `>>`; e a divisão de `8001614C` sai como LER.
+
+**Limites conhecidos:** não confere o valor das constantes (isso é do `fila.py conferir`) nem a lógica
+(`&` × `|`, `+` × `-`); trechos reescritos à mão (vírgula/`goto`) só são conferidos pelos totais e
+viram AVISO; o tipo de `&DAT_x` sem tipo no cabeçalho é assumido de 1 byte (como no Ghidra).
 
 **Sessões:** abrir uma sessão nova a cada 2 ou 3 lotes (o histórico longo encarece cada passo). Tudo
 para retomar está em `PROGRESSO.md` (Diário), neste documento e na `FASE_9`.
