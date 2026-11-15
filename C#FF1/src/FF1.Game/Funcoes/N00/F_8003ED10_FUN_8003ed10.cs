@@ -1,0 +1,63 @@
+// PS1 0x8003ED10  FUN_8003ed10
+// Traduzido de: referencia/GAME/8003ED10_FUN_8003ed10.c
+// Rascunho gerado por ferramentas/traduzir.py; revisado conforme docs/05_TRADUTOR.md.
+namespace FF1.Game;
+
+public static partial class Jogo
+{
+    [Ps1(0x8003ED10)]
+    public static void FUN_8003ed10()
+    {
+        W32(0x800A8600, 0x64u);
+        W32(0x800A8604, 0x64u);
+        W32(0x800A8608, 0x64u);
+        W32(0x800A860C, 0x64u);
+        W32(0x800A8610, 0x64u);
+        W32(0x800A8614, 0x64u);
+        W32(0x800A8618, 0xC8u);
+        W32(0x800A861C, 0x96u);
+        W32(0x800A8620, 0x96u);
+        W32(0x800A8624, 0xFAu);
+        W32(0x800A8628, 0xC8u);
+        W32(0x800A862C, 0x64u);
+        W32(0x800A8630, 0x2EEu);
+        W32(0x800A8638, 0x249F0u);
+        W32(0x800A863C, 0x64u);
+        W32(0x800A8648, 0x15Eu);
+        W32(0x800A864C, 0x1C2u);
+        W32(0x800A8650, 0x226u);
+        W32(0x800A8654, 0x28Au);
+        W32(0x800A8658, 0x320u);
+        W32(0x800A865C, 0x1F4u);
+        W32(0x800A8660, 0x28Au);
+        W32(0x800A8664, 0x2EEu);
+        W32(0x800A8668, 0x4E2u);
+        W32(0x800A866C, 0x12Cu);
+        W32(0x800A8670, 0x64u);
+        W32(0x800A8674, 0x3E8u);
+        W32(0x800A8678, 0x320u);
+        W32(0x800A867C, 0x1F4u);
+        W32(0x800A8680, 0x2710u);
+        W32(0x800A8684, 0x4E2u);
+        W32(0x800A8688, 0x5DCu);
+        W32(0x800A868C, 0x258u);
+        W32(0x800A8690, 0x320u);
+        W32(0x800A8694, 0x3E8u);
+        W32(0x800A8698, 0x3E8u);
+        W32(0x800A869C, 0x4B0u);
+        W32(0x800A86A0, 0x3E8u);
+        W32(0x800A86A4, 0x4E2u);
+        W32(0x800A86A8, 0x5DCu);
+        W32(0x800A86AC, 0x6A4u);
+        W32(0x800A86B0, 0x1F4u);
+        W32(0x800A86B4, 0x258u);
+        W32(0x800A86B8, 0x2BCu);
+        W32(0x800A86BC, 0x384u);
+        W32(0x800A86C0, 0x124F8u);
+        W32(0x800A86C4, 0x61A8u);
+        W32(0x800A86C8, 0x124F8u);
+        W32(0x800A86D0, 0x1F4u);
+        W32(0x800A86D4, 0x320u);
+        return;
+    }
+}

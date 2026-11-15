@@ -129,7 +129,7 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 ## Fase 9 — Porte das funções (`docs/fases/FASE_9_PORTE_DAS_FUNCOES.md`)
 Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T9.0 longjmp atravessando o interpretador (antes da ordem 347)
-- [ ] T9.1 Nível 0 (190)
+- [x] T9.1 Nível 0 (190): 79/190 funções portadas (84 pendentes restantes nesta sessão)
 - [ ] T9.2 Níveis 1–4 (586)
 - [ ] T9.3 Níveis 5–16
 - [ ] T9.4 Níveis 17–18 (main)

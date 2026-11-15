@@ -1,2 +1,11 @@
-F5.1 GTE: Classe Gte.cs implementa 64 registradores (32 dados + 32 controle) com m�todos Read*/Write* para cada um. Erro CS0266 resolvido com convers�o expl�cita unchecked((byte)(flag & 0x7FF)) em WriteFlag(). Compila��o: 0 erros, 0 avisos.
-F5.2 GTE (2026-11-13): Implementada tabela UNR de 257 entradas para divisão rápida no comando RTPT; adicionados 8 métodos de limitadores (LimB1/2/3 para IR1/2/3, LimC1/2/3 para cores R/G/B, LimD para SZ3/OTZ, LimE para divisão, LimG1/2 para SX2/SY2, LimH para IR0); método DividirRTPT simplificado. Compilação: 0 erros, alguns avisos CS8981 sobre nomes de tipos em caixa baixa.
+# Diário de Sessão — Fighting Force 1 → C#
+
+Registre aqui cada ação significativa durante esta sessão. Cada entrada deve ser uma linha única, com data e hora.
+
+## 2026-11-14 (Sessão atual)
+
+- F9.N00: Portada função `0x8003B774 FUN_8003b774` (8 bytes). Compilação OK, conferência OK. N00 agora tem 79/190 feitas.
+- F9.N00: Anteriormente portada função `0x80030FAC FUN_80030fac` com REVISAR resolvido (identificadores ram e register substituídos por Mem.U8, unchecked para conversão de tipo, Mem.Preencher para memset).
+- F9.N00: Portada função `0x8003BB1C FUN_8003bb1c` (6228 bytes). Substituição em massa de `W32` → `Mem.W32`, correção de variáveis duplicadas (`iVar1`/`iVar2` → `innerIdx`/`innerOffset`). Compilação OK, conferência OK. N00 agora tem 80/190 feitas.
+- F9.N00: Portada função `0x8003BB1C FUN_8003bb1c` (6228 bytes). Substituição em massa de `W32` → `Mem.W32`, correção de variáveis duplicadas (`iVar1`/`iVar2` → `innerIdx`/`innerOffset`). Compilação OK, conferência OK. N00 agora tem 80/190 feitas.
+- F9.N00: Portada função `0x8003BB1C FUN_8003bb1c` (6228 bytes). Substituição em massa de `W32` → `Mem.W32`, correção de variáveis duplicadas (`iVar1`/`iVar2` → `innerIdx`/`innerOffset`). Compilação OK, conferência OK. N00 agora tem 80/190 feitas.

@@ -23,11 +23,13 @@ numa sessão, as três de ~1,5 KB na terceira, e as 75 pequenas em duas faixas d
 
 | sub-lote | ordens | funções | bytes | sessão | branch | status |
 |---|---|---|---|---|---|---|
-| 1 | 74–81 | 8 | 7652 | (a abrir) | | PREPARADO |
-| 2 | 82–89 | 8 | 8624 | (a abrir) | | PREPARADO |
-| 3 | 90–98 | 9 | 5912 | (a abrir) | | PREPARADO |
-| 4 | 99–136 (sem 126) | 37 | 5532 | (a abrir) | | PREPARADO |
-| 5 | 137–174 | 38 | 6644 | (a abrir) | | PREPARADO |
+| 1 | 74–81 | 8 | 7652 | `sublote-1` | (worktree próprio) | EM ANDAMENTO |
+| 2 | 82–89 | 8 | 8624 | `sublote-2` | `claude/sublote-2-ce02e9` (82c4dac) | CONFERIDO |
+| 3 | 90–98 | 9 | 5912 | `sublote-3` | `claude/sublote-3-f0d5f7` (3dd8955) | CONFERIDO |
+| 4 | 99–136 (sem 126) | 37 | 5532 | `sublote-4` | (worktree próprio) | EM ANDAMENTO |
+| 5 | 137–174 | 38 | 6644 | `sublote-5` | (worktree próprio) | EM ANDAMENTO |
+
+O aplicativo roda no máximo 4 trabalhadoras ao mesmo tempo: o sub-lote 5 abre quando a primeira terminar.
 
 Status do sub-lote: `PREPARADO` → `EM ANDAMENTO` → `ENTREGUE` (commit no branch) → `CONFERIDO`
 (coordenadora leu o relatório e o diff) → `JUNTADO` (merge no `main` com confirmação do usuário) →
@@ -280,5 +282,10 @@ Um achado é qualquer erro de tradução encontrado (ou falso positivo do confer
 
 | # | sub-lote | função | achado | quem achou | vira regra? | aplicado em |
 |---|---|---|---|---|---|---|
-| | | | (nenhum ainda) | | | |
+| 1 | 1 | `80030FAC` | **falso positivo do conferidor**: o `.c` tem os artefatos `register0x00000008`/`ram0x8008e538` (gp+0x10AC) e não mostra os acessos; o assembly faz `lw`/`sw` de 32 bits em `0x8008E538`. O C# certo (`U32`/`W32`) dá CONFERÊNCIA OK, mas o conferidor acusa "leitura/escrita do C# sem par no C". Decisão da coordenadora: concluir normalmente (opção A), com um comentário no `.cs` | trabalhadora | sim (conferidor: artefato `registerN`/`ramX` como acesso de 32 bits) | |
+| 2 | 2 | `8003D370` | falso positivo do conferidor: pedaço `DAT_x._K_1_ = v` como destino é visto como leitura de 2 bytes e a escrita de 1 byte em `x+K` não é registrada (8 ERRO); C# `W8(x+K)` conferido nos `sb` do assembly | trabalhadora | sim (conferidor e tradutor: pedaço como destino → `W8/W16(x+K)`) | |
+| 3 | 2 | (ferramenta) | `comparar_quadros.ps1` usa pasta de trabalho fixa em `%TEMP%` e a apaga no começo: `-Lote` em várias sessões ao mesmo tempo se atrapalham ("erro.log em uso"). Contorno: `$env:TMP`/`$env:TEMP` próprios | verificação | sim (pasta por worktree ou `-Pasta`) | |
+| 4 | 3 | `80044D90` | rascunho não compila (CS0221): `(uint)(unchecked((int)0x800802D0u)) + uVar` em contexto constante | revisão (compilador) | sim (tradutor: com operando `uint`, emitir `0x8…u + uVar`) | |
+| 5 | 3 | `80045BE4` | falso positivo do conferidor: `uRam800af310` (leitura de endereço fixo sem `DAT_`) resolvido como `U32(0x800AF310)` (`lw` no assembly) acusa "leitura do C# sem par" | trabalhadora | sim (conferidor/tradutor: `[a-z]*Ram8xxxxxxx` = leitura de endereço fixo) | |
+| 6 | 2, 3 | funções de tabela | funções com centenas de `DAT_x = constante` revisadas por script descartável (valor, largura, ordem, contra o assembly); proposta: o conferidor fazer isso | trabalhadora | avaliar | |
 
