@@ -125,9 +125,20 @@ verificador (puras) ou comparação de quadros (impuras).
 `fase1.txt` cobrem só a tela de título (o START é apertado no quadro 14339). Ao fim de cada lote rode
 também:
 ```powershell
-powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_quadros.ps1" -Quadros 41400
-powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_quadros.ps1" -Roteiro "C#FF1\roteiros\reset.txt" -Quadros 29000
+powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_quadros.ps1" -Lote
 ```
+`-Lote` (2026-11-14, a pedido do usuário) roda `fase1.txt` 41400 e `reset.txt` 29000 **em paralelo** (cada
+execução na sua pasta; o `ff1.log` é gravado na pasta atual) e guarda os hashes da **referência** (sem C#)
+em `%TEMP%\ff1_comparar_quadros\cache`. A chave do cache é o SHA-256 de todas as DLL da saída menos
+`FF1.Game.dll` (com `--sem-csharp-do-jogo` todas as funções do jogo ficam desligadas, e o `FF1.Game` só tem
+essas funções e `Enderecos.cs`), do `GAME.EXE`, do roteiro e da quantidade de quadros: mudou o
+interpretador, a plataforma ou o roteiro, a referência roda de novo. `-SemCache` força rodar.
+
+Tempo medido: ~10–11 min antes (3000 + 41400 + 29000 em sequência); 237 s sem cache e 203 s com cache.
+Teste: o erro de `&g_chars` (seção 7) plantado de novo dá `DIFERENTE no quadro 7894` usando a referência
+do cache; desfeito, `IGUAIS`. Os roteiros atuais só leem o cartão de memória (não há save); um roteiro que
+grave no cartão não pode rodar em paralelo nem ter a referência em cache sem cuidado (a pasta `saves` fica
+junto do executável).
 
 ---
 

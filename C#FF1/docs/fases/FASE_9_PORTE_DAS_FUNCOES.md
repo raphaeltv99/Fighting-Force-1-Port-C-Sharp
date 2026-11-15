@@ -77,8 +77,10 @@ python -I "C#FF1\ferramentas\fila.py" concluir <ENDERECO>
    rode de novo. Com `verificadas = 0`: a função não foi chamada nesse roteiro — tente `roteiros\demo.txt`
    (modo demonstração) com `--quadros 20000`; se mesmo assim não for chamada, deixe como FEITO.
 2. Funções **impuras**: `powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_quadros.ps1"`.
-   Ao fim de cada lote rode também `-Quadros 41400` e `-Roteiro "C#FF1\roteiros\reset.txt" -Quadros 29000`:
-   os 3000 quadros padrão cobrem só a tela de título (ver `docs/05_TRADUTOR.md`, seção 5).
+   Ao fim de cada lote rode `-Lote` (desde 2026-11-14): `fase1.txt` 41400 + `reset.txt` 29000 em paralelo,
+   com a referência sem C# guardada em cache (~3,5–4 min em vez de ~10). Substitui as antigas três
+   comparações (3000, 41400 e reset 29000): os 3000 quadros são o começo dos 41400. Ver
+   `docs/05_TRADUTOR.md`, seção 5.
    `IGUAIS` → marque as impuras novas como `verificado`. Diferente → bisseção (T8.9).
 
 **Importante:** verifique **logo** depois de portar, enquanto quem chama a função ainda roda em MIPS.
