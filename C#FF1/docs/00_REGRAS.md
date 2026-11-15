@@ -25,7 +25,11 @@ registre a contradição em `BLOQUEIOS.md`.
 
 6. Faça **só** o que a tarefa pede. Não crie arquivos, pastas, projetos ou dependências extras.
    (Exceção autorizada pelo usuário em 2026-11-14: o pacote Python `pycparser`, usado pelo
-   `ferramentas/traduzir.py`. Ver `docs/05_TRADUTOR.md`.)
+   `ferramentas/traduzir.py`. Ver `docs/05_TRADUTOR.md`.
+   Exceção autorizada pelo usuário em 2026-11-14: rodadas de funções em **paralelo**, cada sub-lote numa
+   sessão própria com worktree e branch próprios, verificadas e juntadas no `main` no fim pela sessão
+   coordenadora. Para isso foram criados `docs/06_LOTES_PARALELOS.md` (gestão da rodada) e a pasta
+   `lotes/` (um relatório `subloteN.md` por sessão). Regras da rodada no `06_LOTES_PARALELOS.md`.)
 7. Não altere `dados/`, `referencia/`, `ferramentas/` nem os arquivos originais do jogo
    (`game/`, `scripts/`, DLLs, `.exe`). Eles são entrada, não saída. Única exceção: quando uma
    tarefa mandar **criar um arquivo novo** em `ferramentas/` (a T8.9 faz isso) ou o usuário pedir
