@@ -1,0 +1,52 @@
+#nullable enable
+using Raylib_cs;
+
+namespace FF1.App;
+
+public enum ModoTela { Janela, TelaCheia, SemBorda }
+public enum ProporcaoVideo { Original4Por3, Esticar }
+public enum FiltroVideo { Nearest, Bilinear }
+
+public sealed class ConfiguracaoVideo
+{
+    public ModoTela Modo { get; set; } = ModoTela.Janela;
+    public int Monitor { get; set; }
+    public int Largura { get; set; } = 1280;
+    public int Altura { get; set; } = 720;
+    public int LimiteFps { get; set; } = 60;
+    public bool VSync { get; set; } = true;
+    public bool EscalaInteira { get; set; }
+    public ProporcaoVideo Proporcao { get; set; } = ProporcaoVideo.Original4Por3;
+    public FiltroVideo Filtro { get; set; } = FiltroVideo.Nearest;
+
+    public void Normalizar()
+    {
+        if (!Enum.IsDefined(Modo)) Modo = ModoTela.Janela;
+        if (!Enum.IsDefined(Proporcao)) Proporcao = ProporcaoVideo.Original4Por3;
+        if (!Enum.IsDefined(Filtro)) Filtro = FiltroVideo.Nearest;
+        Monitor = Math.Max(0, Monitor);
+        Largura = Math.Clamp(Largura, 640, 7680);
+        Altura = Math.Clamp(Altura, 480, 4320);
+        LimiteFps = LimiteFps is 30 or 60 or 120 or 144 or 240 ? LimiteFps : 60;
+    }
+}
+
+public static class ApresentacaoVideo
+{
+    public static Rectangle CalcularDestino(int largura, int altura, ConfiguracaoVideo video)
+    {
+        if (largura <= 0 || altura <= 0) return new Rectangle(0, 0, 0, 0);
+        if (video.Proporcao == ProporcaoVideo.Esticar)
+            return new Rectangle(0, 0, largura, altura);
+
+        float escala = Math.Min(largura / 4f, altura / 3f);
+        if (video.EscalaInteira)
+        {
+            int inteira = Math.Max(1, Math.Min(largura / 320, altura / 240));
+            escala = inteira * 80f;
+        }
+        float w = 4 * escala;
+        float h = 3 * escala;
+        return new Rectangle((largura - w) / 2f, (altura - h) / 2f, w, h);
+    }
+}

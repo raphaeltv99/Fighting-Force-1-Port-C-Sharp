@@ -23,6 +23,12 @@ public static class Program
             EditorControlesRaylib.Capturar(new ConfiguracaoControles(), args[1], largura, altura);
             return 0;
         }
+        if (args.Length == 4 && args[0] == "--capturar-video"
+            && int.TryParse(args[2], out largura) && int.TryParse(args[3], out altura))
+        {
+            EditorVideoRaylib.Capturar(new ConfiguracaoVideo(), args[1], largura, altura);
+            return 0;
+        }
 
         if (args.Contains("--teste-som", StringComparer.Ordinal))
             return ExecutarTesteSom();

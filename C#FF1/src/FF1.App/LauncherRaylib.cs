@@ -119,6 +119,12 @@ public static class LauncherRaylib
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
+                    if (selecionada == 2)
+                    {
+                        EditorVideoRaylib.Executar(configuracao.Video);
+                        animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
+                        continue;
+                    }
                     if (selecionada == Secoes.Length - 1)
                         return ResultadoLauncher.Sair;
                 }

@@ -10,6 +10,7 @@ public sealed class ConfiguracaoUsuario
     public string UltimaSecao { get; set; } = "Jogar";
     public bool ReduzirMovimento { get; set; }
     public ConfiguracaoControles Controles { get; set; } = new();
+    public ConfiguracaoVideo Video { get; set; } = new();
 
     public void Normalizar()
     {
@@ -19,5 +20,7 @@ public sealed class ConfiguracaoUsuario
             UltimaSecao = "Jogar";
         Controles ??= new ConfiguracaoControles();
         Controles.Normalizar();
+        Video ??= new ConfiguracaoVideo();
+        Video.Normalizar();
     }
 }

@@ -124,4 +124,34 @@ public sealed class ConfiguracaoTests
         jogador.Fonte = FonteEntrada.Teclado;
         Assert.That(MapeadorControles.ControleDisponivel(jogador, false), Is.True);
     }
+
+    [Test]
+    public void Video_invalido_e_normalizado_e_persistido()
+    {
+        string caminho = Path.Combine(_pasta, "video.json");
+        var config = new ConfiguracaoUsuario();
+        config.Video.Largura = 10; config.Video.Altura = 99999; config.Video.LimiteFps = 17;
+        config.Video.Filtro = FiltroVideo.Bilinear;
+        ArmazenamentoConfiguracao.Salvar(caminho, config);
+        ConfiguracaoUsuario lida = ArmazenamentoConfiguracao.Carregar(caminho);
+        Assert.Multiple(() => { Assert.That(lida.Video.Largura, Is.EqualTo(640)); Assert.That(lida.Video.Altura, Is.EqualTo(4320)); Assert.That(lida.Video.LimiteFps, Is.EqualTo(60)); Assert.That(lida.Video.Filtro, Is.EqualTo(FiltroVideo.Bilinear)); });
+    }
+
+    [Test]
+    public void Destino_padrao_preserva_4_por_3_e_esticar_ocupa_tela()
+    {
+        var video = new ConfiguracaoVideo();
+        Rectangle fiel = ApresentacaoVideo.CalcularDestino(1920, 1080, video);
+        video.Proporcao = ProporcaoVideo.Esticar;
+        Rectangle esticado = ApresentacaoVideo.CalcularDestino(1920, 1080, video);
+        Assert.Multiple(() => { Assert.That(fiel.Width / fiel.Height, Is.EqualTo(4f / 3f).Within(0.001)); Assert.That(fiel.X, Is.GreaterThan(0)); Assert.That(esticado.Width, Is.EqualTo(1920)); Assert.That(esticado.Height, Is.EqualTo(1080)); });
+    }
+
+    [Test]
+    public void Escala_inteira_usa_multiplos_da_imagem_logica()
+    {
+        var video = new ConfiguracaoVideo { EscalaInteira = true };
+        Rectangle destino = ApresentacaoVideo.CalcularDestino(1919, 1079, video);
+        Assert.Multiple(() => { Assert.That(destino.Width % 320, Is.Zero); Assert.That(destino.Height % 240, Is.Zero); });
+    }
 }

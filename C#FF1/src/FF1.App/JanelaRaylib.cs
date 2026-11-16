@@ -16,6 +16,7 @@ public sealed class JanelaRaylib : IJanela, IDisposable
     private readonly Color[] _pixels = new Color[LarguraTextura * AlturaTextura];
     private readonly AudioStream _audioStream;
     private readonly ConfiguracaoControles _controles;
+    private readonly ConfiguracaoVideo _video;
     private readonly short[] _filaAudio = new short[CapacidadeAudioQuadros * 2];
     private readonly short[] _blocoAudio = new short[QuadrosAudio * 2];
     private int _inicioFilaAudio;
@@ -26,8 +27,16 @@ public sealed class JanelaRaylib : IJanela, IDisposable
     {
         _controles = configuracao?.Controles ?? new ConfiguracaoControles();
         _controles.Normalizar();
-        SetConfigFlags(ConfigFlags.ResizableWindow);
-        InitWindow(960, 720, "Fighting Force 1 - C#");
+        _video = configuracao?.Video ?? new ConfiguracaoVideo();
+        _video.Normalizar();
+        ConfigFlags flags = ConfigFlags.ResizableWindow;
+        if (_video.VSync) flags |= ConfigFlags.VSyncHint;
+        if (_video.Modo == ModoTela.TelaCheia) flags |= ConfigFlags.FullscreenMode;
+        if (_video.Modo == ModoTela.SemBorda) flags |= ConfigFlags.BorderlessWindowMode;
+        SetConfigFlags(flags);
+        InitWindow(_video.Largura, _video.Altura, "Fighting Force 1 - C#");
+        if (_video.Monitor < GetMonitorCount()) SetWindowMonitor(_video.Monitor);
+        SetTargetFPS(_video.LimiteFps);
         InitAudioDevice();
         SetAudioStreamBufferSizeDefault(QuadrosAudio);
         _audioStream = LoadAudioStream(44100, 16, 2);
@@ -38,6 +47,8 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         Image imagem = GenImageColor(LarguraTextura, AlturaTextura, Color.Black);
         _textura = LoadTextureFromImage(imagem);
         UnloadImage(imagem);
+        SetTextureFilter(_textura, _video.Filtro == FiltroVideo.Nearest
+            ? TextureFilter.Point : TextureFilter.Bilinear);
     }
 
     public bool DeveFechar => WindowShouldClose();
@@ -77,30 +88,12 @@ public sealed class JanelaRaylib : IJanela, IDisposable
             int alturaJanela = GetScreenHeight();
             if (larguraJanela > 0 && alturaJanela > 0)
             {
-                float proporcaoJanela = (float)larguraJanela / alturaJanela;
-                float larguraDestino;
-                float alturaDestino;
-                float destinoX;
-                float destinoY;
-                if (proporcaoJanela > 4f / 3f)
-                {
-                    alturaDestino = alturaJanela;
-                    larguraDestino = alturaDestino * 4f / 3f;
-                    destinoX = (larguraJanela - larguraDestino) / 2f;
-                    destinoY = 0;
-                }
-                else
-                {
-                    larguraDestino = larguraJanela;
-                    alturaDestino = larguraDestino * 3f / 4f;
-                    destinoX = 0;
-                    destinoY = (alturaJanela - alturaDestino) / 2f;
-                }
+                Rectangle destino = ApresentacaoVideo.CalcularDestino(larguraJanela, alturaJanela, _video);
 
                 DrawTexturePro(
                     _textura,
                     new Rectangle(0, 0, larguraVisivel, alturaVisivel),
-                    new Rectangle(destinoX, destinoY, larguraDestino, alturaDestino),
+                    destino,
                     Vector2.Zero,
                     0,
                     Color.White);

@@ -1,0 +1,75 @@
+#nullable enable
+using Raylib_cs;
+using static Raylib_cs.Raylib;
+
+namespace FF1.App;
+
+public static class EditorVideoRaylib
+{
+    private static readonly (int W, int H)[] Resolucoes = { (960, 720), (1280, 720), (1600, 900), (1920, 1080), (2560, 1440), (3840, 2160) };
+
+    public static void Executar(ConfiguracaoVideo video) => ExecutarInterno(video, null, 1280, 720);
+    public static void Capturar(ConfiguracaoVideo video, string caminho, int largura, int altura)
+    {
+        string completo = Path.GetFullPath(caminho);
+        Directory.CreateDirectory(Path.GetDirectoryName(completo)!);
+        string anterior = Directory.GetCurrentDirectory();
+        try { Directory.SetCurrentDirectory(Path.GetDirectoryName(completo)!); ExecutarInterno(video, Path.GetFileName(completo), largura, altura); }
+        finally { Directory.SetCurrentDirectory(anterior); }
+    }
+
+    private static void ExecutarInterno(ConfiguracaoVideo video, string? captura, int largura, int altura)
+    {
+        bool possuiJanela = IsWindowReady();
+        if (!possuiJanela) { SetConfigFlags(ConfigFlags.VSyncHint); InitWindow(largura, altura, "Fighting Force 1 - Video"); }
+        int item = 0, quadros = 0;
+        try
+        {
+            while (!WindowShouldClose())
+            {
+                if (IsKeyPressed(KeyboardKey.Down)) item = (item + 1) % 9;
+                if (IsKeyPressed(KeyboardKey.Up)) item = (item + 8) % 9;
+                int delta = IsKeyPressed(KeyboardKey.Right) || IsKeyPressed(KeyboardKey.Enter) ? 1 : IsKeyPressed(KeyboardKey.Left) ? -1 : 0;
+                if (delta != 0) Alterar(video, item, delta);
+                if (IsKeyPressed(KeyboardKey.Escape)) break;
+                Desenhar(video, item);
+                if (captura != null && ++quadros >= 3) { TakeScreenshot(captura); break; }
+            }
+        }
+        finally { video.Normalizar(); if (!possuiJanela) CloseWindow(); }
+    }
+
+    private static void Alterar(ConfiguracaoVideo v, int item, int d)
+    {
+        if (item == 0) v.Modo = (ModoTela)(((int)v.Modo + d + 3) % 3);
+        else if (item == 1) v.Monitor = Math.Max(0, v.Monitor + d);
+        else if (item == 2) { int i = Array.FindIndex(Resolucoes, r => r.W == v.Largura && r.H == v.Altura); i = (Math.Max(0, i) + d + Resolucoes.Length) % Resolucoes.Length; (v.Largura, v.Altura) = Resolucoes[i]; }
+        else if (item == 3) { int[] fps = { 30, 60, 120, 144, 240 }; int i = Array.IndexOf(fps, v.LimiteFps); v.LimiteFps = fps[(Math.Max(0, i) + d + fps.Length) % fps.Length]; }
+        else if (item == 4) v.VSync = !v.VSync;
+        else if (item == 5) v.EscalaInteira = !v.EscalaInteira;
+        else if (item == 6) v.Proporcao = v.Proporcao == ProporcaoVideo.Original4Por3 ? ProporcaoVideo.Esticar : ProporcaoVideo.Original4Por3;
+        else if (item == 7) v.Filtro = v.Filtro == FiltroVideo.Nearest ? FiltroVideo.Bilinear : FiltroVideo.Nearest;
+    }
+
+    private static void Desenhar(ConfiguracaoVideo v, int item)
+    {
+        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "FILTRO", "VOLTAR" };
+        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.Filtro.ToString(), "ESC" };
+        BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
+        DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
+        DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
+        DrawText("VIDEO", 48, 42, 48, Color.White); DrawText("APRESENTACAO DO PS1", 49, 98, 16, new Color(220, 92, 47, 255));
+        DrawText("A resolucao interna permanece fiel ao original.", 440, 52, 18, new Color(185, 191, 196, 255));
+        for (int i = 0; i < nomes.Length; i++)
+        {
+            int y = 142 + i * 50; bool ativo = i == item;
+            if (ativo) DrawRectangle(430, y - 10, Math.Max(400, GetScreenWidth() - 480), 42, new Color(142, 36, 27, 220));
+            DrawText(nomes[i], 452, y, 18, ativo ? Color.White : new Color(160, 167, 173, 255));
+            DrawText(valores[i], Math.Max(760, GetScreenWidth() - 360), y, 18, ativo ? new Color(255, 194, 117, 255) : Color.LightGray);
+        }
+        DrawText("UP/DOWN SELECIONAR   LEFT/RIGHT ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 48, 14, Color.Gray);
+        EndDrawing();
+    }
+
+    private static string SimNao(bool valor) => valor ? "SIM" : "NAO";
+}
