@@ -139,7 +139,7 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T10.4 Configuração de vídeo e apresentação
 - [x] T10.5 Perfis, cartões e segurança dos saves
 - [x] T10.6 Tela e diagnóstico de jogo online
-- [ ] T10.7 Protótipo online determinístico com atraso de entrada
+- [x] T10.7 Protótipo online determinístico com atraso de entrada
 - [ ] T10.8 Integração, acessibilidade e testes completos
 
 ## Futuro — Porte integral e modo nativo
@@ -226,3 +226,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-16 | T10.4 | Configuração persistente de janela/tela cheia/sem borda, monitor, resolução de saída, FPS/VSync, escala inteira, proporção 4:3/esticada e filtro nearest/bilinear aplicada ao renderizador. | build Release 0 avisos/erros; 177 testes aprovados; captura 1280×720 inspecionada; padrão preserva 4:3 e nearest
 2026-11-16 | T10.5 | Raiz de cartões injetável, perfil ativo persistente, cartões por porta e operações seguras de criar, duplicar, importar e exportar, com confirmação e backup antes de sobrescrever. | build Release 0 avisos/erros; 179 testes aprovados, incluindo pasta temporária, cópia, ZIP, bloqueio de travessia e compatibilidade dos cartões existentes
 2026-11-16 | T10.6 | Tela online experimental com nome, papel hospedar/entrar, endereço, porta, atraso, estado e teste TCP somente sob comando, com validação, timeout e cancelamento. | build Release 0 avisos/erros; 184 testes aprovados, incluindo conexão local e cancelamento; visitar a tela não abre conexão
+2026-11-16 | T10.7 | Protótipo UDP ponto a ponto com handshake de jogo/versão/configuração, sincronização inicial, lockstep com atraso, quadro, confirmação, retransmissão, hash, detecção explícita de dessincronização e encerramento. | build Release 0 avisos/erros; 189 testes aprovados; duas instâncias locais concluíram roteiro de 100 quadros com hashes iguais sob perda/reordenação simuladas
