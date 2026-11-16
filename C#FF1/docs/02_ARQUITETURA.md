@@ -116,6 +116,8 @@ interpretador e o C# emula os registradores — usado no som).
 | `JanelaRaylib.cs` | implementa `IJanela` com Raylib (janela 4:3, teclado/controle, áudio) | 7C/7D |
 | `JanelaNula.cs` | implementa `IJanela` sem janela (testes e verificação em lote) | 7C |
 | `Boot.cs` | carrega o GAME.EXE e começa a execução no modo escolhido | 8 |
+| `ConfiguracaoUsuario.cs`, `ArmazenamentoConfiguracao.cs` | preferências versionadas e persistência atômica | 10.1 |
+| `LauncherRaylib.cs` | interface pré-jogo e transição para o boot | 10.1–10.8 |
 
 Na fase 10, o launcher e a configuração persistente também pertencem a `FF1.App`. Eles escolhem opções
 da plataforma antes de chamar o `Boot`, sem guardar ou alterar estado interno do jogo. Controles, vídeo,

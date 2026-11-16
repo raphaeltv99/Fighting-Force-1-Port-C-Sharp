@@ -39,7 +39,18 @@ public static class Program
             return 0;
         }
 
-        return Boot.Rodar(Opcoes.Ler(args));
+        Opcoes opcoes = Opcoes.Ler(args);
+        if (opcoes.DeveAbrirLauncher)
+        {
+            string caminhoConfiguracao = ArmazenamentoConfiguracao.CaminhoPadrao();
+            ConfiguracaoUsuario configuracao = ArmazenamentoConfiguracao.Carregar(caminhoConfiguracao);
+            ResultadoLauncher resultado = LauncherRaylib.Executar(configuracao);
+            if (resultado == ResultadoLauncher.Sair)
+                return 0;
+            ArmazenamentoConfiguracao.Salvar(caminhoConfiguracao, configuracao);
+        }
+
+        return Boot.Rodar(opcoes);
     }
 
     private static int ExecutarTesteSom()

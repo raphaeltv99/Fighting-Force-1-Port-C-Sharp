@@ -20,6 +20,11 @@ public sealed class Opcoes
     public string? LigarSomente { get; private set; }
     public string? HashQuadros { get; private set; }
     public bool RelogioPorQuadro { get; private set; }
+    public bool SemLauncher { get; private set; }
+
+    public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0
+        && ArquivoEntrada == null && GravarEntrada == null && Verificar == null
+        && !VerificarFeitas && HashQuadros == null;
 
     private Opcoes()
     {
@@ -42,6 +47,9 @@ public sealed class Opcoes
                     break;
                 case "--sem-janela":
                     opcoes.SemJanela = true;
+                    break;
+                case "--sem-launcher":
+                    opcoes.SemLauncher = true;
                     break;
                 case "--quadros":
                     opcoes.Quadros = LerInteiro(args, ref i, argumento, minimo: 0);

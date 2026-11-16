@@ -1,0 +1,19 @@
+#nullable enable
+
+namespace FF1.App;
+
+public sealed class ConfiguracaoUsuario
+{
+    public const int VersaoAtual = 1;
+
+    public int Versao { get; set; } = VersaoAtual;
+    public string UltimaSecao { get; set; } = "Jogar";
+
+    public void Normalizar()
+    {
+        if (Versao <= 0 || Versao > VersaoAtual)
+            Versao = VersaoAtual;
+        if (string.IsNullOrWhiteSpace(UltimaSecao))
+            UltimaSecao = "Jogar";
+    }
+}

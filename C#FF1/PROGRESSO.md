@@ -133,7 +133,7 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - T9.2–T9.5 ADIADAS: funções restantes serão portadas somente conforme a demanda das fases seguintes
 
 ## Fase 10 — Launcher e recursos de PC (`docs/fases/FASE_10_FINALIZACAO.md`)
-- [ ] T10.1 Fundação: configuração persistente e fluxo launcher → jogo
+- [x] T10.1 Fundação: configuração persistente e fluxo launcher → jogo
 - [ ] T10.2 Interface visual inspirada em Fighting Force 1
 - [ ] T10.3 Configuração de controles dos jogadores 1 e 2
 - [ ] T10.4 Configuração de vídeo e apresentação
@@ -220,3 +220,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-15 | T9.1 (verificação e correções) | Concluída e verificada `800406C4`; a comparação global revelou e corrigiu erros preexistentes em `8003BB1C` (laço extra), `8003D370` (quatro bytes omitidos) e `80030FAC` (largura e escrita de volta do índice), todos conferidos contra C/assembly. | build Release 0 avisos/erros; 167 testes; diferenciais sem diferenças nas funções chamadas; `fase1.txt` 41400 e `reset.txt` 29000: IGUAIS; fila N00: 86/190
 2026-11-15 | T9.1 (integração e fluxo) | Integradas 11 funções entregues pelos sub-lotes 2 e 3; substituído o lote de 100 por micro-rodadas de 16–30 funções, até três trabalhadoras, fila exclusiva da coordenadora e verificações de quadros centralizadas depois do merge. Nenhuma função nova foi iniciada. | 167 testes aprovados; verificador das 11: 0 diferenças; `fase1.txt` 41400 e `reset.txt` 29000: IGUAIS; fila N00: 97/190
 2026-11-16 | roteiro | Porte sequencial pausado em 97/190 no N00. A fase 10 seguirá na `main`, com launcher pré-jogo, controles, vídeo, saves e online. Somente os portes de funções feitos sob demanda usarão uma branch separada. | documentação atualizada; nenhuma alteração em `src/` e nenhuma função iniciada
+2026-11-16 | T10.1 | Criados configuração JSON versionada por usuário, gravação atômica, preservação de arquivo corrompido, `--sem-launcher` e o fluxo interativo launcher → `Boot.Rodar`; modos automatizados ignoram o launcher. | build Release 0 avisos/erros; 171 testes aprovados; execução `--sem-janela --quadros 1` encerrou sem abrir janela
