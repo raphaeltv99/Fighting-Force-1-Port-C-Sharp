@@ -9,6 +9,29 @@ Nada da qualidade muda: cada função passa pela receita inteira da `FASE_9` e d
 `05_TRADUTOR`, seção 9). O paralelo só troca "uma função depois da outra" por "cinco faixas ao mesmo
 tempo, juntadas e verificadas juntas no fim".
 
+## Fluxo vigente — micro-rodadas (2026-11-15)
+
+O lote inicial de 100 funções ficou grande demais para coordenar e demorou para produzir integrações
+úteis. A partir de agora, use **micro-rodadas de 16 a 30 funções**, distribuídas entre até três sessões
+trabalhadoras e uma coordenadora:
+
+1. A coordenadora seleciona a faixa e balanceia **4 a 10 funções por trabalhadora**, considerando bytes e
+   complexidade. Funções acima de 1500 bytes ficam isoladas ou acompanhadas apenas de funções pequenas.
+2. Só a coordenadora altera `FILA_DE_FUNCOES.tsv`, `BLOQUEIOS.md`, `PROGRESSO.md` e este documento. A
+   trabalhadora entrega somente os `.cs` da sua faixa e `lotes/subloteN.md`; pode executar
+   `fila.py conferir`, que é somente leitura.
+3. Cada trabalhadora faz tradução, conferidor, revisão manual e build. Não executa
+   `comparar_quadros.ps1`: o script usa uma pasta temporária compartilhada e duas instâncias podem colidir.
+4. A coordenadora revisa e integra entregas pequenas assim que chegam, atualiza a fila com `fila.py
+   concluir`/`verificado` e roda os testes longos **uma vez por micro-rodada**, já com tudo integrado:
+   verificador de 41400 quadros, `demo.txt` para não chamadas, uma comparação curta e
+   `comparar_quadros.ps1 -Lote`.
+5. Uma nova micro-rodada só é preparada depois de a anterior compilar, passar no conferidor e produzir
+   `IGUAIS` nos dois roteiros do `-Lote`. Não se acumula outra faixa de 100 funções em andamento.
+
+Este fluxo substitui as regras de tamanho, propriedade da fila e testes longos por trabalhadora descritas
+na Rodada 1 abaixo. As exigências de fidelidade e revisão continuam inalteradas.
+
 ---
 
 ## Rodada 1 (2026-11-14) — N00, ordens 74–174 (100 funções)
@@ -23,13 +46,14 @@ numa sessão, as três de ~1,5 KB na terceira, e as 75 pequenas em duas faixas d
 
 | sub-lote | ordens | funções | bytes | sessão | branch | status |
 |---|---|---|---|---|---|---|
-| 1 | 74–81 | 8 | 7652 | `sublote-1` | (worktree próprio) | EM ANDAMENTO |
-| 2 | 82–89 | 8 | 8624 | `sublote-2` | `claude/sublote-2-ce02e9` (82c4dac) | CONFERIDO |
-| 3 | 90–98 | 9 | 5912 | `sublote-3` | `claude/sublote-3-f0d5f7` (3dd8955) | CONFERIDO |
-| 4 | 99–136 (sem 126) | 37 | 5532 | `sublote-4` | (worktree próprio) | EM ANDAMENTO |
-| 5 | 137–174 | 38 | 6644 | `sublote-5` | (worktree próprio) | EM ANDAMENTO |
+| 1 | 74–81 | 8 | 7652 | `sublote-1` | incorporado na `main` em versões corrigidas | VERIFICADO |
+| 2 | 82–89 | 8 | 8624 | `sublote-2` | `claude/sublote-2-ce02e9` | VERIFICADO (`d7d74c8`) |
+| 3 | 90–98 | 9 | 5912 | `sublote-3` | `claude/sublote-3-f0d5f7` | VERIFICADO (`ba839db`) |
+| 4 | 99–136 (sem 126) | 37 | 5532 | `sublote-4` | não iniciado | CANCELADO; volta à fila |
+| 5 | 137–174 | 38 | 6644 | `sublote-5` | não iniciado | CANCELADO; volta à fila |
 
-O aplicativo roda no máximo 4 trabalhadoras ao mesmo tempo: o sub-lote 5 abre quando a primeira terminar.
+Os sub-lotes 4 e 5 não foram iniciados. Suas funções permanecem `PENDENTE` e serão distribuídas em
+micro-rodadas futuras.
 
 Status do sub-lote: `PREPARADO` → `EM ANDAMENTO` → `ENTREGUE` (commit no branch) → `CONFERIDO`
 (coordenadora leu o relatório e o diff) → `JUNTADO` (merge no `main` com confirmação do usuário) →

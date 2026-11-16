@@ -83,6 +83,11 @@ python -I "C#FF1\ferramentas\fila.py" concluir <ENDERECO>
    `docs/05_TRADUTOR.md`, seção 5.
    `IGUAIS` → marque as impuras novas como `verificado`. Diferente → bisseção (T8.9).
 
+**Micro-rodadas paralelas (desde 2026-11-15):** siga `docs/06_LOTES_PARALELOS.md`. Só a coordenadora
+altera a fila e roda as comparações de quadros do conjunto integrado; as trabalhadoras fazem tradução,
+revisão, build e conferência em seus `.cs`. Não rode instâncias simultâneas de `comparar_quadros.ps1`,
+pois elas compartilham a mesma pasta temporária.
+
 **Importante:** verifique **logo** depois de portar, enquanto quem chama a função ainda roda em MIPS.
 Quando a função que chama for portada, ela passa a chamar a C# diretamente, e o verificador por função
 não a vê mais.

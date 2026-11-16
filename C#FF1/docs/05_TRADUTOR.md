@@ -134,6 +134,10 @@ em `%TEMP%\ff1_comparar_quadros\cache`. A chave do cache é o SHA-256 de todas a
 essas funções e `Enderecos.cs`), do `GAME.EXE`, do roteiro e da quantidade de quadros: mudou o
 interpretador, a plataforma ou o roteiro, a referência roda de novo. `-SemCache` força rodar.
 
+Nas micro-rodadas, só a coordenadora executa `comparar_quadros.ps1`, depois de integrar as entregas
+(ver `06_LOTES_PARALELOS`). O script usa nomes fixos sob `%TEMP%\ff1_comparar_quadros`; portanto não
+rode duas instâncias simultâneas.
+
 Tempo medido: ~10–11 min antes (3000 + 41400 + 29000 em sequência); 237 s sem cache e 203 s com cache.
 Teste: o erro de `&g_chars` (seção 7) plantado de novo dá `DIFERENTE no quadro 7894` usando a referência
 do cache; desfeito, `IGUAIS`. Os roteiros atuais só leem o cartão de memória (não há save); um roteiro que
