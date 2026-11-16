@@ -9,6 +9,7 @@ public sealed class ConfiguracaoUsuario
     public int Versao { get; set; } = VersaoAtual;
     public string UltimaSecao { get; set; } = "Jogar";
     public bool ReduzirMovimento { get; set; }
+    public ConfiguracaoControles Controles { get; set; } = new();
 
     public void Normalizar()
     {
@@ -16,5 +17,7 @@ public sealed class ConfiguracaoUsuario
             Versao = VersaoAtual;
         if (string.IsNullOrWhiteSpace(UltimaSecao))
             UltimaSecao = "Jogar";
+        Controles ??= new ConfiguracaoControles();
+        Controles.Normalizar();
     }
 }

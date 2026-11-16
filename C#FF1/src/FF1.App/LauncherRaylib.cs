@@ -113,6 +113,12 @@ public static class LauncherRaylib
                     configuracao.UltimaSecao = NomePersistente(selecionada);
                     if (selecionada == 0)
                         return ResultadoLauncher.Jogar;
+                    if (selecionada == 1)
+                    {
+                        EditorControlesRaylib.Executar(configuracao.Controles);
+                        animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
+                        continue;
+                    }
                     if (selecionada == Secoes.Length - 1)
                         return ResultadoLauncher.Sair;
                 }

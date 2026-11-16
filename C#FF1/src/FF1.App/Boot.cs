@@ -45,7 +45,7 @@ public static class Boot
             using var imagem = new ImagemCd(Path.Combine(o.PastaDados, "DISC01.bin"));
             PsyQ.ConfigurarCd(imagem);
 
-            using var janelaReal = o.SemJanela ? null : new JanelaRaylib();
+            using var janelaReal = o.SemJanela ? null : new JanelaRaylib(o.Configuracao);
             using var janela = new JanelaComRoteiro(
                 (IJanela?)janelaReal ?? new JanelaNula(), o.ArquivoEntrada, o.GravarEntrada);
             using var hashQuadros = AbrirArquivoSaida(o.HashQuadros);

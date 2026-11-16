@@ -17,6 +17,12 @@ public static class Program
             LauncherRaylib.Capturar(new ConfiguracaoUsuario(), args[1], largura, altura);
             return 0;
         }
+        if (args.Length == 4 && args[0] == "--capturar-controles"
+            && int.TryParse(args[2], out largura) && int.TryParse(args[3], out altura))
+        {
+            EditorControlesRaylib.Capturar(new ConfiguracaoControles(), args[1], largura, altura);
+            return 0;
+        }
 
         if (args.Contains("--teste-som", StringComparer.Ordinal))
             return ExecutarTesteSom();
@@ -47,10 +53,11 @@ public static class Program
         }
 
         Opcoes opcoes = Opcoes.Ler(args);
+        string caminhoConfiguracao = ArmazenamentoConfiguracao.CaminhoPadrao();
+        ConfiguracaoUsuario configuracao = ArmazenamentoConfiguracao.Carregar(caminhoConfiguracao);
+        opcoes.AplicarConfiguracao(configuracao);
         if (opcoes.DeveAbrirLauncher)
         {
-            string caminhoConfiguracao = ArmazenamentoConfiguracao.CaminhoPadrao();
-            ConfiguracaoUsuario configuracao = ArmazenamentoConfiguracao.Carregar(caminhoConfiguracao);
             ResultadoLauncher resultado = LauncherRaylib.Executar(configuracao);
             if (resultado == ResultadoLauncher.Sair)
                 return 0;

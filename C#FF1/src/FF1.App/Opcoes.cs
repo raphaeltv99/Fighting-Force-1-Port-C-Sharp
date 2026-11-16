@@ -21,6 +21,7 @@ public sealed class Opcoes
     public string? HashQuadros { get; private set; }
     public bool RelogioPorQuadro { get; private set; }
     public bool SemLauncher { get; private set; }
+    public ConfiguracaoUsuario Configuracao { get; private set; } = new();
 
     public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0
         && ArquivoEntrada == null && GravarEntrada == null && Verificar == null
@@ -28,6 +29,13 @@ public sealed class Opcoes
 
     private Opcoes()
     {
+    }
+
+    public void AplicarConfiguracao(ConfiguracaoUsuario configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        configuracao.Normalizar();
+        Configuracao = configuracao;
     }
 
     public static Opcoes Ler(string[] args)

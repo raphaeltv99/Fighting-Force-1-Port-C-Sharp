@@ -135,7 +135,7 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 ## Fase 10 — Launcher e recursos de PC (`docs/fases/FASE_10_FINALIZACAO.md`)
 - [x] T10.1 Fundação: configuração persistente e fluxo launcher → jogo
 - [x] T10.2 Interface visual inspirada em Fighting Force 1
-- [ ] T10.3 Configuração de controles dos jogadores 1 e 2
+- [x] T10.3 Configuração de controles dos jogadores 1 e 2
 - [ ] T10.4 Configuração de vídeo e apresentação
 - [ ] T10.5 Perfis, cartões e segurança dos saves
 - [ ] T10.6 Tela e diagnóstico de jogo online
@@ -222,3 +222,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-16 | roteiro | Porte sequencial pausado em 97/190 no N00. A fase 10 seguirá na `main`, com launcher pré-jogo, controles, vídeo, saves e online. Somente os portes de funções feitos sob demanda usarão uma branch separada. | documentação atualizada; nenhuma alteração em `src/` e nenhuma função iniciada
 2026-11-16 | T10.1 | Criados configuração JSON versionada por usuário, gravação atômica, preservação de arquivo corrompido, `--sem-launcher` e o fluxo interativo launcher → `Boot.Rodar`; modos automatizados ignoram o launcher. | build Release 0 avisos/erros; 171 testes aprovados; execução `--sem-janela --quadros 1` encerrou sem abrir janela
 2026-11-16 | T10.2 | Launcher Raylib redesenhado com identidade urbana industrial, fundo original gerado para o projeto, menu responsivo, painéis contextuais, navegação por mouse/teclado/gamepad, foco visível, animação curta e movimento reduzido. | build Release 0 avisos/erros; capturas verificadas em 1280×720, 1600×900 e 1920×1080; nenhum texto cortado na inspeção visual
+2026-11-16 | T10.3 | Perfis persistentes independentes para P1/P2, seleção automática/teclado/gamepad, remapeamento dos 16 botões PS1, analógico com zona morta, conflitos, restauração padrão, conexão dinâmica e editor visual com máscara em tempo real. | build Release 0 avisos/erros; 174 testes aprovados; captura do editor em 1280×720 inspecionada sem sobreposição ou texto cortado
