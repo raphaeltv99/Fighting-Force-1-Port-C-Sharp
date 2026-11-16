@@ -177,4 +177,20 @@ public sealed class ConfiguracaoTests
         string zip = Path.Combine(_pasta, "vazio.zip"); System.IO.Compression.ZipFile.CreateFromDirectory(vazio, zip);
         Assert.Throws<IOException>(() => GerenciadorSaves.ImportarPerfil(saves, zip, "A", false));
     }
+
+    [TestCase("", 19797)] [TestCase("host com espaço", 19797)] [TestCase("localhost", 0)] [TestCase("127.0.0.1", 65536)]
+    public void Diagnostico_rejeita_endereco_ou_porta_invalidos(string endereco, int porta) =>
+        Assert.That(DiagnosticoRede.Validar(endereco, porta, out _), Is.False);
+
+    [Test]
+    public async Task Diagnostico_conecta_localmente_e_pode_ser_cancelado()
+    {
+        var servidor = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); servidor.Start();
+        int porta = ((System.Net.IPEndPoint)servidor.LocalEndpoint).Port;
+        try { ResultadoDiagnostico resultado = await DiagnosticoRede.TestarAsync("127.0.0.1", porta, TimeSpan.FromSeconds(2)); Assert.That(resultado.Sucesso, Is.True); }
+        finally { servidor.Stop(); }
+        using var cts = new CancellationTokenSource(); cts.Cancel();
+        ResultadoDiagnostico cancelado = await DiagnosticoRede.TestarAsync("10.255.255.1", 9, TimeSpan.FromSeconds(5), cts.Token);
+        Assert.That(cancelado.Mensagem, Is.EqualTo("Teste cancelado."));
+    }
 }

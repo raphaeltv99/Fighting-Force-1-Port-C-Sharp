@@ -12,6 +12,7 @@ public sealed class ConfiguracaoUsuario
     public ConfiguracaoControles Controles { get; set; } = new();
     public ConfiguracaoVideo Video { get; set; } = new();
     public ConfiguracaoSaves Saves { get; set; } = new();
+    public ConfiguracaoOnline Online { get; set; } = new();
 
     public void Normalizar()
     {
@@ -25,5 +26,7 @@ public sealed class ConfiguracaoUsuario
         Video.Normalizar();
         Saves ??= new ConfiguracaoSaves();
         Saves.Normalizar();
+        Online ??= new ConfiguracaoOnline();
+        Online.Normalizar();
     }
 }
