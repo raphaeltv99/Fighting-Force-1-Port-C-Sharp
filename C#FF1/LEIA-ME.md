@@ -10,15 +10,17 @@
 - **Gênero:** beat 'em up 3D em tempo real (até 2 jogadores, personagens Hawk, Mace, Smasher, Alana).
   Não existe "combate por turnos", "cartas", "chefe com HP 100". Se você pensar nisso, pare: está
   inventando.
-- **Objetivo:** reescrever o código do jogo (`GAME.EXE`, MIPS R3000) em C# (.NET 8), função por
-  função, de forma **fiel** ao original, e rodar no PC lendo os dados originais do CD.
+- **Objetivo atual:** manter o jogo funcionando no modo híbrido fiel ao original e construir a
+  experiência de PC ao redor dele. As funções MIPS restantes serão portadas sob demanda; concluir o
+  porte integral continua sendo um objetivo futuro para o modo 100% nativo.
 
 ## A estratégia em uma frase
 
-Primeiro construímos um **interpretador MIPS** que roda o `GAME.EXE` original junto com uma camada
-C# que imita as bibliotecas do PlayStation (gráficos, CD, controle, som). Depois trocamos as funções
-do jogo, uma por uma, por versões em C#. Cada versão C# é **comparada automaticamente** com a
-original. Quando todas forem trocadas, desligamos o interpretador: o jogo roda 100% em C#.
+Construímos um **interpretador MIPS** que roda o `GAME.EXE` original junto com uma camada C# que imita
+as bibliotecas do PlayStation (gráficos, CD, controle, som). Esse modo híbrido já permite jogar e agora
+é a base do launcher e dos recursos de PC. Quando uma melhoria exigir interceptar lógica do jogo, porte
+somente as funções necessárias e compare-as automaticamente com o original. O modo 100% nativo fica
+para quando o porte integral for retomado.
 
 Por isso o jogo funciona desde cedo (fase 8) e cada função portada pode ser testada sozinha.
 
@@ -38,6 +40,7 @@ Por isso o jogo funciona desde cedo (fase 8) e cada função portada pode ser te
 | `docs/04_GLOSSARIO.md` | termos do PS1 explicados | não |
 | `docs/05_TRADUTOR.md` | o tradutor automático C → C# da fase 9 (decisão, uso, riscos) | não |
 | `docs/06_LOTES_PARALELOS.md` | rodadas de funções em paralelo (sub-lotes, sessões, achados) | só a sessão coordenadora |
+| `docs/07_LAUNCHER_E_RECURSOS_PC.md` | decisões do launcher, configurações e online | sim, conforme a fase 10 |
 | `lotes/` | relatório de cada sub-lote de uma rodada paralela (`subloteN.md`) | só a sessão do sub-lote |
 | `docs/fases/FASE_*.md` | as tarefas detalhadas, fase por fase | não |
 | `docs/modelos/` | modelos de arquivo para copiar | não |
@@ -59,14 +62,14 @@ Por isso o jogo funciona desde cedo (fase 8) e cada função portada pode ser te
 | 6 | `docs/fases/FASE_6_INTERPRETADOR.md` | interpretador MIPS R3000 |
 | 7 | `docs/fases/FASE_7_PLATAFORMA.md` | bibliotecas PsyQ em C#: CD, GPU, controle, som, save |
 | 8 | `docs/fases/FASE_8_PRIMEIRA_EXECUCAO.md` | rodar o jogo original no modo híbrido + modo verificação |
-| 9 | `docs/fases/FASE_9_PORTE_DAS_FUNCOES.md` | portar as 931 funções, uma por vez |
-| 10 | `docs/fases/FASE_10_FINALIZACAO.md` | desligar o interpretador e acabamento |
+| 9 | `docs/fases/FASE_9_PORTE_DAS_FUNCOES.md` | porte sob demanda das funções necessárias |
+| 10 | `docs/fases/FASE_10_FINALIZACAO.md` | launcher, configurações de PC e jogo online |
 
 ## Ciclo de trabalho (faça SEMPRE assim)
 
 1. Leia `docs/00_REGRAS.md` (é curto).
 2. Abra `PROGRESSO.md` e encontre a **primeira** tarefa com `[ ]`. Essa é a sua tarefa.
-   - Na fase 9 a tarefa é sempre "a próxima função": rode `python -I "C#FF1\ferramentas\fila.py" proxima`.
+   - Na fase 9, só use `fila.py proxima` quando uma tarefa atual exigir explicitamente uma função.
 3. Abra o arquivo da fase indicado e leia a seção **inteira** daquela tarefa
    (objetivo, pré-requisitos, passos, verificação, "pronto quando").
 4. Confira os pré-requisitos. Se algum não está `[x]`, **pare** e faça o pré-requisito primeiro.

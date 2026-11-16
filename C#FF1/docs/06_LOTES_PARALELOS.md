@@ -1,5 +1,9 @@
 # Rodadas de funções em paralelo (fase 9)
 
+> **Pausado em 2026-11-16:** não abra novas micro-rodadas automaticamente. Este procedimento será
+> reutilizado somente quando uma tarefa posterior identificar um conjunto concreto de funções que
+> precisa ser portado sob demanda.
+
 Autorizado pelo usuário em 2026-11-14 (regra 6 do `00_REGRAS.md`). Este documento gerencia uma rodada:
 quais funções, que sessão faz cada uma, em que estado estão, o que se achou e como juntar no fim.
 **Só a sessão coordenadora edita este arquivo.** As trabalhadoras escrevem em `lotes/subloteN.md`.

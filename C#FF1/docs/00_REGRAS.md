@@ -7,6 +7,11 @@ registre a contradição em `BLOQUEIOS.md`.
 
 1. **Nunca invente comportamento.** Todo código C# do jogo vem de uma função do
    `referencia/GAME/*.c`. Se não está no C, não está no C#.
+1a. **Recursos de PC autorizados em 2026-11-16.** Launcher, configurações, mapeamento de controles,
+    opções de vídeo, gerenciamento de saves e transporte de entradas online são recursos externos ao
+    jogo original. Eles podem existir em `FF1.App`/`FF1.Psx`, mas não podem inventar ou alterar regras,
+    física, IA, dano, conteúdo ou lógica de `FF1.Game`. Se precisarem interceptar lógica do jogo, a
+    função correspondente deve ser portada fielmente pela receita da fase 9.
 2. **Nunca invente endereço, constante ou nome com "fonte".** Endereços e constantes são copiados
    exatamente. Um número errado quebra o jogo de forma silenciosa.
 3. **Nome deduzido não é fato.** Se você acha que `FUN_80029a40` toca um som, escreva isso num

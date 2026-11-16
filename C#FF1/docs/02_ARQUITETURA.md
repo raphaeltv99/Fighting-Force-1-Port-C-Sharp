@@ -117,6 +117,11 @@ interpretador e o C# emula os registradores — usado no som).
 | `JanelaNula.cs` | implementa `IJanela` sem janela (testes e verificação em lote) | 7C |
 | `Boot.cs` | carrega o GAME.EXE e começa a execução no modo escolhido | 8 |
 
+Na fase 10, o launcher e a configuração persistente também pertencem a `FF1.App`. Eles escolhem opções
+da plataforma antes de chamar o `Boot`, sem guardar ou alterar estado interno do jogo. Controles, vídeo,
+cartões e transporte online entram por interfaces da plataforma; lógica original continua em
+`FF1.Game`/MIPS.
+
 Linha de comando do `FF1.App` (definida na fase 8):
 
 ```

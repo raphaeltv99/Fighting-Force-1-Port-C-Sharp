@@ -129,17 +129,21 @@ Marque `[x]` **somente** depois de rodar a verificação da tarefa (regra 12). A
 ## Fase 9 — Porte das funções (`docs/fases/FASE_9_PORTE_DAS_FUNCOES.md`)
 Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T9.0 longjmp atravessando o interpretador (antes da ordem 347)
-- [x] T9.1 Nível 0 (190): 97/190 funções portadas (91 pendentes; 2 bloqueadas)
-- [ ] T9.2 Níveis 1–4 (586)
-- [ ] T9.3 Níveis 5–16
-- [ ] T9.4 Níveis 17–18 (main)
-- [ ] T9.5 Fechamento
+- [x] T9.1 Base híbrida: 97/190 funções N00 portadas (porte sequencial encerrado)
+- T9.2–T9.5 ADIADAS: funções restantes serão portadas somente conforme a demanda das fases seguintes
 
-## Fase 10 — Finalização (`docs/fases/FASE_10_FINALIZACAO.md`)
-- [ ] T10.1 Portar o que ainda roda em MIPS
-- [ ] T10.2 Boot nativo
-- [ ] T10.3 Desempenho
-- [ ] T10.4 Melhorias opcionais (só com pedido)
+## Fase 10 — Launcher e recursos de PC (`docs/fases/FASE_10_FINALIZACAO.md`)
+- [ ] T10.1 Fundação: configuração persistente e fluxo launcher → jogo
+- [ ] T10.2 Interface visual inspirada em Fighting Force 1
+- [ ] T10.3 Configuração de controles dos jogadores 1 e 2
+- [ ] T10.4 Configuração de vídeo e apresentação
+- [ ] T10.5 Perfis, cartões e segurança dos saves
+- [ ] T10.6 Tela e diagnóstico de jogo online
+- [ ] T10.7 Protótipo online determinístico com atraso de entrada
+- [ ] T10.8 Integração, acessibilidade e testes completos
+
+## Futuro — Porte integral e modo nativo
+- T9.2–T9.5, boot nativo e remoção do interpretador permanecem planejados, mas não bloqueiam a fase 10.
 
 ---
 
@@ -215,3 +219,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-14 | T9.1 (comparar_quadros) | A pedido do usuário, `comparar_quadros.ps1` ganhou `-Lote` (fase1.txt 41400 + reset.txt 29000 em paralelo, cada execução na sua pasta) e cache da referência sem C# (chave: DLLs menos FF1.Game.dll, GAME.EXE, roteiro, quadros; `-SemCache` força). Documentado em 05_TRADUTOR seção 5, FASE_9 passo 8 e regra 7. | `-Lote`: IGUAIS nos dois; 237 s sem cache e 203 s com cache (antes ~10–11 min); erro de `&g_chars` plantado: DIFERENTE no quadro 7894 com a referência do cache; desfeito: IGUAIS
 2026-11-15 | T9.1 (verificação e correções) | Concluída e verificada `800406C4`; a comparação global revelou e corrigiu erros preexistentes em `8003BB1C` (laço extra), `8003D370` (quatro bytes omitidos) e `80030FAC` (largura e escrita de volta do índice), todos conferidos contra C/assembly. | build Release 0 avisos/erros; 167 testes; diferenciais sem diferenças nas funções chamadas; `fase1.txt` 41400 e `reset.txt` 29000: IGUAIS; fila N00: 86/190
 2026-11-15 | T9.1 (integração e fluxo) | Integradas 11 funções entregues pelos sub-lotes 2 e 3; substituído o lote de 100 por micro-rodadas de 16–30 funções, até três trabalhadoras, fila exclusiva da coordenadora e verificações de quadros centralizadas depois do merge. Nenhuma função nova foi iniciada. | 167 testes aprovados; verificador das 11: 0 diferenças; `fase1.txt` 41400 e `reset.txt` 29000: IGUAIS; fila N00: 97/190
+2026-11-16 | roteiro | Porte sequencial pausado em 97/190 no N00. A fase 10 seguirá na `main`, com launcher pré-jogo, controles, vídeo, saves e online. Somente os portes de funções feitos sob demanda usarão uma branch separada. | documentação atualizada; nenhuma alteração em `src/` e nenhuma função iniciada

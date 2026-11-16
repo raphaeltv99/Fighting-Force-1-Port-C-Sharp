@@ -1,11 +1,14 @@
 # Fase 9 — Porte das funções do jogo
 
-Objetivo da fase: traduzir as **931 funções** do jogo para C#, uma por vez, na ordem da fila, e
-verificar cada uma contra a original.
+Objetivo da fase: traduzir e verificar funções do jogo quando uma tarefa posterior realmente precisar
+delas. O porte sequencial das **931 funções** foi pausado por decisão do usuário em 2026-11-16; o modo
+híbrido continua sendo a base executável do projeto.
 
-Esta fase é longa e repetitiva. É sempre a mesma receita. **Cada função é uma tarefa.** No
-`PROGRESSO.md` ela aparece como uma única linha ("T9.x — repetir a receita até a fila acabar"); o
-progresso real é o `fila.py status`.
+Não porte funções apenas para avançar a fila. Uma tarefa de launcher, vídeo, controle, save ou online
+deve primeiro demonstrar por que precisa interceptar determinada função. Confirmada a necessidade,
+porte o menor conjunto possível na branch dedicada exclusivamente ao porte de funções e aplique
+integralmente a receita abaixo. O
+progresso histórico continua sendo consultado com `fila.py status`.
 
 Antes de começar: leia de novo o `docs/03_TRADUCAO_C_PARA_CSHARP.md` inteiro.
 
@@ -180,23 +183,34 @@ Bloqueie com o motivo.
 
 ---
 
-## T9.1 — Nível 0 (190 funções)
+## Estado da fase a partir de 2026-11-16
 
-Repita a receita até `fila.py status` mostrar `N00:190/190`. Verifique (passo 8) ao fim do nível.
+- T9.1 encerrou a etapa de porte antecipado com 97/190 funções do N00 portadas.
+- T9.2–T9.5 ficam **adiadas**, não canceladas.
+- A fila não define mais a próxima tarefa do projeto.
+- Um porte sob demanda continua exigindo C de referência, revisão, build, `fila.py conferir`, verificador
+  diferencial e comparação de quadros.
+- A conclusão integral da fila será retomada apenas quando o usuário abrir uma frente específica para o
+  modo nativo.
 
-## T9.2 — Níveis 1 a 4 (586 funções)
+## T9.1 — Base do modo híbrido (encerrada com 97/190 funções N00)
 
-Idem, até `N04` completo.
+A etapa antecipada terminou com o modo híbrido validado. As 93 funções N00 não concluídas permanecem na
+fila e só serão selecionadas quando uma tarefa posterior demonstrar a necessidade.
 
-## T9.3 — Níveis 5 a 16
+## T9.2 — Níveis 1 a 4 (adiada)
 
-Idem.
+Quando retomada, use a mesma receita até `N04` completo.
 
-## T9.4 — Níveis 17 e 18 (`main` e a última)
+## T9.3 — Níveis 5 a 16 (adiada)
 
-Idem, com a seção "main".
+Quando retomada, use a mesma receita.
 
-## T9.5 — Fechamento
+## T9.4 — Níveis 17 e 18 (`main` e a última; adiada)
+
+Quando retomada, use a mesma receita, incluindo a seção "main".
+
+## T9.5 — Fechamento do porte integral (adiada)
 
 **Verificação:** `fila.py status` → `PENDENTE 0`, `BLOQUEADO 0` (os bloqueios precisam ter sido
 resolvidos com ajuda); `comparar_quadros.ps1` com `fase1.txt` e com `demo.txt` (20000 quadros) dá `IGUAIS`.

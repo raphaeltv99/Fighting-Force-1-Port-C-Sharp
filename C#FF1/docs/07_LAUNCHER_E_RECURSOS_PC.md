@@ -1,0 +1,107 @@
+# Launcher e recursos de PC — decisões de produto
+
+Decisão do usuário em 2026-11-16: pausar o porte sequencial das funções e construir uma tela de opções
+antes do jogo. O porte continua disponível sob demanda, sem bloquear esta frente.
+
+## 1. Princípios
+
+- O jogo original permanece fiel; o launcher é uma camada de PC em `FF1.App`/`FF1.Psx`.
+- O modo híbrido é suportado oficialmente e será o modo padrão desta etapa.
+- Testes automatizados e `--sem-janela` nunca dependem de interação com o launcher.
+- Configuração tem versão, valores padrão seguros e recuperação de corrupção.
+- Nenhuma opção pode destruir saves ou esconder dessincronização online.
+- Usar Raylib e bibliotecas do .NET já disponíveis. Dependências novas exigem autorização.
+
+## 2. Experiência visual
+
+O launcher deve comunicar Fighting Force 1 antes mesmo de o jogo iniciar: cidade hostil, metal, concreto,
+faixas de alerta, vermelho escuro e âmbar sobre fundos frios. A composição usa painéis largos, cortes
+diagonais, ruído/grão discreto e movimentos rápidos, sem sacrificar legibilidade.
+
+Estrutura sugerida:
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ FIGHTING FORCE                         perfil • controle • ● │
+├───────────────────┬──────────────────────────────────────────┤
+│ JOGAR             │                                          │
+│ CONTROLES         │  painel da opção atual                   │
+│ VÍDEO             │  prévia / valores / ajuda contextual     │
+│ SAVES             │                                          │
+│ ONLINE       EXP. │                                          │
+│ SAIR              │                            A confirmar    │
+└───────────────────┴──────────────────────────────────────────┘
+```
+
+O visual final será produzido e aprovado durante a fase 10 na `main`. Ativos novos precisam ter origem e
+licença registradas; formas, fundos e efeitos gerados em código são preferíveis no primeiro incremento.
+
+## 3. Configuração e precedência
+
+Ordem de decisão:
+
+1. argumentos explícitos de linha de comando;
+2. escolha feita na sessão atual do launcher;
+3. arquivo persistente do usuário;
+4. padrões seguros do projeto.
+
+O arquivo não guarda estado do jogo, apenas preferências da plataforma. Deve incluir versão de esquema
+para migração futura.
+
+## 4. Controles
+
+- Um perfil para cada jogador.
+- Teclado e gamepad podem coexistir.
+- O resultado final continua sendo a máscara digital de 16 botões que o PS1 espera.
+- A tela mostra o botão físico pressionado e a ação PS1 correspondente.
+- Conflitos são destacados antes de salvar.
+
+## 5. Vídeo
+
+Há duas metas diferentes:
+
+- **apresentação:** resolução da janela, fullscreen, proporção, escala e filtro; viável imediatamente;
+- **renderização interna em alta resolução:** altera o rasterizador do PS1 e pode criar costuras,
+  mudanças de precisão e divergências visuais; somente depois, como opção experimental e reversível.
+
+O padrão continua 4:3 e fiel ao PS1.
+
+## 6. Saves
+
+Os cartões atuais ficam em `saves/bu00` e `saves/bu10` junto ao executável. O launcher passará a escolher
+uma raiz gravável por usuário, mantendo o conteúdo e os nomes usados pela plataforma atual. Perfis são
+pastas/conjuntos de cartões, não alterações no formato interno do jogo.
+
+Toda operação destrutiva exige confirmação e backup recuperável.
+
+## 7. Online
+
+Fighting Force 1 já possui dois jogadores locais. O primeiro online deve transportar as entradas desses
+dois jogadores entre duas instâncias, sem inventar lógica de multiplayer dentro do jogo.
+
+O caminho de menor risco é lockstep com atraso de entrada:
+
+```text
+entrada local ─┐
+               ├─ quadro N só avança quando as duas entradas chegam ─ jogo híbrido
+entrada remota ┘                                      │
+                                                     hash
+                                                      │
+                                         detectar dessincronização
+```
+
+Rollback não é a primeira versão: restaurar com segurança RAM, CPU, GTE, GPU, SPU, CD e estados da
+plataforma é um projeto maior. Matchmaking e conexão através de NAT também exigem serviço externo ou
+relay e não devem ser prometidos pelo protótipo ponto a ponto.
+
+## 8. Porte sob demanda
+
+Se qualquer módulo precisar conhecer ou interceptar lógica interna:
+
+1. registrar qual comportamento depende da função;
+2. localizar a função no C/assembly, sem adivinhar;
+3. portar apenas a menor cadeia necessária na branch exclusiva de porte de funções;
+4. executar toda a verificação da fase 9;
+5. integrar somente depois de provar equivalência offline.
+
+Configurações puramente de plataforma não justificam portar funções do jogo.
