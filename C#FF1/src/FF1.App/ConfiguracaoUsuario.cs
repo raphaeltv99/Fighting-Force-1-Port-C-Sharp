@@ -8,6 +8,7 @@ public sealed class ConfiguracaoUsuario
 
     public int Versao { get; set; } = VersaoAtual;
     public string UltimaSecao { get; set; } = "Jogar";
+    public bool ReduzirMovimento { get; set; }
 
     public void Normalizar()
     {

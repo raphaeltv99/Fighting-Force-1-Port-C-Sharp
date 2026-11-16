@@ -11,6 +11,13 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        if (args.Length == 4 && args[0] == "--capturar-launcher"
+            && int.TryParse(args[2], out int largura) && int.TryParse(args[3], out int altura))
+        {
+            LauncherRaylib.Capturar(new ConfiguracaoUsuario(), args[1], largura, altura);
+            return 0;
+        }
+
         if (args.Contains("--teste-som", StringComparer.Ordinal))
             return ExecutarTesteSom();
 

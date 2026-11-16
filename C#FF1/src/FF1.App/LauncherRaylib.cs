@@ -1,3 +1,4 @@
+#nullable enable
 using Raylib_cs;
 using static Raylib_cs.Raylib;
 using Vector2 = System.Numerics.Vector2;
@@ -12,59 +13,246 @@ public enum ResultadoLauncher
 
 public static class LauncherRaylib
 {
-    public static ResultadoLauncher Executar(ConfiguracaoUsuario configuracao)
+    private static readonly string[] Secoes =
     {
-        ArgumentNullException.ThrowIfNull(configuracao);
-        SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint);
-        InitWindow(960, 540, "Fighting Force 1 — Configuração");
-        SetTargetFPS(60);
+        "JOGAR", "CONTROLES", "VIDEO", "SAVES", "ONLINE  EXP.", "DIAGNOSTICO", "SAIR"
+    };
 
+    private static readonly string[] Descricoes =
+    {
+        "INICIAR O JOGO NO MODO HIBRIDO",
+        "TECLADO E GAMEPADS DOS JOGADORES",
+        "JANELA, PROPORCAO, ESCALA E FILTRO",
+        "PERFIS E CARTOES DE MEMORIA VIRTUAIS",
+        "PARTIDA PARA DOIS JOGADORES — EXPERIMENTAL",
+        "VERSAO, DADOS DO JOGO E ESTADO DA PLATAFORMA",
+        "FECHAR O LAUNCHER"
+    };
+
+    public static ResultadoLauncher Executar(ConfiguracaoUsuario configuracao) =>
+        ExecutarInterno(configuracao, null, 1280, 720);
+
+    public static void Capturar(ConfiguracaoUsuario configuracao, string caminho, int largura, int altura)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(caminho);
+        string completo = Path.GetFullPath(caminho);
+        string pasta = Path.GetDirectoryName(completo)!;
+        Directory.CreateDirectory(pasta);
+        string anterior = Directory.GetCurrentDirectory();
         try
         {
+            Directory.SetCurrentDirectory(pasta);
+            ExecutarInterno(configuracao, Path.GetFileName(completo), largura, altura);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(anterior);
+        }
+    }
+
+    private static ResultadoLauncher ExecutarInterno(ConfiguracaoUsuario configuracao, string? captura,
+                                                       int largura, int altura)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        if (largura < 960 || altura < 540)
+            throw new ArgumentOutOfRangeException(nameof(largura), "O launcher requer ao menos 960×540.");
+
+        SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint);
+        InitWindow(largura, altura, "Fighting Force 1 — Configuração");
+        SetWindowMinSize(960, 540);
+        SetTargetFPS(60);
+
+        Texture2D fundo = default;
+        bool fundoCarregado = false;
+        try
+        {
+            string caminhoFundo = Path.Combine(AppContext.BaseDirectory, "Assets", "launcher-fundo.png");
+            if (File.Exists(caminhoFundo))
+            {
+                fundo = LoadTexture(caminhoFundo);
+                fundoCarregado = IsTextureValid(fundo);
+            }
+
+            int selecionada = Math.Max(0, Array.FindIndex(Secoes,
+                s => s.StartsWith(configuracao.UltimaSecao, StringComparison.OrdinalIgnoreCase)));
+            float animacaoPainel = 0;
+            float tempo = 0;
+            int quadrosDesenhados = 0;
+
             while (!WindowShouldClose())
             {
-                Rectangle jogar = BotaoCentral(0);
-                Rectangle sair = BotaoCentral(1);
-                Vector2 mouse = GetMousePosition();
+                float dt = Math.Min(GetFrameTime(), 0.05f);
+                tempo += dt;
+                int anterior = selecionada;
+                if (IsKeyPressed(KeyboardKey.Down)
+                    || IsGamepadButtonPressed(0, GamepadButton.LeftFaceDown))
+                    selecionada = (selecionada + 1) % Secoes.Length;
+                if (IsKeyPressed(KeyboardKey.Up)
+                    || IsGamepadButtonPressed(0, GamepadButton.LeftFaceUp))
+                    selecionada = (selecionada + Secoes.Length - 1) % Secoes.Length;
 
-                if (IsKeyPressed(KeyboardKey.Enter)
-                    || (CheckCollisionPointRec(mouse, jogar) && IsMouseButtonPressed(MouseButton.Left)))
+                Vector2 mouse = GetMousePosition();
+                for (int i = 0; i < Secoes.Length; i++)
                 {
-                    configuracao.UltimaSecao = "Jogar";
-                    return ResultadoLauncher.Jogar;
+                    if (CheckCollisionPointRec(mouse, AreaItem(i)))
+                        selecionada = i;
                 }
-                if (IsKeyPressed(KeyboardKey.Escape)
-                    || (CheckCollisionPointRec(mouse, sair) && IsMouseButtonPressed(MouseButton.Left)))
+                if (selecionada != anterior)
+                    animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
+                animacaoPainel = Math.Max(0, animacaoPainel - dt * 5);
+
+                if (IsKeyPressed(KeyboardKey.F8))
+                    configuracao.ReduzirMovimento = !configuracao.ReduzirMovimento;
+
+                bool confirmar = IsKeyPressed(KeyboardKey.Enter)
+                    || IsGamepadButtonPressed(0, GamepadButton.RightFaceDown)
+                    || (CheckCollisionPointRec(mouse, AreaItem(selecionada))
+                        && IsMouseButtonPressed(MouseButton.Left));
+                if (confirmar)
+                {
+                    configuracao.UltimaSecao = NomePersistente(selecionada);
+                    if (selecionada == 0)
+                        return ResultadoLauncher.Jogar;
+                    if (selecionada == Secoes.Length - 1)
+                        return ResultadoLauncher.Sair;
+                }
+                if (IsKeyPressed(KeyboardKey.Escape))
                     return ResultadoLauncher.Sair;
 
                 BeginDrawing();
-                ClearBackground(new Color(15, 18, 22, 255));
-                DrawText("FIGHTING FORCE", 48, 42, 42, new Color(230, 88, 45, 255));
-                DrawText("CONFIGURAÇÃO DE PC", 51, 91, 18, new Color(188, 194, 201, 255));
-                DesenharBotao(jogar, "JOGAR", CheckCollisionPointRec(mouse, jogar));
-                DesenharBotao(sair, "SAIR", CheckCollisionPointRec(mouse, sair));
-                DrawText("ENTER confirma  •  ESC sai", 48, GetScreenHeight() - 42, 18,
-                    new Color(132, 140, 150, 255));
+                DesenharFundo(fundo, fundoCarregado, tempo, configuracao.ReduzirMovimento);
+                DesenharEstrutura(selecionada, animacaoPainel, tempo, configuracao);
                 EndDrawing();
+                quadrosDesenhados++;
+
+                if (captura != null && quadrosDesenhados >= 3)
+                {
+                    TakeScreenshot(captura);
+                    return ResultadoLauncher.Sair;
+                }
             }
 
             return ResultadoLauncher.Sair;
         }
         finally
         {
+            if (fundoCarregado)
+                UnloadTexture(fundo);
             CloseWindow();
         }
     }
 
-    private static Rectangle BotaoCentral(int indice) =>
-        new(Math.Max(48, GetScreenWidth() / 2f - 220), 190 + indice * 82, 440, 58);
-
-    private static void DesenharBotao(Rectangle area, string texto, bool ativo)
+    private static void DesenharFundo(Texture2D fundo, bool carregado, float tempo, bool reduzirMovimento)
     {
-        Color fundo = ativo ? new Color(178, 48, 28, 255) : new Color(40, 46, 54, 255);
-        DrawRectangleRec(area, fundo);
-        DrawRectangleLinesEx(area, 2, new Color(220, 95, 53, 255));
-        int largura = MeasureText(texto, 24);
-        DrawText(texto, (int)(area.X + (area.Width - largura) / 2), (int)area.Y + 16, 24, Color.White);
+        ClearBackground(new Color(8, 10, 12, 255));
+        if (!carregado)
+            return;
+
+        float escala = Math.Max((float)GetScreenWidth() / fundo.Width, (float)GetScreenHeight() / fundo.Height);
+        float largura = fundo.Width * escala;
+        float altura = fundo.Height * escala;
+        float movimento = reduzirMovimento ? 0 : MathF.Sin(tempo * 0.25f) * 7;
+        DrawTexturePro(fundo, new Rectangle(0, 0, fundo.Width, fundo.Height),
+            new Rectangle((GetScreenWidth() - largura) / 2 + movimento,
+                (GetScreenHeight() - altura) / 2, largura, altura), Vector2.Zero, 0, Color.White);
+        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), new Color(4, 6, 8, 48));
     }
+
+    private static void DesenharEstrutura(int selecionada, float animacao, float tempo,
+                                           ConfiguracaoUsuario configuracao)
+    {
+        int w = GetScreenWidth();
+        int h = GetScreenHeight();
+        float escala = Math.Clamp(h / 720f, 0.75f, 1.35f);
+        int margem = (int)(44 * escala);
+
+        DrawRectangle(0, 0, Math.Min(w, (int)(430 * escala)), h, new Color(5, 7, 9, 218));
+        DrawRectangle((int)(404 * escala), 0, (int)(7 * escala), h, new Color(154, 35, 25, 255));
+        DrawRectangle((int)(414 * escala), 0, (int)(2 * escala), h, new Color(236, 104, 48, 180));
+
+        DrawText("FIGHTING", margem, (int)(38 * escala), (int)(44 * escala), Color.White);
+        DrawText("FORCE", margem, (int)(78 * escala), (int)(62 * escala), new Color(220, 58, 34, 255));
+        DrawRectangle(margem, (int)(143 * escala), (int)(290 * escala), (int)(3 * escala),
+            new Color(224, 91, 43, 255));
+        DrawText("PC CONFIGURATION // SLUS-00433", margem, (int)(156 * escala),
+            (int)(13 * escala), new Color(165, 173, 181, 255));
+
+        for (int i = 0; i < Secoes.Length; i++)
+            DesenharItem(i, i == selecionada, escala);
+
+        int painelX = Math.Max((int)(470 * escala), (int)(w * 0.39f));
+        int painelY = (int)(h * 0.61f + animacao * 28);
+        int painelW = w - painelX - margem;
+        int painelH = h - painelY - margem;
+        DrawRectangle(painelX, painelY, painelW, painelH, new Color(6, 8, 10, 208));
+        DrawRectangle(painelX, painelY, 6, painelH, new Color(213, 66, 35, 255));
+        DrawText(Secoes[selecionada], painelX + 28, painelY + 20, (int)(27 * escala), Color.White);
+        DrawText(Descricoes[selecionada], painelX + 28, painelY + (int)(60 * escala),
+            (int)(14 * escala), new Color(212, 158, 119, 255));
+        DesenharResumoSecao(selecionada, painelX + 28, painelY + (int)(91 * escala), escala);
+
+        int pulso = (int)(170 + (configuracao.ReduzirMovimento ? 0 : (MathF.Sin(tempo * 3) + 1) * 28));
+        DrawCircle(w - margem - 8, margem, 5, new Color(224, 78, 40, pulso));
+        DrawText("ONLINE SERVICES: STANDBY", w - (int)(270 * escala), margem - 7,
+            (int)(12 * escala), new Color(188, 194, 198, 255));
+
+        DrawText("UP/DOWN / ANALOG  NAVEGAR", margem, h - (int)(48 * escala), (int)(13 * escala),
+            new Color(151, 159, 167, 255));
+        DrawText("ENTER / A  CONFIRMAR     ESC  SAIR     F8  REDUZIR MOVIMENTO",
+            painelX, h - (int)(48 * escala), (int)(13 * escala), new Color(190, 197, 202, 255));
+    }
+
+    private static void DesenharItem(int indice, bool ativo, float escala)
+    {
+        Rectangle area = AreaItem(indice);
+        if (ativo)
+        {
+            DrawRectangleRec(area, new Color(158, 38, 27, 225));
+            DrawTriangle(new Vector2(area.X + area.Width - 18, area.Y),
+                new Vector2(area.X + area.Width, area.Y),
+                new Vector2(area.X + area.Width, area.Y + area.Height), new Color(229, 92, 42, 255));
+            DrawRectangle((int)area.X - 8, (int)area.Y, 4, (int)area.Height, new Color(239, 105, 50, 255));
+        }
+        else
+            DrawRectangleRec(area, new Color(25, 29, 34, 195));
+
+        DrawText(Secoes[indice], (int)area.X + 18, (int)area.Y + (int)(13 * escala),
+            (int)(20 * escala), ativo ? Color.White : new Color(177, 184, 190, 255));
+    }
+
+    private static void DesenharResumoSecao(int secao, int x, int y, float escala)
+    {
+        string[] linhas = secao switch
+        {
+            0 => new[] { "MODO: HIBRIDO", "DADOS: GAME.EXE LOCALIZADO", "PRONTO PARA INICIAR" },
+            1 => new[] { "JOGADOR 1: TECLADO + GAMEPAD 0", "JOGADOR 2: GAMEPAD 1", "MAPEAMENTO CONFIGURAVEL" },
+            2 => new[] { "SAIDA: 1280 × 720", "PROPORCAO: 4:3 ORIGINAL", "FILTRO: NEAREST" },
+            3 => new[] { "PERFIL: PADRAO", "CARTAO 1: ATIVO", "BACKUP ANTES DE SOBRESCREVER" },
+            4 => new[] { "MODO: PONTO A PONTO", "SINCRONIZACAO: ENTRADAS", "STATUS: AINDA NAO CONECTADO" },
+            5 => new[] { "PORTE: MODO HIBRIDO", ".NET 8 + RAYLIB", "F8 ALTERNA MOVIMENTO REDUZIDO" },
+            _ => new[] { "A CONFIGURACAO SERA SALVA", "NENHUM SAVE SERA ALTERADO" }
+        };
+        foreach (string linha in linhas)
+        {
+            DrawText("// " + linha, x, y, (int)(14 * escala), new Color(183, 190, 195, 255));
+            y += (int)(25 * escala);
+        }
+    }
+
+    private static Rectangle AreaItem(int indice)
+    {
+        float escala = Math.Clamp(GetScreenHeight() / 720f, 0.75f, 1.35f);
+        return new Rectangle(44 * escala, (205 + indice * 55) * escala, 320 * escala, 43 * escala);
+    }
+
+    private static string NomePersistente(int indice) => indice switch
+    {
+        0 => "Jogar",
+        1 => "Controles",
+        2 => "Video",
+        3 => "Saves",
+        4 => "Online",
+        5 => "Diagnostico",
+        _ => "Sair"
+    };
 }

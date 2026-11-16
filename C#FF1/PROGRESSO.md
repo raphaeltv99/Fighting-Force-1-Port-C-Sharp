@@ -134,7 +134,7 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 
 ## Fase 10 — Launcher e recursos de PC (`docs/fases/FASE_10_FINALIZACAO.md`)
 - [x] T10.1 Fundação: configuração persistente e fluxo launcher → jogo
-- [ ] T10.2 Interface visual inspirada em Fighting Force 1
+- [x] T10.2 Interface visual inspirada em Fighting Force 1
 - [ ] T10.3 Configuração de controles dos jogadores 1 e 2
 - [ ] T10.4 Configuração de vídeo e apresentação
 - [ ] T10.5 Perfis, cartões e segurança dos saves
@@ -221,3 +221,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-15 | T9.1 (integração e fluxo) | Integradas 11 funções entregues pelos sub-lotes 2 e 3; substituído o lote de 100 por micro-rodadas de 16–30 funções, até três trabalhadoras, fila exclusiva da coordenadora e verificações de quadros centralizadas depois do merge. Nenhuma função nova foi iniciada. | 167 testes aprovados; verificador das 11: 0 diferenças; `fase1.txt` 41400 e `reset.txt` 29000: IGUAIS; fila N00: 97/190
 2026-11-16 | roteiro | Porte sequencial pausado em 97/190 no N00. A fase 10 seguirá na `main`, com launcher pré-jogo, controles, vídeo, saves e online. Somente os portes de funções feitos sob demanda usarão uma branch separada. | documentação atualizada; nenhuma alteração em `src/` e nenhuma função iniciada
 2026-11-16 | T10.1 | Criados configuração JSON versionada por usuário, gravação atômica, preservação de arquivo corrompido, `--sem-launcher` e o fluxo interativo launcher → `Boot.Rodar`; modos automatizados ignoram o launcher. | build Release 0 avisos/erros; 171 testes aprovados; execução `--sem-janela --quadros 1` encerrou sem abrir janela
+2026-11-16 | T10.2 | Launcher Raylib redesenhado com identidade urbana industrial, fundo original gerado para o projeto, menu responsivo, painéis contextuais, navegação por mouse/teclado/gamepad, foco visível, animação curta e movimento reduzido. | build Release 0 avisos/erros; capturas verificadas em 1280×720, 1600×900 e 1920×1080; nenhum texto cortado na inspeção visual
