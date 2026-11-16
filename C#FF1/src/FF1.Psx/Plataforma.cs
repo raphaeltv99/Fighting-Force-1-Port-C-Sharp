@@ -1,6 +1,8 @@
 // Ponte entre a plataforma (FF1.Psx) e o programa (FF1.App): janela, entrada, áudio, tempo.
 namespace FF1.Psx;
 
+public sealed class JanelaFechadaException : Exception;
+
 public interface IJanela
 {
     /// <summary>true quando o usuário fechou a janela.</summary>

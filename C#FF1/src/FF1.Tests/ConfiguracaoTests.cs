@@ -1,4 +1,5 @@
 using FF1.App;
+using FF1.Psx;
 using Raylib_cs;
 
 namespace FF1.Tests;
@@ -192,5 +193,39 @@ public sealed class ConfiguracaoTests
         using var cts = new CancellationTokenSource(); cts.Cancel();
         ResultadoDiagnostico cancelado = await DiagnosticoRede.TestarAsync("10.255.255.1", 9, TimeSpan.FromSeconds(5), cts.Token);
         Assert.That(cancelado.Mensagem, Is.EqualTo("Teste cancelado."));
+    }
+
+    [Test]
+    public void Acessibilidade_e_normalizada_e_persistida()
+    {
+        string caminho = Path.Combine(_pasta, "acessibilidade.json"); var c = new ConfiguracaoUsuario { AltoContraste = true, ReduzirMovimento = true, EscalaInterface = 9 };
+        ArmazenamentoConfiguracao.Salvar(caminho, c); ConfiguracaoUsuario lida = ArmazenamentoConfiguracao.Carregar(caminho);
+        Assert.Multiple(() => { Assert.That(lida.AltoContraste, Is.True); Assert.That(lida.ReduzirMovimento, Is.True); Assert.That(lida.EscalaInterface, Is.EqualTo(1.5f)); Assert.That(lida.Versao, Is.EqualTo(2)); });
+    }
+
+    [Test]
+    public void Diagnostico_informa_dados_ausentes_e_confirma_acesso_ao_save()
+    {
+        var c = new ConfiguracaoUsuario(); c.Saves.PastaRaiz = Path.Combine(_pasta, "saves"); c.Saves.PerfilAtivo = "Teste";
+        IReadOnlyList<ItemDiagnostico> itens = DiagnosticoSistema.Coletar(c, Path.Combine(_pasta, "dados-ausentes"));
+        Assert.Multiple(() => { Assert.That(itens.Single(i => i.Nome == "GAME.EXE").Ok, Is.False); Assert.That(itens.Single(i => i.Nome == "Saves").Ok, Is.True); });
+    }
+
+    [Test]
+    public void Fechar_janela_sinaliza_retorno_sem_encerrar_processo()
+    {
+        IJanela anterior = Plataforma.Janela; bool velocidade = Plataforma.VelocidadeMaxima;
+        try { Plataforma.Janela = new JanelaFechada(); Plataforma.VelocidadeMaxima = true; Assert.Throws<JanelaFechadaException>(() => PsyQ.InterrupcaoVBlank()); }
+        finally { Plataforma.Janela = anterior; Plataforma.VelocidadeMaxima = velocidade; }
+    }
+
+    private sealed class JanelaFechada : IJanela
+    {
+        public bool DeveFechar => true;
+        public void ProcessarEventos() { }
+        public bool ControleConectado(int porta) => false;
+        public void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada) { }
+        public ushort LerBotoes(int porta) => 0;
+        public void EnviarAudio(short[] amostras, int quadros) { }
     }
 }

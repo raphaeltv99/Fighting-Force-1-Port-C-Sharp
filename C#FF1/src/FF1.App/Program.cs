@@ -64,10 +64,13 @@ public static class Program
         opcoes.AplicarConfiguracao(configuracao);
         if (opcoes.DeveAbrirLauncher)
         {
-            ResultadoLauncher resultado = LauncherRaylib.Executar(configuracao);
-            if (resultado == ResultadoLauncher.Sair)
-                return 0;
-            ArmazenamentoConfiguracao.Salvar(caminhoConfiguracao, configuracao);
+            while (true)
+            {
+                ResultadoLauncher resultado = LauncherRaylib.Executar(configuracao);
+                ArmazenamentoConfiguracao.Salvar(caminhoConfiguracao, configuracao);
+                if (resultado == ResultadoLauncher.Sair) return 0;
+                _ = Boot.Rodar(opcoes);
+            }
         }
 
         return Boot.Rodar(opcoes);

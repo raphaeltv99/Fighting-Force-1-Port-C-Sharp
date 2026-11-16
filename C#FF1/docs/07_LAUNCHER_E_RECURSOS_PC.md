@@ -105,3 +105,19 @@ Se qualquer módulo precisar conhecer ou interceptar lógica interna:
 5. integrar somente depois de provar equivalência offline.
 
 Configurações puramente de plataforma não justificam portar funções do jogo.
+
+## 9. Estado entregue na fase 10
+
+- O launcher abre antes do jogo e retorna quando a janela do jogo é fechada.
+- A configuração fica em `%LOCALAPPDATA%\FightingForce1\configuracao.json` e recupera padrões seguros
+  caso seja corrompida.
+- Controles P1/P2, vídeo, perfis de saves e preferências online são persistentes.
+- `F7` alterna alto contraste, `F8` reduz movimento e `+`/`-` ajustam a escala da interface.
+- O teste de rede só conecta quando o usuário o aciona explicitamente.
+- O online entregue é um protótipo técnico ponto a ponto: UDP, compatibilidade, lockstep, atraso,
+  confirmação e detecção de dessincronização foram validados localmente. A ativação dentro de uma
+  partida completa e a conexão pela internet continuam experimentais; não há matchmaking, relay,
+  travessia automática de NAT ou rollback.
+
+Para automação, `--sem-launcher` ignora a interface. `--sem-janela`, roteiros e comparações de hash
+também continuam sem abrir o launcher.

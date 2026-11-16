@@ -83,6 +83,11 @@ public static class Boot
                 Log.Info($"Fim: {Plataforma.Quadros} quadros");
                 return 0;
             }
+            catch (JanelaFechadaException)
+            {
+                Log.Info("Janela do jogo fechada; retornando ao launcher.");
+                return 0;
+            }
             catch (Exception ex)
             {
                 Log.Erro($"{ex.Message}; PC=0x{Cpu.Pc:X8}");

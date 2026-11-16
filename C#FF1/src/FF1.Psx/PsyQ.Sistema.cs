@@ -116,7 +116,7 @@ public static partial class PsyQ
 
         Plataforma.Janela.ProcessarEventos();
         if (Plataforma.Janela.DeveFechar)
-            Environment.Exit(0);
+            throw new JanelaFechadaException();
 
         Gpu.Apresentar();
         Controles.AtualizarBuffers();

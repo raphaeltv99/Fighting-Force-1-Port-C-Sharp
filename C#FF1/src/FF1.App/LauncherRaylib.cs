@@ -94,7 +94,7 @@ public static class LauncherRaylib
                 Vector2 mouse = GetMousePosition();
                 for (int i = 0; i < Secoes.Length; i++)
                 {
-                    if (CheckCollisionPointRec(mouse, AreaItem(i)))
+                    if (CheckCollisionPointRec(mouse, AreaItem(i, configuracao.EscalaInterface)))
                         selecionada = i;
                 }
                 if (selecionada != anterior)
@@ -103,10 +103,13 @@ public static class LauncherRaylib
 
                 if (IsKeyPressed(KeyboardKey.F8))
                     configuracao.ReduzirMovimento = !configuracao.ReduzirMovimento;
+                if (IsKeyPressed(KeyboardKey.F7)) configuracao.AltoContraste = !configuracao.AltoContraste;
+                if (IsKeyPressed(KeyboardKey.Equal) || IsKeyPressed(KeyboardKey.KpAdd)) configuracao.EscalaInterface = Math.Min(1.5f, configuracao.EscalaInterface + 0.1f);
+                if (IsKeyPressed(KeyboardKey.Minus) || IsKeyPressed(KeyboardKey.KpSubtract)) configuracao.EscalaInterface = Math.Max(0.75f, configuracao.EscalaInterface - 0.1f);
 
                 bool confirmar = IsKeyPressed(KeyboardKey.Enter)
                     || IsGamepadButtonPressed(0, GamepadButton.RightFaceDown)
-                    || (CheckCollisionPointRec(mouse, AreaItem(selecionada))
+                    || (CheckCollisionPointRec(mouse, AreaItem(selecionada, configuracao.EscalaInterface))
                         && IsMouseButtonPressed(MouseButton.Left));
                 if (confirmar)
                 {
@@ -135,6 +138,11 @@ public static class LauncherRaylib
                     {
                         EditorOnlineRaylib.Executar(configuracao.Online);
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
+                        continue;
+                    }
+                    if (selecionada == 5)
+                    {
+                        DiagnosticoRaylib.Executar(configuracao);
                         continue;
                     }
                     if (selecionada == Secoes.Length - 1)
@@ -187,7 +195,7 @@ public static class LauncherRaylib
     {
         int w = GetScreenWidth();
         int h = GetScreenHeight();
-        float escala = Math.Clamp(h / 720f, 0.75f, 1.35f);
+        float escala = EscalaLayout(configuracao.EscalaInterface);
         int margem = (int)(44 * escala);
 
         DrawRectangle(0, 0, Math.Min(w, (int)(430 * escala)), h, new Color(5, 7, 9, 218));
@@ -202,7 +210,7 @@ public static class LauncherRaylib
             (int)(13 * escala), new Color(165, 173, 181, 255));
 
         for (int i = 0; i < Secoes.Length; i++)
-            DesenharItem(i, i == selecionada, escala);
+            DesenharItem(i, i == selecionada, escala, configuracao.AltoContraste);
 
         int painelX = Math.Max((int)(470 * escala), (int)(w * 0.39f));
         int painelY = (int)(h * 0.61f + animacao * 28);
@@ -222,16 +230,16 @@ public static class LauncherRaylib
 
         DrawText("UP/DOWN / ANALOG  NAVEGAR", margem, h - (int)(48 * escala), (int)(13 * escala),
             new Color(151, 159, 167, 255));
-        DrawText("ENTER / A  CONFIRMAR     ESC  SAIR     F8  REDUZIR MOVIMENTO",
+        DrawText("ENTER CONFIRMAR  ESC SAIR  F7 CONTRASTE  F8 MOVIMENTO  +/- ESCALA",
             painelX, h - (int)(48 * escala), (int)(13 * escala), new Color(190, 197, 202, 255));
     }
 
-    private static void DesenharItem(int indice, bool ativo, float escala)
+    private static void DesenharItem(int indice, bool ativo, float escala, bool altoContraste)
     {
-        Rectangle area = AreaItem(indice);
+        Rectangle area = new(44 * escala, (205 + indice * 55) * escala, 320 * escala, 43 * escala);
         if (ativo)
         {
-            DrawRectangleRec(area, new Color(158, 38, 27, 225));
+            DrawRectangleRec(area, altoContraste ? new Color(238, 184, 0, 255) : new Color(158, 38, 27, 225));
             DrawTriangle(new Vector2(area.X + area.Width - 18, area.Y),
                 new Vector2(area.X + area.Width, area.Y),
                 new Vector2(area.X + area.Width, area.Y + area.Height), new Color(229, 92, 42, 255));
@@ -241,7 +249,7 @@ public static class LauncherRaylib
             DrawRectangleRec(area, new Color(25, 29, 34, 195));
 
         DrawText(Secoes[indice], (int)area.X + 18, (int)area.Y + (int)(13 * escala),
-            (int)(20 * escala), ativo ? Color.White : new Color(177, 184, 190, 255));
+            (int)(20 * escala), ativo && altoContraste ? Color.Black : ativo ? Color.White : new Color(177, 184, 190, 255));
     }
 
     private static void DesenharResumoSecao(int secao, int x, int y, float escala)
@@ -263,11 +271,14 @@ public static class LauncherRaylib
         }
     }
 
-    private static Rectangle AreaItem(int indice)
+    private static Rectangle AreaItem(int indice, float escalaUsuario)
     {
-        float escala = Math.Clamp(GetScreenHeight() / 720f, 0.75f, 1.35f);
+        float escala = EscalaLayout(escalaUsuario);
         return new Rectangle(44 * escala, (205 + indice * 55) * escala, 320 * escala, 43 * escala);
     }
+
+    private static float EscalaLayout(float escalaUsuario) =>
+        Math.Clamp(Math.Clamp(GetScreenHeight() / 720f, 0.75f, 1.35f) * escalaUsuario, 0.65f, GetScreenHeight() / 620f);
 
     private static string NomePersistente(int indice) => indice switch
     {
