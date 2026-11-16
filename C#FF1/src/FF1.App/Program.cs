@@ -29,6 +29,9 @@ public static class Program
             EditorVideoRaylib.Capturar(new ConfiguracaoVideo(), args[1], largura, altura);
             return 0;
         }
+        if (args.Length == 4 && args[0] == "--capturar-upscale"
+            && int.TryParse(args[2], out largura) && int.TryParse(args[3], out altura))
+            return CapturarUpscale(args[1], largura, altura);
 
         if (args.Contains("--teste-som", StringComparer.Ordinal))
             return ExecutarTesteSom();
@@ -207,4 +210,31 @@ public static class Program
     }
 
     private static uint Coordenada(ushort x, ushort y) => ((uint)y << 16) | x;
+
+    private static int CapturarUpscale(string caminho, int largura, int altura)
+    {
+        string completo = Path.GetFullPath(caminho);
+        Directory.CreateDirectory(Path.GetDirectoryName(completo)!);
+        string anterior = Directory.GetCurrentDirectory();
+        try
+        {
+            Directory.SetCurrentDirectory(Path.GetDirectoryName(completo)!);
+            var config = new ConfiguracaoUsuario();
+            config.Video.Largura = largura; config.Video.Altura = altura;
+            config.Video.Filtro = FiltroVideo.Bicubico;
+            using var janela = new JanelaRaylib(config);
+            var vram = new ushort[1024 * 512];
+            for (int y = 0; y < 240; y++)
+            for (int x = 0; x < 320; x++)
+            {
+                int r = x * 31 / 319, g = y * 31 / 239, b = (x + y) * 31 / 558;
+                if (x % 32 == 0 || y % 24 == 0) r = g = b = 31;
+                vram[y * 1024 + x] = (ushort)(r | g << 5 | b << 10);
+            }
+            for (int i = 0; i < 3; i++) janela.ApresentarQuadro(vram, 0, 0, 320, 240, false, true);
+            Raylib_cs.Raylib.TakeScreenshot(Path.GetFileName(completo));
+            return 0;
+        }
+        finally { Directory.SetCurrentDirectory(anterior); }
+    }
 }

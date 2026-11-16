@@ -11,6 +11,14 @@ public enum ResultadoLauncher
     Sair
 }
 
+public sealed class GuardaEscapeLauncher
+{
+    public bool Bloqueada { get; private set; }
+    public void Bloquear() => Bloqueada = true;
+    public void Atualizar(bool escapeSolto) { if (Bloqueada && escapeSolto) Bloqueada = false; }
+    public bool DeveSair(bool escapePressionado) => !Bloqueada && escapePressionado;
+}
+
 public static class LauncherRaylib
 {
     private static readonly string[] Secoes =
@@ -78,11 +86,13 @@ public static class LauncherRaylib
             float animacaoPainel = 0;
             float tempo = 0;
             int quadrosDesenhados = 0;
+            var guardaEscape = new GuardaEscapeLauncher();
 
             while (!WindowShouldClose())
             {
                 float dt = Math.Min(GetFrameTime(), 0.05f);
                 tempo += dt;
+                guardaEscape.Atualizar(IsKeyUp(KeyboardKey.Escape));
                 int anterior = selecionada;
                 if (IsKeyPressed(KeyboardKey.Down)
                     || IsGamepadButtonPressed(0, GamepadButton.LeftFaceDown))
@@ -119,36 +129,41 @@ public static class LauncherRaylib
                     if (selecionada == 1)
                     {
                         EditorControlesRaylib.Executar(configuracao.Controles);
+                        guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
                     if (selecionada == 2)
                     {
                         EditorVideoRaylib.Executar(configuracao.Video);
+                        guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
                     if (selecionada == 3)
                     {
                         EditorSavesRaylib.Executar(configuracao.Saves);
+                        guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
                     if (selecionada == 4)
                     {
                         EditorOnlineRaylib.Executar(configuracao.Online);
+                        guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
                     if (selecionada == 5)
                     {
                         DiagnosticoRaylib.Executar(configuracao);
+                        guardaEscape.Bloquear();
                         continue;
                     }
                     if (selecionada == Secoes.Length - 1)
                         return ResultadoLauncher.Sair;
                 }
-                if (IsKeyPressed(KeyboardKey.Escape))
+                if (guardaEscape.DeveSair(IsKeyPressed(KeyboardKey.Escape)))
                     return ResultadoLauncher.Sair;
 
                 BeginDrawing();
@@ -207,7 +222,7 @@ public static class LauncherRaylib
         DrawRectangle(margem, (int)(143 * escala), (int)(290 * escala), (int)(3 * escala),
             new Color(224, 91, 43, 255));
         DrawText("PC CONFIGURATION // SLUS-00433", margem, (int)(156 * escala),
-            (int)(13 * escala), new Color(165, 173, 181, 255));
+            (int)(15 * escala), new Color(185, 192, 198, 255));
 
         for (int i = 0; i < Secoes.Length; i++)
             DesenharItem(i, i == selecionada, escala, configuracao.AltoContraste);
@@ -220,18 +235,18 @@ public static class LauncherRaylib
         DrawRectangle(painelX, painelY, 6, painelH, new Color(213, 66, 35, 255));
         DrawText(Secoes[selecionada], painelX + 28, painelY + 20, (int)(27 * escala), Color.White);
         DrawText(Descricoes[selecionada], painelX + 28, painelY + (int)(60 * escala),
-            (int)(14 * escala), new Color(212, 158, 119, 255));
+            (int)(16 * escala), new Color(232, 178, 139, 255));
         DesenharResumoSecao(selecionada, painelX + 28, painelY + (int)(91 * escala), escala);
 
         int pulso = (int)(170 + (configuracao.ReduzirMovimento ? 0 : (MathF.Sin(tempo * 3) + 1) * 28));
         DrawCircle(w - margem - 8, margem, 5, new Color(224, 78, 40, pulso));
         DrawText("ONLINE SERVICES: STANDBY", w - (int)(270 * escala), margem - 7,
-            (int)(12 * escala), new Color(188, 194, 198, 255));
+            (int)(14 * escala), new Color(208, 214, 218, 255));
 
-        DrawText("UP/DOWN / ANALOG  NAVEGAR", margem, h - (int)(48 * escala), (int)(13 * escala),
-            new Color(151, 159, 167, 255));
+        DrawText("UP/DOWN / ANALOG  NAVEGAR", margem, h - (int)(48 * escala), (int)(15 * escala),
+            new Color(181, 189, 197, 255));
         DrawText("ENTER CONFIRMAR  ESC SAIR  F7 CONTRASTE  F8 MOVIMENTO  +/- ESCALA",
-            painelX, h - (int)(48 * escala), (int)(13 * escala), new Color(190, 197, 202, 255));
+            painelX, h - (int)(48 * escala), (int)(15 * escala), new Color(210, 217, 222, 255));
     }
 
     private static void DesenharItem(int indice, bool ativo, float escala, bool altoContraste)
@@ -266,7 +281,7 @@ public static class LauncherRaylib
         };
         foreach (string linha in linhas)
         {
-            DrawText("// " + linha, x, y, (int)(14 * escala), new Color(183, 190, 195, 255));
+            DrawText("// " + linha, x, y, (int)(16 * escala), new Color(203, 210, 215, 255));
             y += (int)(25 * escala);
         }
     }

@@ -13,6 +13,8 @@ public sealed class JanelaRaylib : IJanela, IDisposable
     private const int QuadrosAudio = 735;
     private const int CapacidadeAudioQuadros = 44100 * 2;
     private readonly Texture2D _textura;
+    private readonly Shader _shaderBicubico;
+    private readonly bool _usarShaderBicubico;
     private readonly Color[] _pixels = new Color[LarguraTextura * AlturaTextura];
     private readonly AudioStream _audioStream;
     private readonly ConfiguracaoControles _controles;
@@ -47,8 +49,15 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         Image imagem = GenImageColor(LarguraTextura, AlturaTextura, Color.Black);
         _textura = LoadTextureFromImage(imagem);
         UnloadImage(imagem);
-        SetTextureFilter(_textura, _video.Filtro == FiltroVideo.Nearest
-            ? TextureFilter.Point : TextureFilter.Bilinear);
+        _usarShaderBicubico = _video.Filtro == FiltroVideo.Bicubico;
+        SetTextureFilter(_textura, _video.Filtro == FiltroVideo.Bilinear
+            ? TextureFilter.Bilinear : TextureFilter.Point);
+        if (_usarShaderBicubico)
+        {
+            _shaderBicubico = LoadShaderFromMemory(null, FragmentoBicubico);
+            if (!IsShaderValid(_shaderBicubico))
+                throw new InvalidOperationException("Não foi possível carregar o filtro bicúbico de vídeo.");
+        }
     }
 
     public bool DeveFechar => WindowShouldClose();
@@ -90,6 +99,7 @@ public sealed class JanelaRaylib : IJanela, IDisposable
             {
                 Rectangle destino = ApresentacaoVideo.CalcularDestino(larguraJanela, alturaJanela, _video);
 
+                if (_usarShaderBicubico) BeginShaderMode(_shaderBicubico);
                 DrawTexturePro(
                     _textura,
                     new Rectangle(0, 0, larguraVisivel, alturaVisivel),
@@ -97,6 +107,7 @@ public sealed class JanelaRaylib : IJanela, IDisposable
                     Vector2.Zero,
                     0,
                     Color.White);
+                if (_usarShaderBicubico) EndShaderMode();
             }
         }
 
@@ -147,6 +158,7 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         StopAudioStream(_audioStream);
         UnloadAudioStream(_audioStream);
         UnloadTexture(_textura);
+        if (_usarShaderBicubico) UnloadShader(_shaderBicubico);
         CloseAudioDevice();
         CloseWindow();
         _disposed = true;
@@ -209,5 +221,39 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         ushort palavra = vram[deslocamento >> 1];
         return (byte)((deslocamento & 1) == 0 ? palavra : palavra >> 8);
     }
+
+    private const string FragmentoBicubico = """
+        #version 330
+        in vec2 fragTexCoord;
+        in vec4 fragColor;
+        uniform sampler2D texture0;
+        uniform vec4 colDiffuse;
+        out vec4 finalColor;
+
+        float pesoCubic(float x) {
+            x = abs(x);
+            if (x <= 1.0) return 1.5*x*x*x - 2.5*x*x + 1.0;
+            if (x < 2.0) return -0.5*x*x*x + 2.5*x*x - 4.0*x + 2.0;
+            return 0.0;
+        }
+
+        void main() {
+            vec2 tamanho = vec2(textureSize(texture0, 0));
+            vec2 pixel = fragTexCoord * tamanho - vec2(0.5);
+            vec2 base = floor(pixel);
+            vec2 fracao = pixel - base;
+            vec4 cor = vec4(0.0);
+            float soma = 0.0;
+            for (int y = -1; y <= 2; y++) {
+                for (int x = -1; x <= 2; x++) {
+                    float peso = pesoCubic(float(x) - fracao.x) * pesoCubic(float(y) - fracao.y);
+                    vec2 uv = (base + vec2(x, y) + vec2(0.5)) / tamanho;
+                    cor += texture(texture0, uv) * peso;
+                    soma += peso;
+                }
+            }
+            finalColor = clamp(cor / max(soma, 0.0001), 0.0, 1.0) * colDiffuse * fragColor;
+        }
+        """;
 
 }

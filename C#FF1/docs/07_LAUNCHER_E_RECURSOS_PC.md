@@ -66,6 +66,14 @@ Há duas metas diferentes:
 
 O padrão continua 4:3 e fiel ao PS1.
 
+Implementado em T10.9: o filtro **Bicúbico** faz upscale por shader na GPU e é a opção recomendada para
+1080p e 4K. `Nearest` preserva pixels duros e `Bilinear` permanece como alternativa mais leve. O filtro
+bicúbico melhora gradientes, diagonais e contornos sem modificar a VRAM ou o estado emulado.
+
+Esse filtro melhora a imagem de saída, mas não aumenta a resolução geométrica interna do PS1. Uma futura
+renderização 3D interna em escala maior exigirá um framebuffer auxiliar e rasterização dupla, mantendo a
+VRAM nativa para efeitos de framebuffer e equivalência; deve continuar experimental e reversível.
+
 ## 6. Saves
 
 Os cartões atuais ficam em `saves/bu00` e `saves/bu10` junto ao executável. O launcher passará a escolher

@@ -48,7 +48,7 @@ public static class EditorVideoRaylib
         else if (item == 4) v.VSync = !v.VSync;
         else if (item == 5) v.EscalaInteira = !v.EscalaInteira;
         else if (item == 6) v.Proporcao = v.Proporcao == ProporcaoVideo.Original4Por3 ? ProporcaoVideo.Esticar : ProporcaoVideo.Original4Por3;
-        else if (item == 7) v.Filtro = v.Filtro == FiltroVideo.Nearest ? FiltroVideo.Bilinear : FiltroVideo.Nearest;
+        else if (item == 7) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 3) % 3);
     }
 
     private static void Desenhar(ConfiguracaoVideo v, int item)
@@ -59,7 +59,7 @@ public static class EditorVideoRaylib
         DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
         DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
         DrawText("VIDEO", 48, 42, 48, Color.White); DrawText("APRESENTACAO DO PS1", 49, 98, 16, new Color(220, 92, 47, 255));
-        DrawText("A resolucao interna permanece fiel ao original.", 440, 52, 18, new Color(185, 191, 196, 255));
+        DrawText("Upscale bicubico melhora a saida em 1080p e 4K.", 440, 52, 18, new Color(185, 191, 196, 255));
         for (int i = 0; i < nomes.Length; i++)
         {
             int y = 142 + i * 50; bool ativo = i == item;
@@ -67,7 +67,7 @@ public static class EditorVideoRaylib
             DrawText(nomes[i], 452, y, 18, ativo ? Color.White : new Color(160, 167, 173, 255));
             DrawText(valores[i], Math.Max(760, GetScreenWidth() - 360), y, 18, ativo ? new Color(255, 194, 117, 255) : Color.LightGray);
         }
-        DrawText("UP/DOWN SELECIONAR   LEFT/RIGHT ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 48, 14, Color.Gray);
+        DrawText("UP/DOWN SELECIONAR   LEFT/RIGHT ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 50, 16, Color.LightGray);
         EndDrawing();
     }
 

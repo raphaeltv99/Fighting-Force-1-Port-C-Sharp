@@ -219,6 +219,23 @@ public sealed class ConfiguracaoTests
         finally { Plataforma.Janela = anterior; Plataforma.VelocidadeMaxima = velocidade; }
     }
 
+    [Test]
+    public void Escape_que_fecha_subtela_nao_fecha_launcher()
+    {
+        var guarda = new GuardaEscapeLauncher(); guarda.Bloquear();
+        Assert.That(guarda.DeveSair(true), Is.False);
+        guarda.Atualizar(false); Assert.That(guarda.DeveSair(true), Is.False);
+        guarda.Atualizar(true); Assert.That(guarda.DeveSair(true), Is.True);
+    }
+
+    [Test]
+    public void Filtro_bicubico_sobrevive_a_persistencia()
+    {
+        string caminho = Path.Combine(_pasta, "bicubico.json"); var c = new ConfiguracaoUsuario(); c.Video.Filtro = FiltroVideo.Bicubico;
+        ArmazenamentoConfiguracao.Salvar(caminho, c);
+        Assert.That(ArmazenamentoConfiguracao.Carregar(caminho).Video.Filtro, Is.EqualTo(FiltroVideo.Bicubico));
+    }
+
     private sealed class JanelaFechada : IJanela
     {
         public bool DeveFechar => true;

@@ -141,6 +141,7 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T10.6 Tela e diagnóstico de jogo online
 - [x] T10.7 Protótipo online determinístico com atraso de entrada
 - [x] T10.8 Integração, acessibilidade e testes completos
+- [x] T10.9 Corrigir retorno das opções, legibilidade e upscale para 1080p/4K
 
 ## Futuro — Porte integral e modo nativo
 - T9.2–T9.5, boot nativo e remoção do interpretador permanecem planejados, mas não bloqueiam a fase 10.
@@ -228,3 +229,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-16 | T10.6 | Tela online experimental com nome, papel hospedar/entrar, endereço, porta, atraso, estado e teste TCP somente sob comando, com validação, timeout e cancelamento. | build Release 0 avisos/erros; 184 testes aprovados, incluindo conexão local e cancelamento; visitar a tela não abre conexão
 2026-11-16 | T10.7 | Protótipo UDP ponto a ponto com handshake de jogo/versão/configuração, sincronização inicial, lockstep com atraso, quadro, confirmação, retransmissão, hash, detecção explícita de dessincronização e encerramento. | build Release 0 avisos/erros; 189 testes aprovados; duas instâncias locais concluíram roteiro de 100 quadros com hashes iguais sob perda/reordenação simuladas
 2026-11-16 | T10.8 | Integrados launcher → jogo → retorno, diagnóstico, mensagens de falha e acessibilidade com escala, alto contraste, movimento reduzido e navegação sem mouse; documentação e captura final atualizadas. | build Release 0 avisos/erros; 192 testes aprovados; `fase1` 41.400 e `reset` 29.000 quadros iguais ao MIPS puro; captura final 1280×720 inspecionada
+2026-11-16 | T10.9 | Corrigido o reaproveitamento do ESC da subtela que fechava o launcher, ampliados e clareados os textos pequenos e adicionado upscale bicúbico por shader como opção para 1080p/4K, preservando nearest/bilinear e a VRAM nativa. | build Release 0 avisos/erros; 194 testes aprovados; execução de 3.000 quadros concluída; comparação de 3.000 quadros igual ao MIPS puro; shader compilado e capturas 1280×720/1920×1080 inspecionadas

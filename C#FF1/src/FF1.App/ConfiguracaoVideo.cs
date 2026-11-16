@@ -5,7 +5,7 @@ namespace FF1.App;
 
 public enum ModoTela { Janela, TelaCheia, SemBorda }
 public enum ProporcaoVideo { Original4Por3, Esticar }
-public enum FiltroVideo { Nearest, Bilinear }
+public enum FiltroVideo { Nearest, Bilinear, Bicubico }
 
 public sealed class ConfiguracaoVideo
 {
