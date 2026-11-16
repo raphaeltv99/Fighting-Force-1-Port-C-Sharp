@@ -6,16 +6,18 @@ using Vector2 = System.Numerics.Vector2;
 
 namespace FF1.App;
 
-public sealed class JanelaRaylib : IJanela, IDisposable
+public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
 {
-    private const int LarguraTextura = 640;
-    private const int AlturaTextura = 512;
+    private const int LarguraTexturaNativa = 640;
+    private const int AlturaTexturaNativa = 512;
     private const int QuadrosAudio = 735;
     private const int CapacidadeAudioQuadros = 44100 * 2;
     private readonly Texture2D _textura;
     private readonly Shader _shaderBicubico;
     private readonly bool _usarShaderBicubico;
-    private readonly Color[] _pixels = new Color[LarguraTextura * AlturaTextura];
+    private readonly Color[] _pixels;
+    private readonly int _larguraTextura;
+    private readonly int _alturaTextura;
     private readonly AudioStream _audioStream;
     private readonly ConfiguracaoControles _controles;
     private readonly ConfiguracaoVideo _video;
@@ -31,6 +33,9 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         _controles.Normalizar();
         _video = configuracao?.Video ?? new ConfiguracaoVideo();
         _video.Normalizar();
+        _larguraTextura = LarguraTexturaNativa * _video.EscalaInterna;
+        _alturaTextura = AlturaTexturaNativa * _video.EscalaInterna;
+        _pixels = new Color[_larguraTextura * _alturaTextura];
         ConfigFlags flags = ConfigFlags.ResizableWindow;
         if (_video.VSync) flags |= ConfigFlags.VSyncHint;
         if (_video.Modo == ModoTela.TelaCheia) flags |= ConfigFlags.FullscreenMode;
@@ -46,7 +51,7 @@ public sealed class JanelaRaylib : IJanela, IDisposable
             throw new InvalidOperationException("Não foi possível inicializar o fluxo de áudio Raylib.");
         PlayAudioStream(_audioStream);
 
-        Image imagem = GenImageColor(LarguraTextura, AlturaTextura, Color.Black);
+        Image imagem = GenImageColor(_larguraTextura, _alturaTextura, Color.Black);
         _textura = LoadTextureFromImage(imagem);
         UnloadImage(imagem);
         _usarShaderBicubico = _video.Filtro == FiltroVideo.Bicubico;
@@ -76,8 +81,8 @@ public sealed class JanelaRaylib : IJanela, IDisposable
                                  bool cor24Bits, bool exibicaoLigada)
     {
         Array.Fill(_pixels, Color.Black);
-        int larguraVisivel = Math.Clamp(largura, 0, LarguraTextura);
-        int alturaVisivel = Math.Clamp(altura, 0, AlturaTextura);
+        int larguraVisivel = Math.Clamp(largura, 0, LarguraTexturaNativa);
+        int alturaVisivel = Math.Clamp(altura, 0, AlturaTexturaNativa);
 
         if (exibicaoLigada)
         {
@@ -111,6 +116,36 @@ public sealed class JanelaRaylib : IJanela, IDisposable
             }
         }
 
+        EndDrawing();
+    }
+
+    public void ApresentarQuadroAltaResolucao(ushort[] vram, int larguraVram, int alturaVram,
+                                               int x, int y, int largura, int altura, bool exibicaoLigada)
+    {
+        ArgumentNullException.ThrowIfNull(vram);
+        Array.Fill(_pixels, Color.Black);
+        int larguraVisivel = Math.Clamp(largura, 0, _larguraTextura);
+        int alturaVisivel = Math.Clamp(altura, 0, _alturaTextura);
+        if (exibicaoLigada)
+        {
+            for (int linha = 0; linha < alturaVisivel; linha++)
+            for (int coluna = 0; coluna < larguraVisivel; coluna++)
+            {
+                ushort pixel = vram[((y + linha) % alturaVram) * larguraVram + ((x + coluna) % larguraVram)];
+                _pixels[linha * _larguraTextura + coluna] = Converter15Bits(pixel);
+            }
+        }
+
+        UpdateTexture(_textura, _pixels);
+        BeginDrawing(); ClearBackground(Color.Black);
+        if (exibicaoLigada && larguraVisivel > 0 && alturaVisivel > 0)
+        {
+            Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video);
+            if (_usarShaderBicubico) BeginShaderMode(_shaderBicubico);
+            DrawTexturePro(_textura, new Rectangle(0, 0, larguraVisivel, alturaVisivel), destino,
+                Vector2.Zero, 0, Color.White);
+            if (_usarShaderBicubico) EndShaderMode();
+        }
         EndDrawing();
     }
 
@@ -190,7 +225,7 @@ public sealed class JanelaRaylib : IJanela, IDisposable
             for (int coluna = 0; coluna < largura; coluna++)
             {
                 ushort pixel = vram[(y + linha) * 1024 + x + coluna];
-                _pixels[linha * LarguraTextura + coluna] = new Color(
+                _pixels[linha * _larguraTextura + coluna] = new Color(
                     (byte)((pixel & 0x1F) << 3),
                     (byte)(((pixel >> 5) & 0x1F) << 3),
                     (byte)(((pixel >> 10) & 0x1F) << 3),
@@ -207,7 +242,7 @@ public sealed class JanelaRaylib : IJanela, IDisposable
             for (int coluna = 0; coluna < largura; coluna++)
             {
                 int inicioPixel = inicioLinha + coluna * 3;
-                _pixels[linha * LarguraTextura + coluna] = new Color(
+                _pixels[linha * _larguraTextura + coluna] = new Color(
                     LerByteVram(vram, inicioPixel),
                     LerByteVram(vram, inicioPixel + 1),
                     LerByteVram(vram, inicioPixel + 2),
@@ -221,6 +256,12 @@ public sealed class JanelaRaylib : IJanela, IDisposable
         ushort palavra = vram[deslocamento >> 1];
         return (byte)((deslocamento & 1) == 0 ? palavra : palavra >> 8);
     }
+
+    private static Color Converter15Bits(ushort pixel) => new(
+        (byte)((pixel & 0x1F) << 3),
+        (byte)(((pixel >> 5) & 0x1F) << 3),
+        (byte)(((pixel >> 10) & 0x1F) << 3),
+        (byte)255);
 
     private const string FragmentoBicubico = """
         #version 330

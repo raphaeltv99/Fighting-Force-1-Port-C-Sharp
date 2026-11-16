@@ -236,6 +236,17 @@ public sealed class ConfiguracaoTests
         Assert.That(ArmazenamentoConfiguracao.Carregar(caminho).Video.Filtro, Is.EqualTo(FiltroVideo.Bicubico));
     }
 
+    [Test]
+    public void Escala_interna_e_limitada_e_argumento_explicito_tem_precedencia()
+    {
+        var c = new ConfiguracaoUsuario(); c.Video.EscalaInterna = 99; c.Normalizar();
+        Assert.That(c.Video.EscalaInterna, Is.EqualTo(4));
+        Opcoes opcoes = Opcoes.Ler(new[] { "--sem-janela", "--escala-interna", "3" });
+        opcoes.AplicarConfiguracao(c);
+        Assert.That(c.Video.EscalaInterna, Is.EqualTo(3));
+        Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--escala-interna", "5" }));
+    }
+
     private sealed class JanelaFechada : IJanela
     {
         public bool DeveFechar => true;

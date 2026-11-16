@@ -67,6 +67,9 @@ public static class LauncherRaylib
 
         SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint);
         InitWindow(largura, altura, "Fighting Force 1 — Configuração");
+        // Raylib usa ESC como fechamento global por padrão. As subtelas também usam ESC para voltar;
+        // portanto o launcher decide explicitamente quando deve sair.
+        SetExitKey(KeyboardKey.Null);
         SetWindowMinSize(960, 540);
         SetTargetFPS(60);
 

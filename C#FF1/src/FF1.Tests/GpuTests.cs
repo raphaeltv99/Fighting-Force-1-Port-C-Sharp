@@ -12,9 +12,13 @@ public class GpuTests
     [SetUp]
     public void Antes()
     {
+        Gpu.ConfigurarEscalaInterna(1);
         Mem.Zerar();
         Array.Clear(Gpu.Vram);
     }
+
+    [TearDown]
+    public void Depois() => Gpu.ConfigurarEscalaInterna(1);
 
     [Test]
     public void ExecutarLista_executa_pacote_de_preenchimento_GP0()
@@ -569,6 +573,41 @@ public class GpuTests
             PsyQ.ResetGraph(1);
             Despacho.Limpar();
         }
+    }
+
+    [Test]
+    public void Escala_interna_2x_rasteriza_subpixels_sem_alterar_vram_nativa()
+    {
+        Gpu.ConfigurarEscalaInterna(2); ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[] { 0x200000FFu, 0x00010001u, 0x00010008u, 0x00080001u });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Gpu.Vram[1024 + 1], Is.EqualTo(0x001F));
+            Assert.That(Gpu.VramAltaResolucao.Length, Is.EqualTo(2048 * 1024));
+        });
+        ReadOnlySpan<ushort> alta = Gpu.VramAltaResolucao;
+        bool achouCoberturaSubpixel = false;
+        for (int y = 1; y < 8 && !achouCoberturaSubpixel; y++)
+        for (int x = 1; x < 8 && !achouCoberturaSubpixel; x++)
+        {
+            int preenchidos = 0;
+            for (int sy = 0; sy < 2; sy++) for (int sx = 0; sx < 2; sx++)
+                if (alta[(y * 2 + sy) * 2048 + x * 2 + sx] == 0x001F) preenchidos++;
+            achouCoberturaSubpixel = preenchidos is > 0 and < 4;
+        }
+        Assert.That(achouCoberturaSubpixel, Is.True, "a borda deve ganhar cobertura além dos pixels nativos ampliados");
+    }
+
+    [Test]
+    public void Transferencias_para_vram_sao_espelhadas_na_vram_ampliada()
+    {
+        Gpu.ConfigurarEscalaInterna(3); ConfigurarAreaTotal();
+        Gpu.ExecutarGp0(new[] { 0x020000FFu, 0x00020003u, 0x00010001u });
+        ReadOnlySpan<ushort> alta = Gpu.VramAltaResolucao;
+        int largura = 3072;
+        for (int y = 6; y < 9; y++) for (int x = 9; x < 12; x++)
+            Assert.That(alta[y * largura + x], Is.EqualTo(0x001F));
     }
 
     [Ps1(0x80000001)]

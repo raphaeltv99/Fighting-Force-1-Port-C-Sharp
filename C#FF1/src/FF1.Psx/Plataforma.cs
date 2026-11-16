@@ -19,6 +19,13 @@ public interface IJanela
     void EnviarAudio(short[] amostras, int quadros);
 }
 
+/// <summary>Extensão opcional para apresentar o framebuffer rasterizado acima da resolução nativa.</summary>
+public interface IJanelaAltaResolucao
+{
+    void ApresentarQuadroAltaResolucao(ushort[] vram, int larguraVram, int alturaVram,
+        int x, int y, int largura, int altura, bool exibicaoLigada);
+}
+
 /// <summary>Implementação sem janela (testes e verificação em lote).</summary>
 public sealed class JanelaNula : IJanela
 {

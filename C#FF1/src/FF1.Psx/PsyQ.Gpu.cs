@@ -20,6 +20,7 @@ public static partial class PsyQ
                 Gpu.Vram[Gpu.IndiceVram(x + dx, y + dy)] = Mem.U16(endereco);
             }
         }
+        Gpu.SincronizarRetanguloAlta(x, y, largura, altura);
 
         return 0;
     }
@@ -62,6 +63,7 @@ public static partial class PsyQ
             for (int dx = 0; dx < largura; dx++)
                 Gpu.Vram[Gpu.IndiceVram(x + dx, y + dy)] = pixels[dy * largura + dx];
         }
+        Gpu.SincronizarRetanguloAlta(x, y, largura, altura);
 
         return 0;
     }
@@ -80,6 +82,7 @@ public static partial class PsyQ
             for (int dx = 0; dx < largura; dx++)
                 Gpu.Vram[Gpu.IndiceVram(x + dx, y + dy)] = cor;
         }
+        Gpu.SincronizarRetanguloAlta(x, y, largura, altura);
 
         return 0;
     }

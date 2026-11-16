@@ -18,6 +18,7 @@ public sealed class ConfiguracaoVideo
     public bool EscalaInteira { get; set; }
     public ProporcaoVideo Proporcao { get; set; } = ProporcaoVideo.Original4Por3;
     public FiltroVideo Filtro { get; set; } = FiltroVideo.Nearest;
+    public int EscalaInterna { get; set; } = 1;
 
     public void Normalizar()
     {
@@ -28,6 +29,7 @@ public sealed class ConfiguracaoVideo
         Largura = Math.Clamp(Largura, 640, 7680);
         Altura = Math.Clamp(Altura, 480, 4320);
         LimiteFps = LimiteFps is 30 or 60 or 120 or 144 or 240 ? LimiteFps : 60;
+        EscalaInterna = Math.Clamp(EscalaInterna, 1, 4);
     }
 }
 

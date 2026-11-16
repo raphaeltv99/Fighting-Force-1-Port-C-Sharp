@@ -70,9 +70,17 @@ Implementado em T10.9: o filtro **Bicúbico** faz upscale por shader na GPU e é
 1080p e 4K. `Nearest` preserva pixels duros e `Bilinear` permanece como alternativa mais leve. O filtro
 bicúbico melhora gradientes, diagonais e contornos sem modificar a VRAM ou o estado emulado.
 
-Esse filtro melhora a imagem de saída, mas não aumenta a resolução geométrica interna do PS1. Uma futura
-renderização 3D interna em escala maior exigirá um framebuffer auxiliar e rasterização dupla, mantendo a
-VRAM nativa para efeitos de framebuffer e equivalência; deve continuar experimental e reversível.
+T10.10 iniciou a resolução geométrica interna experimental em `1x`, `2x`, `3x` ou `4x`. O rasterizador
+mantém duas representações: a VRAM canônica de 1024×512 que o jogo endereça e uma VRAM de apresentação
+ampliada, com até 4096×2048 pixels. Triângulos, Gouraud, texturas, retângulos, linhas, limpezas e
+transferências são refletidos na representação ampliada; a janela apresenta esta última.
+
+Não é seguro apenas trocar as dimensões da VRAM canônica: coordenadas, páginas de textura, CLUTs,
+uploads, cópias e efeitos de framebuffer do jogo usam diretamente o espaço fixo do PS1. A representação
+paralela oferece mais memória e subpixels sem reinterpretar esses endereços. Efeitos que usam o próprio
+framebuffer como textura ainda recorrem à cópia nativa ampliada e podem perder detalhe; por isso o modo
+continua marcado como experimental. `2x` é o ponto inicial recomendado; `4x` aumenta bastante o custo do
+rasterizador em CPU.
 
 ## 6. Saves
 

@@ -222,17 +222,30 @@ public static class Program
             var config = new ConfiguracaoUsuario();
             config.Video.Largura = largura; config.Video.Altura = altura;
             config.Video.Filtro = FiltroVideo.Bicubico;
+            config.Video.EscalaInterna = 4;
             using var janela = new JanelaRaylib(config);
-            var vram = new ushort[1024 * 512];
-            for (int y = 0; y < 240; y++)
-            for (int x = 0; x < 320; x++)
+            IJanela anteriorJanela = Plataforma.Janela;
+            try
             {
-                int r = x * 31 / 319, g = y * 31 / 239, b = (x + y) * 31 / 558;
-                if (x % 32 == 0 || y % 24 == 0) r = g = b = 31;
-                vram[y * 1024 + x] = (ushort)(r | g << 5 | b << 10);
+                Plataforma.Janela = janela;
+                Gpu.ConfigurarEscalaInterna(4); PsyQ.ResetGraph(0);
+                Gpu.ExecutarGp0(new uint[]
+                {
+                    0xE3000000u, 0xE407FFFFu, 0xE5000000u,
+                    0x02120A08u, 0u, (240u << 16) | 320u,
+                    0x300000FFu, (30u << 16) | 40u, 0x0000FF00u, (205u << 16) | 80u,
+                    0x00FF0000u, (70u << 16) | 285u,
+                    0x30FFFFFFu, (190u << 16) | 25u, 0x000080FFu, (35u << 16) | 260u,
+                    0x00FF40A0u, (220u << 16) | 310u
+                });
+                const uint ambiente = 0x80100000;
+                EscreverRect(ambiente, 0, 0, 320, 240);
+                Mem.W8(ambiente + 0x10, 0); Mem.W8(ambiente + 0x11, 0);
+                PsyQ.PutDispEnv(ambiente); PsyQ.SetDispMask(1);
+                for (int i = 0; i < 3; i++) Gpu.Apresentar();
+                Raylib_cs.Raylib.TakeScreenshot(Path.GetFileName(completo));
             }
-            for (int i = 0; i < 3; i++) janela.ApresentarQuadro(vram, 0, 0, 320, 240, false, true);
-            Raylib_cs.Raylib.TakeScreenshot(Path.GetFileName(completo));
+            finally { Plataforma.Janela = anteriorJanela; Gpu.ConfigurarEscalaInterna(1); }
             return 0;
         }
         finally { Directory.SetCurrentDirectory(anterior); }

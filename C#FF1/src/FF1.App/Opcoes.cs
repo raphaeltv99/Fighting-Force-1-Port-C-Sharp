@@ -22,6 +22,7 @@ public sealed class Opcoes
     public bool RelogioPorQuadro { get; private set; }
     public bool SemLauncher { get; private set; }
     public ConfiguracaoUsuario Configuracao { get; private set; } = new();
+    public int? EscalaInternaExplicita { get; private set; }
 
     public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0
         && ArquivoEntrada == null && GravarEntrada == null && Verificar == null
@@ -35,6 +36,8 @@ public sealed class Opcoes
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         configuracao.Normalizar();
+        if (EscalaInternaExplicita is int escala)
+            configuracao.Video.EscalaInterna = escala;
         Configuracao = configuracao;
     }
 
@@ -58,6 +61,11 @@ public sealed class Opcoes
                     break;
                 case "--sem-launcher":
                     opcoes.SemLauncher = true;
+                    break;
+                case "--escala-interna":
+                    opcoes.EscalaInternaExplicita = LerInteiro(args, ref i, argumento, minimo: 1);
+                    if (opcoes.EscalaInternaExplicita > 4)
+                        throw new ArgumentException("--escala-interna aceita valores de 1 a 4.");
                     break;
                 case "--quadros":
                     opcoes.Quadros = LerInteiro(args, ref i, argumento, minimo: 0);

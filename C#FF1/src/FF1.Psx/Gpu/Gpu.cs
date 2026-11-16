@@ -1,6 +1,6 @@
 namespace FF1.Psx;
 
-public static class Gpu
+public static partial class Gpu
 {
     private readonly record struct VerticeGpu(int X, int Y, int R, int G, int B, int U, int V);
 
@@ -86,6 +86,7 @@ public static class Gpu
                         int x = xA0 + indicePixel % larguraA0;
                         int y = yA0 + indicePixel / larguraA0;
                         Vram[IndiceVram(x, y)] = pixel;
+                        SincronizarPixelAlta(x, y, pixel);
                     }
                     i += 3 + (int)quantidadePalavrasA0;
                     break;
@@ -184,6 +185,13 @@ public static class Gpu
 
     public static void Apresentar()
     {
+        if (_escalaInterna > 1 && !Exibicao24Bits && Plataforma.Janela is IJanelaAltaResolucao alta)
+        {
+            alta.ApresentarQuadroAltaResolucao(_vramAlta, 1024 * _escalaInterna, 512 * _escalaInterna,
+                ExibicaoX * _escalaInterna, ExibicaoY * _escalaInterna,
+                ExibicaoLargura * _escalaInterna, ExibicaoAltura * _escalaInterna, ExibicaoLigada);
+            return;
+        }
         Plataforma.Janela.ApresentarQuadro(
             Vram, ExibicaoX, ExibicaoY, ExibicaoLargura, ExibicaoAltura, Exibicao24Bits, ExibicaoLigada);
     }
@@ -191,7 +199,10 @@ public static class Gpu
     internal static void ResetarEstado(bool limparVram)
     {
         if (limparVram)
+        {
             Array.Clear(Vram);
+            if (_escalaInterna > 1) Array.Clear(_vramAlta);
+        }
 
         Texpage = 0;
         ModoSemitransparencia = 0;
@@ -244,6 +255,7 @@ public static class Gpu
             for (int x = 0; x < largura; x++)
                 Vram[IndiceVram(xDestino + x, yDestino + y)] = pixels[y * largura + x];
         }
+        SincronizarRetanguloAlta(xDestino, yDestino, largura, altura);
     }
 
     internal static void ValidarDimensoesTransferencia(int largura, int altura)
@@ -269,6 +281,7 @@ public static class Gpu
             for (int dx = 0; dx < largura; dx++)
                 Vram[linha + ((x + dx) & 1023)] = cor;
         }
+        SincronizarRetanguloAlta(x, y, largura, altura);
     }
 
     private static void ExecutarRetangulo(uint[] palavras, ref int i, byte comando)
@@ -434,6 +447,7 @@ public static class Gpu
                 int b = Interpolar(inicio.B, fim.B, t);
                 ushort pixel = (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
                 EscreverPixel(x, y, pixel, semitransparente, false, false);
+                SincronizarPixelAlta(x, y, Vram[IndiceVram(x, y)]);
             }
 
             if (x == fim.X && y == fim.Y)
@@ -551,6 +565,7 @@ public static class Gpu
                 EscreverPixel(x, y, pixel, semitransparente, texturizado, texelSemitransparente);
             }
         }
+        RasterizarTrianguloAlta(v0, v1, v2, texturizado, crua, semitransparente, uvClut);
     }
 
     internal static void AtualizarTexpage(int texpage)
@@ -629,6 +644,7 @@ public static class Gpu
                 EscreverPixel(dx, dy, pixel, (comando & 2) != 0, texturizado, texelSemitransparente);
             }
         }
+        RasterizarRetanguloAlta(comando, cor, x, y, uvClut, esquerda, direita, topo, baseLinha, texturizado);
     }
 
     private static ushort LerTexel(int u, int v, uint uvClut)
