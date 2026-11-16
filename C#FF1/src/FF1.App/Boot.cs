@@ -41,6 +41,7 @@ public static class Boot
             Roteador.Instalar();
             Roteador.LogHardware = o.LogHardware;
             PsyQ.Instalar();
+            PsyQ.ConfigurarPastaCartoes(o.Configuracao?.Saves.PastaPerfilAtivo);
 
             using var imagem = new ImagemCd(Path.Combine(o.PastaDados, "DISC01.bin"));
             PsyQ.ConfigurarCd(imagem);
@@ -102,6 +103,7 @@ public static class Boot
             Plataforma.AoCompletarQuadro = null;
             Plataforma.Janela = new JanelaNula();
             Roteador.LogHardware = false;
+            PsyQ.ConfigurarPastaCartoes(null);
         }
     }
 

@@ -154,4 +154,27 @@ public sealed class ConfiguracaoTests
         Rectangle destino = ApresentacaoVideo.CalcularDestino(1919, 1079, video);
         Assert.Multiple(() => { Assert.That(destino.Width % 320, Is.Zero); Assert.That(destino.Height % 240, Is.Zero); });
     }
+
+    [Test]
+    public void Perfis_de_save_criam_duplicam_exportam_e_importam()
+    {
+        var saves = new ConfiguracaoSaves { PastaRaiz = Path.Combine(_pasta, "raiz"), PerfilAtivo = "A" };
+        string a = GerenciadorSaves.CriarPerfil(saves, "A");
+        File.WriteAllBytes(Path.Combine(a, "bu00", "save.bin"), new byte[] { 1, 2, 3 });
+        GerenciadorSaves.DuplicarPerfil(saves, "A", "B");
+        string zip = GerenciadorSaves.ExportarPerfil(saves, "B", Path.Combine(_pasta, "B.ff1save"));
+        GerenciadorSaves.ImportarPerfil(saves, zip, "C", false);
+        Assert.That(File.ReadAllBytes(Path.Combine(saves.PastaRaiz, "C", "bu00", "save.bin")), Is.EqualTo(new byte[] { 1, 2, 3 }));
+    }
+
+    [Test]
+    public void Save_rejeita_escape_da_raiz_e_exige_confirmacao_para_sobrescrever()
+    {
+        var saves = new ConfiguracaoSaves { PastaRaiz = Path.Combine(_pasta, "raiz") };
+        Assert.Throws<ArgumentException>(() => GerenciadorSaves.CriarPerfil(saves, ".."));
+        GerenciadorSaves.CriarPerfil(saves, "A");
+        string vazio = Path.Combine(_pasta, "vazio"); Directory.CreateDirectory(vazio);
+        string zip = Path.Combine(_pasta, "vazio.zip"); System.IO.Compression.ZipFile.CreateFromDirectory(vazio, zip);
+        Assert.Throws<IOException>(() => GerenciadorSaves.ImportarPerfil(saves, zip, "A", false));
+    }
 }

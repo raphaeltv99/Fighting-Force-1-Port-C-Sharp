@@ -137,7 +137,7 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T10.2 Interface visual inspirada em Fighting Force 1
 - [x] T10.3 Configuração de controles dos jogadores 1 e 2
 - [x] T10.4 Configuração de vídeo e apresentação
-- [ ] T10.5 Perfis, cartões e segurança dos saves
+- [x] T10.5 Perfis, cartões e segurança dos saves
 - [ ] T10.6 Tela e diagnóstico de jogo online
 - [ ] T10.7 Protótipo online determinístico com atraso de entrada
 - [ ] T10.8 Integração, acessibilidade e testes completos
@@ -224,3 +224,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-16 | T10.2 | Launcher Raylib redesenhado com identidade urbana industrial, fundo original gerado para o projeto, menu responsivo, painéis contextuais, navegação por mouse/teclado/gamepad, foco visível, animação curta e movimento reduzido. | build Release 0 avisos/erros; capturas verificadas em 1280×720, 1600×900 e 1920×1080; nenhum texto cortado na inspeção visual
 2026-11-16 | T10.3 | Perfis persistentes independentes para P1/P2, seleção automática/teclado/gamepad, remapeamento dos 16 botões PS1, analógico com zona morta, conflitos, restauração padrão, conexão dinâmica e editor visual com máscara em tempo real. | build Release 0 avisos/erros; 174 testes aprovados; captura do editor em 1280×720 inspecionada sem sobreposição ou texto cortado
 2026-11-16 | T10.4 | Configuração persistente de janela/tela cheia/sem borda, monitor, resolução de saída, FPS/VSync, escala inteira, proporção 4:3/esticada e filtro nearest/bilinear aplicada ao renderizador. | build Release 0 avisos/erros; 177 testes aprovados; captura 1280×720 inspecionada; padrão preserva 4:3 e nearest
+2026-11-16 | T10.5 | Raiz de cartões injetável, perfil ativo persistente, cartões por porta e operações seguras de criar, duplicar, importar e exportar, com confirmação e backup antes de sobrescrever. | build Release 0 avisos/erros; 179 testes aprovados, incluindo pasta temporária, cópia, ZIP, bloqueio de travessia e compatibilidade dos cartões existentes

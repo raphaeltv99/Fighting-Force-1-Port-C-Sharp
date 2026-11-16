@@ -14,6 +14,10 @@ public static partial class PsyQ
 
     private static readonly Dictionary<int, FileStream> ArquivosAbertos = new();
     private static readonly Dictionary<uint, BuscaArquivos> BuscasArquivos = new();
+    private static string _pastaCartoes;
+
+    public static void ConfigurarPastaCartoes(string pasta) =>
+        _pastaCartoes = string.IsNullOrWhiteSpace(pasta) ? null : Path.GetFullPath(pasta);
 
     [Ps1(0x8006CEA0)]
     public static int open(uint nome, int modo)
@@ -271,7 +275,7 @@ public static partial class PsyQ
         Path.Combine(PastaCartao(dispositivo), arquivo);
 
     private static string PastaCartao(string dispositivo) =>
-        Path.Combine(AppContext.BaseDirectory, "saves", dispositivo);
+        Path.Combine(_pastaCartoes ?? Path.Combine(AppContext.BaseDirectory, "saves"), dispositivo);
 
     private static int EspecificacaoCartao(int canal) => canal switch
     {

@@ -11,6 +11,7 @@ public sealed class ConfiguracaoUsuario
     public bool ReduzirMovimento { get; set; }
     public ConfiguracaoControles Controles { get; set; } = new();
     public ConfiguracaoVideo Video { get; set; } = new();
+    public ConfiguracaoSaves Saves { get; set; } = new();
 
     public void Normalizar()
     {
@@ -22,5 +23,7 @@ public sealed class ConfiguracaoUsuario
         Controles.Normalizar();
         Video ??= new ConfiguracaoVideo();
         Video.Normalizar();
+        Saves ??= new ConfiguracaoSaves();
+        Saves.Normalizar();
     }
 }
