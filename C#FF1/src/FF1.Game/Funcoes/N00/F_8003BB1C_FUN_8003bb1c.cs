@@ -667,12 +667,7 @@ public static partial class Jogo
         iVar1 = 0x928;
         do
         {
-            // Loop: escreve byte 0x8005DAAC para cada posição do array em 0x800BFF00 (escalado por 4 bytes)
-            for (int innerIdx = 1; innerIdx <= 0x254; innerIdx++)
-            {
-                int innerOffset = innerIdx * 4;
-                Mem.W32(0x800BFF00 + (uint)innerOffset, 0x8005DAACu);
-            }
+            Mem.W32(0x800BFF00 + (uint)iVar1, 0x8005DAACu);
             iVar2 = iVar2 + 1;
             iVar1 = iVar2 * 4;
         } while (iVar2 < 0x255);

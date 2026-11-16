@@ -542,7 +542,7 @@ public static partial class Jogo
         W8(0x80094597, (byte)4);
         W8(0x80094596, (byte)4);
         W8(0x8009459B, (byte)8);
-        // Removido: lvalue não tratado - era uma instrução inválida no C original
+        W8(0x80094589, (byte)8);
         W8(0x8009458A, (byte)8);
         W8(0x80094587, (byte)8);
         W8(0x80094586, (byte)8);
@@ -561,7 +561,7 @@ public static partial class Jogo
         W8(0x80094580, (byte)8);
         W8(0x80094579, (byte)8);
         W8(0x800945A4, (byte)8);
-        // Removido: lvalue não tratado - era uma instrução inválida no C original
+        W8(0x80094588, (byte)5);
         W8(0x80094593, (byte)5);
         W8(0x80094592, (byte)5);
         W8(0x80094591, (byte)5);
@@ -571,7 +571,8 @@ public static partial class Jogo
         W8(0x80094595, (byte)1);
         W8(0x8009459F, (byte)4);
         W8(0x800945CE, (byte)2);
-        // Removido: lvalue não tratado - era uma instrução inválida no C original
+        W8(0x800945CD, (byte)2);
+        W8(0x800945CC, (byte)2);
         W8(0x800945CB, (byte)2);
         W8(0x800945CA, (byte)2);
         W8(0x800945C9, (byte)2);

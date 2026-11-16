@@ -1,4 +1,4 @@
-// PS1 0x800406C4  FUN_800406c4
+﻿// PS1 0x800406C4  FUN_800406c4
 // Traduzido de: referencia/GAME/800406C4_FUN_800406c4.c
 // Rascunho gerado por ferramentas/traduzir.py; revisado conforme docs/05_TRADUTOR.md.
 namespace FF1.Game;
@@ -14,7 +14,6 @@ public static partial class Jogo
         uint puVar4;   // uint*
         uint puVar5;   // uint*
 
-#error REVISAR: operador vírgula (doc 03, 7.2): reescreva mantendo a ordem e o curto-circuito
         puVar5 = param_1;
         if (param_2 == 0x340)
         {
@@ -130,7 +129,13 @@ public static partial class Jogo
             puVar4 = puVar5 - 9 * 4;
             W16(puVar5 - 5 * 4, (ushort)0x1800);
         }
-        if ((((uint)param_2 - 0x204u) < 2u) || ((/* REVISAR: operador vírgula (doc 03, 7.2): reescreva mantendo a ordem e o curto-circuito */0) != 0))
+        bool condicao = ((uint)param_2 - 0x204u) < 2u;
+        if (!condicao)
+        {
+            puVar5 = puVar4;
+            condicao = param_2 == 0x206;
+        }
+        if (condicao)
         {
             puVar5 = puVar4 - 9 * 4;
             uVar1 = (ushort)rand();
