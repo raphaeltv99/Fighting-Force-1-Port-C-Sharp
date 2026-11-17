@@ -8,7 +8,6 @@ namespace FF1.App;
 
 public sealed partial class JanelaRaylib
 {
-    private RenderTexture2D _alvoModerno;
     private Texture2D _texturaVramNativa;
     private Shader _shaderPs1;
     private Color[]? _pixelsVramNativa;
@@ -19,16 +18,16 @@ public sealed partial class JanelaRaylib
     private int _locProfundidade;
     private int _locClut;
     private int _locJanela;
-    private int _locArea;
-    private int _locEscala;
-    private int _locAlturaAlvo;
+    private int _locTexturaHd;
+    private int _locUsarHd;
     private int _origemModernaX;
     private int _origemModernaY;
+    private CatalogoTexturasHd? _catalogoTexturas;
 
     public bool RenderizacaoModernaAtiva => _video.RenderizadorModerno
         && _video.EscalaInterna is 2 or 3 && _pixelsVramNativa != null;
 
-    private void InicializarRenderizacaoModerna()
+    private void InicializarRenderizacaoModerna(string? pastaCatalogoTexturas)
     {
         if (!_video.RenderizadorModerno || _video.EscalaInterna is not (2 or 3)) return;
 
@@ -38,10 +37,8 @@ public sealed partial class JanelaRaylib
         UnloadImage(imagemVram);
         SetTextureFilter(_texturaVramNativa, TextureFilter.Point);
 
-        _alvoModerno = LoadRenderTexture(_larguraTextura, _alturaTextura);
-        SetTextureFilter(_alvoModerno.Texture, TextureFilter.Point);
         _shaderPs1 = LoadShaderFromMemory(null, FragmentoPs1Moderno);
-        if (!IsShaderValid(_shaderPs1) || !IsRenderTextureValid(_alvoModerno))
+        if (!IsShaderValid(_shaderPs1))
             throw new InvalidOperationException("Não foi possível inicializar o renderizador moderno da GPU.");
 
         _locVram = GetShaderLocation(_shaderPs1, "vram");
@@ -51,9 +48,10 @@ public sealed partial class JanelaRaylib
         _locProfundidade = GetShaderLocation(_shaderPs1, "profundidade");
         _locClut = GetShaderLocation(_shaderPs1, "clut");
         _locJanela = GetShaderLocation(_shaderPs1, "janelaTextura");
-        _locArea = GetShaderLocation(_shaderPs1, "areaDesenho");
-        _locEscala = GetShaderLocation(_shaderPs1, "escala");
-        _locAlturaAlvo = GetShaderLocation(_shaderPs1, "alturaAlvo");
+        _locTexturaHd = GetShaderLocation(_shaderPs1, "texturaHd");
+        _locUsarHd = GetShaderLocation(_shaderPs1, "usarHd");
+        if (_video.TexturasHd || pastaCatalogoTexturas != null)
+            _catalogoTexturas = new CatalogoTexturasHd(_video, pastaCatalogoTexturas);
     }
 
     public void ApresentarQuadroRenderizacaoModerna(
@@ -77,61 +75,53 @@ public sealed partial class JanelaRaylib
         _origemModernaY = y;
         CopiarAltaParaTextura(vramAlta, larguraVramAlta, alturaVramAlta,
             x, y, larguraVisivel, alturaVisivel);
-        CopiarVramNativa(vramNativa);
         UpdateTexture(_textura, _pixels);
-        UpdateTexture(_texturaVramNativa, _pixelsVramNativa!);
-
-        BeginTextureMode(_alvoModerno);
-        ClearBackground(Color.Black);
-        DrawTexture(_textura, 0, 0, Color.White);
-        SetShaderValueTexture(_shaderPs1, _locVram, _texturaVramNativa);
-        SetShaderValue(_shaderPs1, _locEscala, _video.EscalaInterna, ShaderUniformDataType.Int);
-        SetShaderValue(_shaderPs1, _locAlturaAlvo, _alturaTextura, ShaderUniformDataType.Int);
-        Rlgl.DisableBackfaceCulling();
-        BeginShaderMode(_shaderPs1);
-        int indice = 0;
-        while (indice < triangulos.Count)
-        {
-            // A base fiel já contém transparência e máscaras. A recomposição moderna repete toda a
-            // sequência opaca (sólidos e texturas) para preservar a ordem do pintor do PS1.
-            TrianguloRenderizacaoModerna triangulo = triangulos[indice];
-            if (!PodeRecompor(triangulo))
-            {
-                indice++;
-                continue;
-            }
-
-            AplicarEstado(triangulo);
-            Rlgl.Begin((int)DrawMode.Triangles);
-            do
-            {
-                EmitirVertice(triangulos[indice].V0);
-                EmitirVertice(triangulos[indice].V1);
-                EmitirVertice(triangulos[indice].V2);
-                indice++;
-            }
-            while (indice < triangulos.Count && PodeRecompor(triangulos[indice])
-                && MesmoEstado(triangulo, triangulos[indice]));
-            Rlgl.End();
-            // Os uniforms pertencem a este lote. O flush impede que uma alteração posterior de CLUT
-            // ou texpage afete vértices que já foram registrados pelo rlgl.
-            Rlgl.DrawRenderBatchActive();
-        }
-        EndShaderMode();
-        Rlgl.EnableBackfaceCulling();
-        EndTextureMode();
 
         BeginDrawing();
         ClearBackground(Color.Black);
         if (exibicaoLigada && larguraVisivel > 0 && alturaVisivel > 0)
         {
             Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video);
-            Rectangle origem = new(0, _alturaTextura, larguraVisivel, -alturaVisivel);
             if (_usarShaderBicubico) BeginShaderMode(_shaderBicubico);
-            DrawTexturePro(_alvoModerno.Texture, origem, destino, Vector2.Zero, 0, Color.White);
+            DrawTexturePro(_textura, new Rectangle(0, 0, larguraVisivel, alturaVisivel),
+                destino, Vector2.Zero, 0, Color.White);
             if (_usarShaderBicubico) EndShaderMode();
+
         }
         EndDrawing();
+    }
+
+    private void DesenharTriangulosModernos(IReadOnlyList<TrianguloRenderizacaoModerna> triangulos,
+        ushort[] vramNativa, Rectangle destino, int larguraVisivel, int alturaVisivel)
+    {
+        if (_catalogoTexturas != null)
+        {
+            // O catálogo inclui também primitivas semitransparentes/de máscara que permanecem no
+            // fallback fiel; elas ainda podem ser úteis para criar um pacote HD futuro.
+            foreach (TrianguloRenderizacaoModerna t in triangulos)
+                if (t.Texturizado) _ = _catalogoTexturas.Obter(t, vramNativa);
+        }
+        // A sobreposição parcial de comandos não é segura em telas que preservam primitivas de quadros
+        // anteriores. As substituições HD são aplicadas no rasterizador ampliado, na ordem GP0 original.
+    }
+
+    public ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
+        int clutX, int clutY) => _catalogoTexturas?.ObterAmostravel(
+            vram, texpage, profundidade, clutX, clutY);
+
+    private Rectangle CalcularRecorte(TrianguloRenderizacaoModerna t, Rectangle destino,
+        int larguraVisivel, int alturaVisivel)
+    {
+        int s = _video.EscalaInterna;
+        float x1 = Math.Clamp((t.AreaX1 * s - _origemModernaX), 0, larguraVisivel);
+        float y1 = Math.Clamp((t.AreaY1 * s - _origemModernaY), 0, alturaVisivel);
+        float x2 = Math.Clamp(((t.AreaX2 + 1) * s - _origemModernaX), 0, larguraVisivel);
+        float y2 = Math.Clamp(((t.AreaY2 + 1) * s - _origemModernaY), 0, alturaVisivel);
+        return new Rectangle(
+            destino.X + x1 * destino.Width / larguraVisivel,
+            destino.Y + y1 * destino.Height / alturaVisivel,
+            Math.Max(0, (x2 - x1) * destino.Width / larguraVisivel),
+            Math.Max(0, (y2 - y1) * destino.Height / alturaVisivel));
     }
 
     private void CopiarAltaParaTextura(ushort[] vram, int larguraVram, int alturaVram,
@@ -143,16 +133,6 @@ public sealed partial class JanelaRaylib
         {
             int origem = ((y + linha) % alturaVram) * larguraVram + ((x + coluna) % larguraVram);
             _pixels[linha * _larguraTextura + coluna] = Converter15Bits(vram[origem]);
-        }
-    }
-
-    private void CopiarVramNativa(ushort[] vram)
-    {
-        Color[] destino = _pixelsVramNativa!;
-        for (int i = 0; i < destino.Length; i++)
-        {
-            ushort palavra = vram[i];
-            destino[i] = new Color((byte)palavra, (byte)(palavra >> 8), (byte)0, (byte)255);
         }
     }
 
@@ -169,7 +149,7 @@ public sealed partial class JanelaRaylib
         && a.AreaX1 == b.AreaX1 && a.AreaY1 == b.AreaY1
         && a.AreaX2 == b.AreaX2 && a.AreaY2 == b.AreaY2;
 
-    private void AplicarEstado(TrianguloRenderizacaoModerna t)
+    private void AplicarEstado(TrianguloRenderizacaoModerna t, ushort[] vramNativa)
     {
         SetShaderValue(_shaderPs1, _locTexturizado, t.Texturizado ? 1 : 0, ShaderUniformDataType.Int);
         SetShaderValue(_shaderPs1, _locCrua, t.TexturaCrua ? 1 : 0, ShaderUniformDataType.Int);
@@ -178,15 +158,9 @@ public sealed partial class JanelaRaylib
         SetShaderValue(_shaderPs1, _locClut, new[] { t.ClutX, t.ClutY }, ShaderUniformDataType.IVec2);
         SetShaderValue(_shaderPs1, _locJanela,
             new[] { t.MascaraX, t.MascaraY, t.DesvioX, t.DesvioY }, ShaderUniformDataType.IVec4);
-        SetShaderValue(_shaderPs1, _locArea,
-            new[]
-            {
-                t.AreaX1 - _origemModernaX / _video.EscalaInterna,
-                t.AreaY1 - _origemModernaY / _video.EscalaInterna,
-                t.AreaX2 - _origemModernaX / _video.EscalaInterna,
-                t.AreaY2 - _origemModernaY / _video.EscalaInterna
-            }, ShaderUniformDataType.IVec4);
-
+        Texture2D? texturaHd = _catalogoTexturas?.Obter(t, vramNativa);
+        SetShaderValue(_shaderPs1, _locUsarHd, texturaHd.HasValue ? 1 : 0, ShaderUniformDataType.Int);
+        if (texturaHd.HasValue) SetShaderValueTexture(_shaderPs1, _locTexturaHd, texturaHd.Value);
     }
 
     private void EmitirVertice(VerticeRenderizacaoModerna v)
@@ -200,8 +174,9 @@ public sealed partial class JanelaRaylib
     private void DescartarRenderizacaoModerna()
     {
         if (_pixelsVramNativa == null) return;
+        _catalogoTexturas?.Dispose();
+        _catalogoTexturas = null;
         UnloadShader(_shaderPs1);
-        UnloadRenderTexture(_alvoModerno);
         UnloadTexture(_texturaVramNativa);
         _pixelsVramNativa = null;
     }
@@ -211,15 +186,14 @@ public sealed partial class JanelaRaylib
         in vec2 fragTexCoord;
         in vec4 fragColor;
         uniform sampler2D vram;
+        uniform sampler2D texturaHd;
         uniform int texturizado;
         uniform int crua;
         uniform int texpage;
         uniform int profundidade;
         uniform ivec2 clut;
         uniform ivec4 janelaTextura;
-        uniform ivec4 areaDesenho;
-        uniform int escala;
-        uniform int alturaAlvo;
+        uniform int usarHd;
         out vec4 finalColor;
 
         int palavraVram(ivec2 p) {
@@ -229,10 +203,6 @@ public sealed partial class JanelaRaylib
         }
 
         void main() {
-            int px = int(gl_FragCoord.x) / escala;
-            int py = (alturaAlvo - int(gl_FragCoord.y)) / escala;
-            if (px < areaDesenho.x || py < areaDesenho.y || px > areaDesenho.z || py > areaDesenho.w)
-                discard;
             if (texturizado == 0) {
                 finalColor = vec4(fragColor.rgb, 1.0);
                 return;
@@ -242,6 +212,14 @@ public sealed partial class JanelaRaylib
             int v = int(fragTexCoord.y) & 255;
             u = (u & ~(janelaTextura.x * 8)) | ((janelaTextura.z & janelaTextura.x) * 8);
             v = (v & ~(janelaTextura.y * 8)) | ((janelaTextura.w & janelaTextura.y) * 8);
+            if (usarHd != 0) {
+                vec4 hd = texture(texturaHd, (vec2(u, v) + vec2(0.5)) / 256.0);
+                if (hd.a < 0.01) discard;
+                vec3 cor = hd.rgb;
+                if (crua == 0) cor = min(vec3(1.0), cor * fragColor.rgb * 1.9921875);
+                finalColor = vec4(cor, hd.a);
+                return;
+            }
             int baseX = (texpage & 15) * 64;
             int baseY = ((texpage >> 4) & 1) * 256;
             int texel;

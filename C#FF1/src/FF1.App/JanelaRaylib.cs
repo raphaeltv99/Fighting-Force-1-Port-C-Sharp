@@ -6,7 +6,8 @@ using Vector2 = System.Numerics.Vector2;
 
 namespace FF1.App;
 
-public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanelaRenderizacaoModerna, IDisposable
+public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanelaRenderizacaoModerna,
+    IProvedorTexturasHd, IDisposable
 {
     private const int LarguraTexturaNativa = 640;
     private const int AlturaTexturaNativa = 512;
@@ -28,7 +29,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
     private int _quadrosNaFilaAudio;
     private bool _disposed;
 
-    public JanelaRaylib(ConfiguracaoUsuario? configuracao = null)
+    public JanelaRaylib(ConfiguracaoUsuario? configuracao = null, string? pastaCatalogoTexturas = null)
     {
         _controles = configuracao?.Controles ?? new ConfiguracaoControles();
         _controles.Normalizar();
@@ -66,7 +67,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
             if (!IsShaderValid(_shaderBicubico))
                 throw new InvalidOperationException("Não foi possível carregar o filtro bicúbico de vídeo.");
         }
-        InicializarRenderizacaoModerna();
+        InicializarRenderizacaoModerna(pastaCatalogoTexturas);
     }
 
     public bool DeveFechar => WindowShouldClose();

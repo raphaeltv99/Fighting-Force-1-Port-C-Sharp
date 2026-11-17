@@ -1,3 +1,4 @@
+#nullable enable
 // Ponte entre a plataforma (FF1.Psx) e o programa (FF1.App): janela, entrada, áudio, tempo.
 namespace FF1.Psx;
 
@@ -36,6 +37,20 @@ public interface IJanelaRenderizacaoModerna
         IReadOnlyList<TrianguloRenderizacaoModerna> triangulos);
 }
 
+public readonly record struct AmostraTexturaHd(byte R, byte G, byte B, byte A);
+
+public interface ITexturaHdAmostravel
+{
+    bool Amostrar(double u, double v, out AmostraTexturaHd amostra);
+}
+
+/// <summary>Fonte opcional de texturas externas usada somente pela VRAM ampliada.</summary>
+public interface IProvedorTexturasHd
+{
+    ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
+        int clutX, int clutY);
+}
+
 /// <summary>Implementação sem janela (testes e verificação em lote).</summary>
 public sealed class JanelaNula : IJanela
 {
@@ -46,7 +61,7 @@ public sealed class JanelaNula : IJanela
     public ushort LerBotoes(int porta) => Roteiro?.Invoke(porta) ?? 0;
     public void EnviarAudio(short[] amostras, int quadros) { }
     /// <summary>Entrada simulada (fase 8, arquivo de roteiro).</summary>
-    public Func<int, ushort> Roteiro;
+    public Func<int, ushort>? Roteiro;
 }
 
 public static class Plataforma
@@ -56,7 +71,7 @@ public static class Plataforma
     public static bool VelocidadeMaxima;
     /// <summary>Quantos quadros (VBlanks) já passaram.</summary>
     public static long Quadros;
-    public static Action AoCompletarQuadro;
+    public static Action? AoCompletarQuadro;
     /// <summary>Relógio virtual em ciclos de CPU (33,8688 MHz). Avança 564480 por quadro.
     /// Usado pelos contadores (RCnt) — determinístico, igual em toda execução.</summary>
     public static long Ciclos => RelogioPorQuadro

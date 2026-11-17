@@ -30,14 +30,18 @@ modernos vivem em memória paralela do PC e podem ser desligados. O modo `1x/fie
 ## Renderizador GPU experimental (T10.12)
 
 O caminho moderno registra os triângulos GP0 junto com texpage, profundidade, CLUT, janela de textura,
-área de desenho e flags de máscara. Um shader OpenGL 3.3 decodifica diretamente os formatos PS1 de
-4, 8 e 15 bits a partir de uma cópia da VRAM nativa e recompõe, em ordem, as primitivas opacas num
-render target 2x ou 3x. A imagem fiel ampliada permanece como base para semitransparência e máscaras.
+área de desenho e flags de máscara. O protótipo comprovou a decodificação dos formatos PS1 de 4, 8 e
+15 bits num shader OpenGL 3.3. A reprodução parcial de comandos foi mantida fora da saída final porque
+telas estáticas preservam primitivas de quadros anteriores; repetir apenas o quadro atual causava perdas.
+A apresentação ampliada fiel permanece como base segura e a ponte GPU continua opcional.
 
 O recurso é propositalmente **opt-in** enquanto o fallback ainda participa do quadro: ative
 `RENDERIZADOR GPU — EXPERIMENTAL` na tela de vídeo ou use `--renderizador-gpu` com
 `--escala-interna 2`. Em 4x permanece o rasterizador ampliado da CPU, que foi mais rápido nos testes.
 
-Verificação em 2026-11-16: título e 19.000 quadros das quatro demonstrações foram inspecionados em 2x;
-600 quadros incluindo a inicialização executaram a aproximadamente 81 FPS numa RTX 3080; nenhum estado
-da RAM/VRAM canônica é alterado pelo compositor.
+O encaminhamento de `JanelaComRoteiro` para alta resolução/GPU é obrigatório; sem ele, a janela interna
+escondia as extensões da janela Raylib. A correção foi coberta por teste. Nenhum estado da RAM/VRAM
+canônica é alterado pela apresentação.
+
+As texturas externas foram movidas para o ponto seguro: o rasterizador ampliado consulta o PNG durante
+a primitiva original. Consulte `09_TEXTURAS_HD.md`.

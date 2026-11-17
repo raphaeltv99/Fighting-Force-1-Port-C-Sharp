@@ -1,3 +1,4 @@
+#nullable enable
 namespace FF1.Psx;
 
 public static partial class Gpu
@@ -90,6 +91,7 @@ public static partial class Gpu
         bool texturizado, bool crua, bool semitransparente, uint uvClut)
     {
         if (_escalaInterna == 1) return;
+        ITexturaHdAmostravel? texturaHd = texturizado ? ObterTexturaHd(uvClut) : null;
         double area = AreaReal(v0, v1, v2);
         if (Math.Abs(area) < double.Epsilon) return;
         if (area < 0) { (v1, v2) = (v2, v1); area = -area; }
@@ -110,15 +112,27 @@ public static partial class Gpu
             ushort pixel; bool texelSemi = false;
             if (texturizado)
             {
-                int u = Interpolar(v0.U, v1.U, v2.U, w0, w1, w2) & 0xFF;
-                int v = Interpolar(v0.V, v1.V, v2.V, w0, w1, w2) & 0xFF;
+                double uReal = v0.U * w0 + v1.U * w1 + v2.U * w2;
+                double vReal = v0.V * w0 + v1.V * w1 + v2.V * w2;
+                int u = ((int)uReal) & 0xFF;
+                int v = ((int)vReal) & 0xFF;
                 ushort texel = LerTexel(u, v, uvClut); if (texel == 0) continue;
                 texelSemi = (texel & 0x8000) != 0;
-                if (crua) pixel = (ushort)(texel & 0x7FFF);
+                if (texturaHd != null && texturaHd.Amostrar(uReal, vReal, out AmostraTexturaHd hd))
+                {
+                    ushort corHd = Cor15(hd.R, hd.G, hd.B);
+                    if (crua) pixel = corHd;
+                    else pixel = Modular(corHd,
+                        Interpolar(v0.R, v1.R, v2.R, w0, w1, w2),
+                        Interpolar(v0.G, v1.G, v2.G, w0, w1, w2),
+                        Interpolar(v0.B, v1.B, v2.B, w0, w1, w2));
+                }
+                else if (texturaHd != null) continue;
+                else if (crua) pixel = (ushort)(texel & 0x7FFF);
                 else pixel = Modular(texel,
-                    Interpolar(v0.R, v1.R, v2.R, w0, w1, w2),
-                    Interpolar(v0.G, v1.G, v2.G, w0, w1, w2),
-                    Interpolar(v0.B, v1.B, v2.B, w0, w1, w2));
+                        Interpolar(v0.R, v1.R, v2.R, w0, w1, w2),
+                        Interpolar(v0.G, v1.G, v2.G, w0, w1, w2),
+                        Interpolar(v0.B, v1.B, v2.B, w0, w1, w2));
             }
             else pixel = Cor15(
                 Interpolar(v0.R, v1.R, v2.R, w0, w1, w2),
@@ -132,6 +146,7 @@ public static partial class Gpu
         int esquerda, int direita, int topo, int baseLinha, bool texturizado)
     {
         if (_escalaInterna == 1) return;
+        ITexturaHdAmostravel? texturaHd = texturizado ? ObterTexturaHd(uvClut) : null;
         int s = _escalaInterna;
         int r = (int)(cor & 0xFF), g = (int)((cor >> 8) & 0xFF), b = (int)((cor >> 16) & 0xFF);
         ushort solida = Cor15(r, g, b);
@@ -142,10 +157,18 @@ public static partial class Gpu
             ushort pixel = solida; bool texelSemi = false;
             if (texturizado)
             {
-                int u = (u0 + hx / s - x) & 0xFF, v = (v0 + hy / s - y) & 0xFF;
+                double uReal = u0 + (hx + 0.5) / s - x;
+                double vReal = v0 + (hy + 0.5) / s - y;
+                int u = ((int)uReal) & 0xFF, v = ((int)vReal) & 0xFF;
                 ushort texel = LerTexel(u, v, uvClut); if (texel == 0) continue;
                 texelSemi = (texel & 0x8000) != 0;
-                pixel = (comando & 1) != 0 ? (ushort)(texel & 0x7FFF) : Modular(texel, r, g, b);
+                if (texturaHd != null && texturaHd.Amostrar(uReal, vReal, out AmostraTexturaHd hd))
+                {
+                    ushort corHd = Cor15(hd.R, hd.G, hd.B);
+                    pixel = (comando & 1) != 0 ? corHd : Modular(corHd, r, g, b);
+                }
+                else if (texturaHd != null) continue;
+                else pixel = (comando & 1) != 0 ? (ushort)(texel & 0x7FFF) : Modular(texel, r, g, b);
             }
             EscreverPixelAlta(hx, hy, pixel, (comando & 2) != 0, texturizado, texelSemi);
         }
@@ -170,4 +193,12 @@ public static partial class Gpu
         valor > 0 || (Math.Abs(valor) < 1e-9 && BordaSuperiorEsquerda(a, b));
     private static ushort Cor15(int r, int g, int b) =>
         (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
+
+    private static ITexturaHdAmostravel? ObterTexturaHd(uint uvClut)
+    {
+        if (Plataforma.Janela is not IProvedorTexturasHd provedor) return null;
+        int clut = (int)(uvClut >> 16);
+        return provedor.ObterTexturaHd(Vram, Texpage, ProfundidadeTextura,
+            (clut & 0x3F) * 16, (clut >> 6) & 0x1FF);
+    }
 }

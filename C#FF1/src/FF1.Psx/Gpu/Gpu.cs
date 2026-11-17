@@ -35,6 +35,7 @@ public static partial class Gpu
     public static bool ExibicaoEntrelaçada { get; internal set; }
     public static bool Exibicao24Bits { get; internal set; }
     public static bool ExibicaoLigada { get; internal set; }
+    public static long RevisaoTransferenciasVram { get; private set; }
 
     public static void ExecutarGp0(uint[] palavras)
     {
@@ -88,6 +89,7 @@ public static partial class Gpu
                         Vram[IndiceVram(x, y)] = pixel;
                         SincronizarPixelAlta(x, y, pixel);
                     }
+                    RevisaoTransferenciasVram++;
                     i += 3 + (int)quantidadePalavrasA0;
                     break;
 
@@ -220,6 +222,7 @@ public static partial class Gpu
         {
             Array.Clear(Vram);
             if (_escalaInterna > 1) Array.Clear(_vramAlta);
+            RevisaoTransferenciasVram++;
         }
 
         Texpage = 0;
@@ -274,6 +277,7 @@ public static partial class Gpu
                 Vram[IndiceVram(xDestino + x, yDestino + y)] = pixels[y * largura + x];
         }
         SincronizarRetanguloAlta(xDestino, yDestino, largura, altura);
+        RevisaoTransferenciasVram++;
     }
 
     internal static void ValidarDimensoesTransferencia(int largura, int altura)

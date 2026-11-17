@@ -264,6 +264,28 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Texturas_hd_e_catalogo_normalizam_pastas_e_ativam_o_caminho_gpu()
+    {
+        string hd = Path.Combine(_pasta, "hd");
+        string catalogo = Path.Combine(_pasta, "catalogo");
+        var configuracao = new ConfiguracaoUsuario();
+        configuracao.Video.EscalaInterna = 4;
+        Opcoes opcoes = Opcoes.Ler(new[]
+        {
+            "--quadros", "1", "--texturas-hd", hd, "--catalogar-texturas", catalogo
+        });
+        opcoes.AplicarConfiguracao(configuracao);
+        Assert.Multiple(() =>
+        {
+            Assert.That(configuracao.Video.TexturasHd, Is.True);
+            Assert.That(configuracao.Video.RenderizadorModerno, Is.True);
+            Assert.That(configuracao.Video.EscalaInterna, Is.EqualTo(2));
+            Assert.That(configuracao.Video.PastaTexturasHd, Is.EqualTo(Path.GetFullPath(hd)));
+            Assert.That(opcoes.CatalogarTexturas, Is.EqualTo(Path.GetFullPath(catalogo)));
+        });
+    }
+
+    [Test]
     public void Captura_de_tela_valida_modo_e_quadro()
     {
         Opcoes o = Opcoes.Ler(new[] { "--quadros", "25", "--capturar-tela", Path.Combine(_pasta, "tela.png") });

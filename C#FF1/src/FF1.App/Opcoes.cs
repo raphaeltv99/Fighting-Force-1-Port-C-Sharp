@@ -24,6 +24,8 @@ public sealed class Opcoes
     public ConfiguracaoUsuario Configuracao { get; private set; } = new();
     public int? EscalaInternaExplicita { get; private set; }
     public bool RenderizadorGpuExplicito { get; private set; }
+    public string? PastaTexturasHdExplicita { get; private set; }
+    public string? CatalogarTexturas { get; private set; }
     public string? CapturarTela { get; private set; }
     public long CapturarNoQuadro { get; private set; }
 
@@ -43,6 +45,18 @@ public sealed class Opcoes
             configuracao.Video.EscalaInterna = escala;
         if (RenderizadorGpuExplicito)
             configuracao.Video.RenderizadorModerno = true;
+        if (PastaTexturasHdExplicita != null)
+        {
+            configuracao.Video.TexturasHd = true;
+            configuracao.Video.PastaTexturasHd = PastaTexturasHdExplicita;
+            configuracao.Video.RenderizadorModerno = true;
+            if (configuracao.Video.EscalaInterna is not (2 or 3)) configuracao.Video.EscalaInterna = 2;
+        }
+        if (CatalogarTexturas != null)
+        {
+            configuracao.Video.RenderizadorModerno = true;
+            if (configuracao.Video.EscalaInterna is not (2 or 3)) configuracao.Video.EscalaInterna = 2;
+        }
         Configuracao = configuracao;
     }
 
@@ -74,6 +88,12 @@ public sealed class Opcoes
                     break;
                 case "--renderizador-gpu":
                     opcoes.RenderizadorGpuExplicito = true;
+                    break;
+                case "--texturas-hd":
+                    opcoes.PastaTexturasHdExplicita = Path.GetFullPath(ObterValor(args, ref i, argumento));
+                    break;
+                case "--catalogar-texturas":
+                    opcoes.CatalogarTexturas = Path.GetFullPath(ObterValor(args, ref i, argumento));
                     break;
                 case "--capturar-tela":
                     opcoes.CapturarTela = Path.GetFullPath(ObterValor(args, ref i, argumento));
@@ -131,6 +151,8 @@ public sealed class Opcoes
             opcoes.VelocidadeMaxima = true;
         if (opcoes.CapturarTela != null && opcoes.SemJanela)
             throw new ArgumentException("--capturar-tela requer uma janela.");
+        if (opcoes.CatalogarTexturas != null && opcoes.SemJanela)
+            throw new ArgumentException("--catalogar-texturas requer uma janela.");
         if (opcoes.CapturarTela != null && opcoes.CapturarNoQuadro == 0)
             opcoes.CapturarNoQuadro = opcoes.Quadros > 0 ? opcoes.Quadros : 1;
 

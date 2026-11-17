@@ -27,8 +27,8 @@ public static class EditorVideoRaylib
         {
             while (!WindowShouldClose())
             {
-                if (IsKeyPressed(KeyboardKey.Down)) item = (item + 1) % 11;
-                if (IsKeyPressed(KeyboardKey.Up)) item = (item + 10) % 11;
+                if (IsKeyPressed(KeyboardKey.Down)) item = (item + 1) % 12;
+                if (IsKeyPressed(KeyboardKey.Up)) item = (item + 11) % 12;
                 int delta = IsKeyPressed(KeyboardKey.Right) || IsKeyPressed(KeyboardKey.Enter) ? 1 : IsKeyPressed(KeyboardKey.Left) ? -1 : 0;
                 if (delta != 0) Alterar(video, item, delta);
                 if (IsKeyPressed(KeyboardKey.Escape)) break;
@@ -50,13 +50,14 @@ public static class EditorVideoRaylib
         else if (item == 6) v.Proporcao = v.Proporcao == ProporcaoVideo.Original4Por3 ? ProporcaoVideo.Esticar : ProporcaoVideo.Original4Por3;
         else if (item == 7) v.EscalaInterna = Math.Clamp(v.EscalaInterna + d, 1, 4);
         else if (item == 8) v.RenderizadorModerno = !v.RenderizadorModerno;
-        else if (item == 9) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 3) % 3);
+        else if (item == 9) { v.TexturasHd = !v.TexturasHd; if (v.TexturasHd) v.RenderizadorModerno = true; }
+        else if (item == 10) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 3) % 3);
     }
 
     private static void Desenhar(ConfiguracaoVideo v, int item)
     {
-        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "RENDERIZADOR GPU", "FILTRO", "VOLTAR" };
-        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x EXPERIMENTAL", v.RenderizadorModerno ? "EXPERIMENTAL" : "DESLIGADO", v.Filtro.ToString(), "ESC" };
+        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "RENDERIZADOR GPU", "TEXTURAS HD", "FILTRO", "VOLTAR" };
+        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x EXPERIMENTAL", v.RenderizadorModerno ? "EXPERIMENTAL" : "DESLIGADO", v.TexturasHd ? "LIGADAS" : "DESLIGADAS", v.Filtro.ToString(), "ESC" };
         BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
         DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
         DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
@@ -64,7 +65,7 @@ public static class EditorVideoRaylib
         DrawText("Upscale bicubico melhora a saida em 1080p e 4K.", 440, 52, 18, new Color(185, 191, 196, 255));
         for (int i = 0; i < nomes.Length; i++)
         {
-            int y = 132 + i * 47; bool ativo = i == item;
+            int y = 132 + i * 43; bool ativo = i == item;
             if (ativo) DrawRectangle(430, y - 10, Math.Max(400, GetScreenWidth() - 480), 42, new Color(142, 36, 27, 220));
             DrawText(nomes[i], 452, y, 18, ativo ? Color.White : new Color(160, 167, 173, 255));
             DrawText(valores[i], Math.Max(760, GetScreenWidth() - 360), y, 18, ativo ? new Color(255, 194, 117, 255) : Color.LightGray);

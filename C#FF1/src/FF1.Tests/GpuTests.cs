@@ -611,6 +611,31 @@ public class GpuTests
     }
 
     [Test]
+    public void Textura_hd_altera_somente_a_vram_ampliada_e_preserva_a_canonica()
+    {
+        IJanela anterior = Plataforma.Janela;
+        try
+        {
+            Plataforma.Janela = new JanelaTexturaHdTeste();
+            Gpu.ConfigurarEscalaInterna(2); ConfigurarAreaTotal();
+            Gpu.Vram[512] = 0x001F;
+            Gpu.ExecutarGp0(new uint[]
+            {
+                0xE1000108u,
+                0x65000000u, 0x000A0000u, 0u, 0x00010001u
+            });
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(Gpu.Vram[10 * 1024], Is.EqualTo(0x001F), "a VRAM canônica usa o texel original");
+                Assert.That(Gpu.VramAltaResolucao[20 * 2048], Is.EqualTo(0x03E0),
+                    "a apresentação ampliada usa o texel HD verde");
+            });
+        }
+        finally { Plataforma.Janela = anterior; }
+    }
+
+    [Test]
     public void Renderizador_moderno_recebe_triangulo_e_estado_de_textura_sem_alterar_vram()
     {
         IJanela anterior = Plataforma.Janela;
@@ -678,5 +703,22 @@ public class GpuTests
             int larguraVramAlta, int alturaVramAlta, int x, int y, int largura, int altura,
             bool exibicaoLigada, IReadOnlyList<TrianguloRenderizacaoModerna> triangulos) =>
             Triangulos.AddRange(triangulos);
+    }
+
+    private sealed class JanelaTexturaHdTeste : IJanela, IProvedorTexturasHd, ITexturaHdAmostravel
+    {
+        public bool DeveFechar => false;
+        public void ProcessarEventos() { }
+        public bool ControleConectado(int porta) => false;
+        public void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada) { }
+        public ushort LerBotoes(int porta) => 0;
+        public void EnviarAudio(short[] amostras, int quadros) { }
+        public ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
+            int clutX, int clutY) => this;
+        public bool Amostrar(double u, double v, out AmostraTexturaHd amostra)
+        {
+            amostra = new AmostraTexturaHd(0, 248, 0, 255);
+            return true;
+        }
     }
 }

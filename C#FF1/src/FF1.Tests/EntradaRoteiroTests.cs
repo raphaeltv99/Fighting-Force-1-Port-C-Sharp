@@ -91,6 +91,40 @@ public class EntradaRoteiroTests
         }
     }
 
+    [Test]
+    public void Janela_com_roteiro_encaminha_alta_resolucao_e_renderizacao_moderna()
+    {
+        var baseModerna = new JanelaModernaTeste();
+        using var janela = new JanelaComRoteiro(baseModerna, null, null);
+        Assert.That(janela.RenderizacaoModernaAtiva, Is.True);
+        janela.ApresentarQuadroAltaResolucao(Array.Empty<ushort>(), 0, 0, 0, 0, 0, 0, true);
+        janela.ApresentarQuadroRenderizacaoModerna(Array.Empty<ushort>(), Array.Empty<ushort>(),
+            0, 0, 0, 0, 0, 0, true, Array.Empty<TrianguloRenderizacaoModerna>());
+        Assert.Multiple(() =>
+        {
+            Assert.That(baseModerna.Altas, Is.EqualTo(1));
+            Assert.That(baseModerna.Modernas, Is.EqualTo(1));
+        });
+    }
+
     private static string CaminhoTeste() =>
         Path.Combine(TestContext.CurrentContext.TestDirectory, "roteiro-entrada-teste.txt");
+
+    private sealed class JanelaModernaTeste : IJanela, IJanelaAltaResolucao, IJanelaRenderizacaoModerna
+    {
+        public int Altas { get; private set; }
+        public int Modernas { get; private set; }
+        public bool RenderizacaoModernaAtiva => true;
+        public bool DeveFechar => false;
+        public void ProcessarEventos() { }
+        public bool ControleConectado(int porta) => false;
+        public void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada) { }
+        public ushort LerBotoes(int porta) => 0;
+        public void EnviarAudio(short[] amostras, int quadros) { }
+        public void ApresentarQuadroAltaResolucao(ushort[] vram, int larguraVram, int alturaVram,
+            int x, int y, int largura, int altura, bool exibicaoLigada) => Altas++;
+        public void ApresentarQuadroRenderizacaoModerna(ushort[] vramNativa, ushort[] vramAlta,
+            int larguraVramAlta, int alturaVramAlta, int x, int y, int largura, int altura,
+            bool exibicaoLigada, IReadOnlyList<TrianguloRenderizacaoModerna> triangulos) => Modernas++;
+    }
 }

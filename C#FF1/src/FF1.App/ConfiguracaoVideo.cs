@@ -20,6 +20,8 @@ public sealed class ConfiguracaoVideo
     public FiltroVideo Filtro { get; set; } = FiltroVideo.Nearest;
     public int EscalaInterna { get; set; } = 1;
     public bool RenderizadorModerno { get; set; }
+    public bool TexturasHd { get; set; }
+    public string PastaTexturasHd { get; set; } = string.Empty;
 
     public void Normalizar()
     {
@@ -31,6 +33,13 @@ public sealed class ConfiguracaoVideo
         Altura = Math.Clamp(Altura, 480, 4320);
         LimiteFps = LimiteFps is 30 or 60 or 120 or 144 or 240 ? LimiteFps : 60;
         EscalaInterna = Math.Clamp(EscalaInterna, 1, 4);
+        if (string.IsNullOrWhiteSpace(PastaTexturasHd))
+        {
+            string raiz = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrWhiteSpace(raiz)) raiz = AppContext.BaseDirectory;
+            PastaTexturasHd = Path.Combine(raiz, "FightingForce1", "texturas-hd");
+        }
+        PastaTexturasHd = Path.GetFullPath(PastaTexturasHd);
     }
 }
 

@@ -4,7 +4,8 @@ using System.Text;
 
 namespace FF1.Psx;
 
-public sealed class JanelaComRoteiro : IJanela, IDisposable
+public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRenderizacaoModerna,
+    IProvedorTexturasHd, IDisposable
 {
     private readonly IJanela _janela;
     private readonly ReprodutorRoteiro? _reprodutor;
@@ -29,6 +30,33 @@ public sealed class JanelaComRoteiro : IJanela, IDisposable
     public void ApresentarQuadro(
         ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada) =>
         _janela.ApresentarQuadro(vram, x, y, largura, altura, cor24Bits, exibicaoLigada);
+
+    public void ApresentarQuadroAltaResolucao(ushort[] vram, int larguraVram, int alturaVram,
+        int x, int y, int largura, int altura, bool exibicaoLigada)
+    {
+        if (_janela is IJanelaAltaResolucao alta)
+            alta.ApresentarQuadroAltaResolucao(vram, larguraVram, alturaVram,
+                x, y, largura, altura, exibicaoLigada);
+    }
+
+    public bool RenderizacaoModernaAtiva =>
+        _janela is IJanelaRenderizacaoModerna moderna && moderna.RenderizacaoModernaAtiva;
+
+    public void ApresentarQuadroRenderizacaoModerna(ushort[] vramNativa, ushort[] vramAlta,
+        int larguraVramAlta, int alturaVramAlta, int x, int y, int largura, int altura,
+        bool exibicaoLigada, IReadOnlyList<TrianguloRenderizacaoModerna> triangulos)
+    {
+        if (_janela is IJanelaRenderizacaoModerna moderna && moderna.RenderizacaoModernaAtiva)
+            moderna.ApresentarQuadroRenderizacaoModerna(vramNativa, vramAlta,
+                larguraVramAlta, alturaVramAlta, x, y, largura, altura, exibicaoLigada, triangulos);
+        else
+            ApresentarQuadroAltaResolucao(vramAlta, larguraVramAlta, alturaVramAlta,
+                x, y, largura, altura, exibicaoLigada);
+    }
+
+    public ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
+        int clutX, int clutY) => (_janela as IProvedorTexturasHd)?.ObterTexturaHd(
+            vram, texpage, profundidade, clutX, clutY);
 
     public ushort LerBotoes(int porta)
     {
