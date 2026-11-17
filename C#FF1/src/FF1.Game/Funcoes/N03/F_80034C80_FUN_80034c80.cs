@@ -1,0 +1,54 @@
+// PS1 0x80034C80  FUN_80034c80
+// Traduzido de: referencia/GAME/80034C80_FUN_80034c80.c
+// Carrega os modelos do andar 12 (corredor, portoes, maquinas e moveis).
+// Cada FUN_8005ff2c leva o endereco da string .MOD (lui 0x8009 + addiu -N), a area e o flag.
+// FUN_80061448 avanca 0x80094844 com 0x800947d0 (lw 0x4844 + lw 0x47d0).
+namespace FF1.Game;
+
+public static partial class Jogo
+{
+    [Ps1(0x80034C80)]
+    public static void FUN_80034c80()
+    {
+        FUN_80061448(0x2A, U32(0x80094844));
+        W32(0x80094844, U32(0x80094844) + U32(0x800947D0));
+        FUN_8005ff2c(0x8008E954u,0x77,8);
+        FUN_8005ff2c(0x8008E960u,0x1d1,8);
+        FUN_8005ff2c(0x8008E96Cu,0x299,8);
+        FUN_8005ff2c(0x8008E978u,0x29a,8);
+        FUN_8005ff2c(0x8008E984u,0x29b,8);
+        FUN_8005ff2c(0x8008E990u,0x7a,8);
+        FUN_8005ff2c(0x8008E9A0u,0x1d2,8);
+        FUN_8005ff2c(0x8008E9ACu,0x29c,0x46);
+        FUN_8005ff2c(0x8008E9B8u,0x7b,0x46);
+        FUN_8005ff2c(0x8008E9C4u,0x7c,0x46);
+        FUN_8005ff2c(0x8008E9D0u,0x7d,0x46);
+        FUN_8005ff2c(0x8008E9DCu,0x7e,0x46);
+        FUN_8005ff2c(0x8008E9E8u,0x7f,0x46);
+        FUN_8005ff2c(0x8008E9F8u,0x80,0x46);
+        FUN_8005ff2c(0x8008EA08u,0x81,0x46);
+        FUN_8005ff2c(0x8008EA18u,0x82,0x46);
+        FUN_8005ff2c(0x8008EA28u,0x83,0x46);
+        FUN_8005ff2c(0x8008EA38u,0x282,0x46);
+        FUN_8005ff2c(0x8008EA48u,0x283,0x46);
+        FUN_8005ff2c(0x8008EA58u,0x284,0x46);
+        FUN_8005ff2c(0x8008EA68u,0x285,0x46);
+        FUN_8005ff2c(0x8008EA78u,0x286,0x47);
+        FUN_8005ff2c(0x8008EA88u,0x200,0x46);
+        FUN_8005ff2c(0x8008EA94u,0x201,0x46);
+        FUN_8005ff2c(0x8008EAA4u,0x79,0x46);
+        FUN_8005ff2c(0x8008EAB0u,0x289,0x46);
+        FUN_8005ff2c(0x8008EAC0u,0x20f,0x47);
+        FUN_8005ff2c(0x8008EAD0u,0x28a,0x46);
+        FUN_8005ff2c(0x8008EADCu,0x28b,0x46);
+        FUN_8005ff2c(0x8008EAE8u,0x28c,0x46);
+        FUN_8005ff2c(0x8008EAF4u,0x28d,0x46);
+        FUN_8005ff2c(0x8008EB00u,0x28e,0x46);
+        FUN_8005ff2c(0x8008EB0Cu,0x248,0x47);
+        FUN_8005ff2c(0x8008EB18u,0x287,0x46);
+        FUN_8005ff2c(0x8008EB28u,0x288,0x46);
+        FUN_8005ff2c(0x8008EB38u,0x28f,0x46);
+        FUN_8005ff2c(0x8008EB44u,0x290,0x46);
+        return;
+    }
+}
