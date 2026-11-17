@@ -1,0 +1,37 @@
+// PS1 0x8005D160  FUN_8005d160
+// Traduzido de: referencia/GAME/8005D160_FUN_8005d160.c
+// Moldura original de 40 bytes (addiu sp,sp,-40): auStack_18 fica em sp+0x10 (a3 de
+// FUN_800120bc) e local_c em sp+0x1C; a leitura de local_c sai da RAM do Quadro, escrita pelo
+// quarto slot de FUN_800120bc.
+// O terceiro argumento de FUN_80012594 (0x98) vai em a2 e a versao portada declara 2 parametros.
+// Indice em DAT_8009AD5C: ((ushort)*(param_1+0x16) << 16) >> 18 (sll/sra, 0x8005D1BC).
+// Globais: 0x8008D4BC e 0x8009AD5C.
+// conferir-ignora: acesso (falso positivo do modelo: local_c e o quarto slot escrito por
+// FUN_800120bc via param_4[3]; o C o trata como variavel, logo a leitura/escrita na RAM do
+// Quadro nao tem par no texto C, mas existe no MIPS - lw/sw 0x1c(sp)).
+namespace FF1.Game;
+
+public static partial class Jogo
+{
+    [Ps1(0x8005D160)]
+    public static void FUN_8005d160(uint param_1)   // param_1: int*
+    {
+        using var quadro = new Quadro(0x28);
+        int local_c;
+        uint p = quadro.Endereco + 0x10;
+
+        FUN_80010040();
+        FUN_8005c740(param_1);
+        FUN_800120bc(0u, 0, 0u, p);
+        local_c = S32(p + 0xC);
+        if (local_c == 0)
+        {
+            local_c = 0x1000;
+            W32(p + 0xC, local_c);
+            W32(0x8008D4BC, 0x2C404040);
+            FUN_80012594(p, (int)S16(0x8009AD5Cu + (uint)(((int)(U16(param_1 + 0x16) << 0x10) >> 0x12) * 2)));
+        }
+        FUN_80010028();
+        return;
+    }
+}
