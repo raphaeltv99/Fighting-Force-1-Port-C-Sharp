@@ -1,0 +1,47 @@
+// PS1 0x800368BC  FUN_800368bc
+// Traduzido de: referencia/GAME/800368BC_FUN_800368bc.c
+// Carrega a 2a leva de modelos externos da area 0x31 (mesmo conjunto de arvores, agua e trilhos).
+// Cada FUN_8005ff2c leva o endereco da string .MOD (lui 0x8009 + addiu -N), a area e o flag.
+// FUN_80061448 avanca 0x80094844 com 0x800947d0 (lw 0x4844 + lw 0x47d0).
+namespace FF1.Game;
+
+public static partial class Jogo
+{
+    [Ps1(0x800368BC)]
+    public static void FUN_800368bc()
+    {
+        FUN_80061448(0x31, U32(0x80094844));
+        W32(0x80094844, U32(0x80094844) + U32(0x800947D0));
+        FUN_8005ff2c(0x8008F464u,0xf9,0x10);
+        FUN_8005ff2c(0x8008F474u,0xfa,0x10);
+        FUN_8005ff2c(0x8008F484u,0xfb,0x10);
+        FUN_8005ff2c(0x8008F494u,0xfc,0x10);
+        FUN_8005ff2c(0x8008F4A4u,0xfd,0x10);
+        FUN_8005ff2c(0x8008F4B4u,0xfe,0x10);
+        FUN_8005ff2c(0x8008F4C0u,0xff,0x10);
+        FUN_8005ff2c(0x8008F4CCu,0x100,0x10);
+        FUN_8005ff2c(0x8008F4D8u,0x101,0x10);
+        FUN_8005ff2c(0x8008F4E4u,0x102,0x10);
+        FUN_8005ff2c(0x8008F4F0u,0x103,0x10);
+        FUN_8005ff2c(0x8008E8E4u,0x104,0x10);
+        FUN_8005ff2c(0x8008F4FCu,0x105,0x10);
+        FUN_8005ff2c(0x8008F508u,0x106,0x10);
+        FUN_8005ff2c(0x8008F514u,0x107,0x10);
+        FUN_8005ff2c(0x8008EC14u,0x2d6,0x46);
+        W32(0x800820A0, U32(0x80082278));
+        FUN_8005ff2c(0x8008F524u,0x2d5,0x46);
+        FUN_8005ff2c(0x8008F534u,0x21a,0x46);
+        FUN_8005ff2c(0x8008F540u,0x21b,0x46);
+        FUN_8005ff2c(0x8008F54Cu,0x1fe,0x46);
+        FUN_8005ff2c(0x8008F558u,0x2d7,0x46);
+        FUN_8005ff2c(0x8008EE5Cu,0x2d8,0x46);
+        W32(0x8008228C, U32(0x80082280));
+        FUN_8005ff2c(0x8008F568u,0x2d9,0x46);
+        FUN_8005ff2c(0x8008F578u,0x2da,0x46);
+        FUN_8005ff2c(0x8008EF40u,0x213,0x47);
+        FUN_8005ff2c(0x8008EF50u,0x208,0x47);
+        FUN_8005ff2c(0x8008EF60u,0x214,0x47);
+        FUN_8005ff2c(0x8008EF70u,0x244,0x47);
+        return;
+    }
+}

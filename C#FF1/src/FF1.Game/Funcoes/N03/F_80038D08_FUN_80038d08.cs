@@ -1,0 +1,43 @@
+// PS1 0x80038D08  FUN_80038d08
+// Traduzido de: referencia/GAME/80038D08_FUN_80038d08.c
+// Carrega os modelos da area 0x3d (caverna/nav, jipe, cargas e tambores).
+// Cada FUN_8005ff2c leva o endereco da string .MOD (lui 0x8009 + addiu -N), a area e o flag.
+namespace FF1.Game;
+
+public static partial class Jogo
+{
+    [Ps1(0x80038D08)]
+    public static void FUN_80038d08()
+    {
+        FUN_80061448(0x3d, U32(0x80094844));
+        W32(0x80094844, U32(0x80094844) + U32(0x800947D0));
+        FUN_8005ff2c(0x8008FD5Cu,0x169,0x16);
+        FUN_8005ff2c(0x8008FD6Cu,0x16a,0x16);
+        FUN_8005ff2c(0x8008FD7Cu,0x16b,0x16);
+        FUN_8005ff2c(0x8008FD88u,0x16c,0x16);
+        FUN_8005ff2c(0x80090250u,0x16e,0x16);
+        FUN_8005ff2c(0x8008EE9Cu,0x16f,0x46);
+        FUN_8005ff2c(0x8008EFCCu,0x220,0x46);
+        FUN_8005ff2c(0x8008EFDCu,0x229,0x46);
+        FUN_8005ff2c(0x8008FDB8u,0x173,0x46);
+        FUN_8005ff2c(0x8008FD94u,0x170,0x46);
+        FUN_8005ff2c(0x8008FDA0u,0x171,0x46);
+        FUN_8005ff2c(0x8008FDACu,0x172,0x46);
+        FUN_8005ff2c(0x8008FDD8u,0x175,0x46);
+        FUN_8005ff2c(0x8008FDF8u,0x177,0x46);
+        FUN_8005ff2c(0x8008FE18u,0x179,0x46);
+        FUN_8005ff2c(0x8008FE38u,0x17b,0x46);
+        FUN_8005ff2c(0x8008FE78u,0x17f,0x46);
+        FUN_8005ff2c(0x8008FE84u,0x180,0x46);
+        FUN_8005ff2c(0x8008FE90u,0x181,0x46);
+        FUN_8005ff2c(0x8008FE58u,0x17d,0x46);
+        FUN_8005ff2c(0x8008FE9Cu,0x184,0x46);
+        FUN_8005ff2c(0x8008FEA8u,0x185,0x46);
+        FUN_8005ff2c(0x8008FEB8u,0x186,0x46);
+        FUN_8005ff2c(0x8008FEC8u,0x187,0x46);
+        FUN_8005ff2c(0x8008F578u,0x273,0x46);
+        FUN_8005ff2c(0x8008FED8u,0x274,0x46);
+        FUN_8005ff2c(0x8008FEE8u,0x1ed,0x46);
+        return;
+    }
+}
