@@ -473,6 +473,118 @@ public class MipsTests
         }
     }
 
+    [TestCase(false, 6, 1, 0)]
+    [TestCase(true, 6, 1, 0)]
+    [TestCase(false, 5, 1, 0)]
+    [TestCase(true, 5, 1, 0)]
+    [TestCase(false, 6, 0, 0)]
+    [TestCase(true, 6, 0, 0)]
+    [TestCase(false, 6, 1, 1)]
+    [TestCase(true, 6, 1, 1)]
+    public void Hud_da_fase_seis_zera_campos_dos_objetos_apontados(bool csharp, int nivel, int ativo, int placar)
+    {
+        PrepararGame();
+        try
+        {
+            Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+            for (uint i = 0; i < 8; i++)
+                Mem.W16(0x800B434C + i * 0xF4, 0xFFFF);
+            Mem.W16(0x800B435A, 0);
+            Mem.W16(0x800B444E, 0);
+            Mem.W32(0x80093D58, (uint)nivel);
+            Mem.W32(0x80093D60, (uint)ativo);
+            Mem.W32(0x800941B8, (uint)placar);
+            Mem.W32(0x80093DD0, 0);
+            Mem.W32(0x8009242C, 0x801D0000);
+            Mem.W32(0x80092430, 0x801D0000);
+            Mem.W32(0x80092434, 0x801D0000);
+            Mem.W8(0x801D0000, 0);
+            Mem.Preencher(0x800941D4, 0xA5, 12);
+            for (uint i = 0; i < 3; i++)
+            {
+                Mem.W32(0x800941C8 + i * 4, 0x801C0000 + i * 32);
+                Mem.Preencher(0x801C0000 + i * 32, 0xA5, 32);
+            }
+
+            if (csharp) Despacho.Chamar(0x800620BC);
+            else Mips.Chamar(0x800620BC);
+
+            uint esperado = nivel == 6 && ativo != 0 && placar == 0 ? 0xA5A50000u : 0xA5A5A5A5u;
+            for (uint i = 0; i < 3; i++)
+            {
+                Assert.That(Mem.U32(0x801C000C + i * 32), Is.EqualTo(esperado));
+                Assert.That(Mem.U32(0x800941C8 + i * 4), Is.EqualTo(0x801C0000 + i * 32));
+                Assert.That(Mem.U32(0x800941D4 + i * 4), Is.EqualTo(0xA5A5A5A5u));
+            }
+        }
+        finally
+        {
+            Despacho.Limpar();
+            Gte.Reiniciar();
+        }
+    }
+
+    [TestCase(false, 0)]
+    [TestCase(false, 1)]
+    [TestCase(true, 0)]
+    [TestCase(true, 1)]
+    public void Ataque_de_arma_preserva_quarto_word_do_buffer(bool csharp, int retornoHandler)
+    {
+        PrepararGame();
+        var chamarOriginal = Despacho.ChamarOriginal;
+        try
+        {
+            Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+            Despacho.ChamarOriginal = Mips.Chamar;
+            Mem.W32(0x8008D494, 0x801C1000);
+            foreach (uint matriz in new uint[] { 0x801C1000, 0x800BA234 })
+            {
+                Mem.Preencher(matriz, 0, 32);
+                Mem.W16(matriz, 0x1000);
+                Mem.W16(matriz + 8, 0x1000);
+                Mem.W16(matriz + 16, 0x1000);
+            }
+            Mem.W8(0x800B4396, 0);
+            Mem.W16(0x800B436A, 0);
+            Mem.W32(0x8009A3C8, 0x1DD);
+            Mem.W16(0x8009A3DE, 2);
+            for (uint i = 2; i < 8; i++)
+                Mem.W16(0x800B434C + i * 0xF4, 0xFFFF);
+            Mem.W32(0x8009479C, 1);
+            Mem.Preencher(0x8009EC70, 0, 24);
+            Mem.W16(0x8009EC70, 0x8000);
+            Mem.W16(0x8009EC72, 0x8000);
+            Mem.W16(0x8009EC74, 0x7FFF);
+            Mem.W16(0x8009EC76, 0x7FFF);
+            Mem.W16(0x8009EC7C, 1);
+            Mem.W32(0x80094044, 0x801D0000);
+            // O handler sintético observa a2[3] sem depender do quadro de pilha de cada versão.
+            Programa(0x801D0000,
+                0x8CC2000C,
+                0x3C08801D,
+                0xAD020100,
+                0xAD060104,
+                0x03E00008,
+                0x24020000u | (uint)retornoHandler);
+            Mem.Preencher(Cpu.R[Cpu.SP] - 0x100, 0xA5, 0x100);
+
+            uint resultado = csharp
+                ? Despacho.Chamar(0x8001D10C, 0, 0)
+                : Mips.Chamar(0x8001D10C, 0, 0);
+
+            Assert.That(resultado, Is.EqualTo((uint)retornoHandler));
+            Assert.That(Mem.U32(0x801D0100), Is.EqualTo(1u));
+            Assert.That(Mem.U32(Mem.U32(0x801D0104) + 12), Is.EqualTo((uint)retornoHandler));
+            Assert.That(Mem.U16(0x8009A3DE), Is.EqualTo(2 - retornoHandler));
+        }
+        finally
+        {
+            Despacho.ChamarOriginal = chamarOriginal;
+            Despacho.Limpar();
+            Gte.Reiniciar();
+        }
+    }
+
     [Test]
     [Explicit("Medição de desempenho do interpretador MIPS")]
     public void Velocidade_do_interpretador_em_loop_de_10_milhoes()
