@@ -1,7 +1,8 @@
 // PS1 0x80054398  FUN_80054398
 // Traduzido de: referencia/GAME/80054398_FUN_80054398.c
 // Se 0x80093DD0 < 0x800B43C8 (tempo do personagem) e nao ha acao pendente, chama FUN_80019f00
-// com o a2 vivo (o C omite o 3o argumento; o assembly nao carrega a2 antes do jal).
+// com o 3o argumento = retorno de FUN_8004c9b0: MIPS 0x80054400 (delay slot do beq) faz
+// "addu a2, v0, zero"; o C do Ghidra omite o argumento.
 // Senao escolhe a animacao pela animacao base (FUN_8004c9b0): 0xFD -> 0x96, caso contrario
 // 0x95 | (rand() & 2).
 namespace FF1.Game;
@@ -20,7 +21,7 @@ public static partial class Jogo
         {
             if (S32(0x800B431Cu + (uint)(param_1 * 0x3D * 4)) == -1)
             {
-                FUN_80019f00(puVar3, (int)uVar4, (int)Cpu.R[Cpu.A2]);
+                FUN_80019f00(puVar3, (int)uVar4, iVar1);
             }
         }
         else

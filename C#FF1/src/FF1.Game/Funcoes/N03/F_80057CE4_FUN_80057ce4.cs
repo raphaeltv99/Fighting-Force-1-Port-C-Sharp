@@ -26,7 +26,7 @@ public static partial class Jogo
         uint psVar7;
 
         using var quadro = new Quadro(88);   // local_38/34/30 em +0x20..+0x28; shorts em +0x10..+0x1a
-        if (S16(0x800B437Au + (uint)(param_1 * 0x7A * 2)) == 1)
+        if (S16(0x800B437Cu + (uint)(param_1 * 0x7A * 2)) == 1)
         {
             FUN_8001b9f4((int)param_1, (int)param_2, quadro.Endereco + 0x20);
             iVar2 = S32(0x800B4340u + (uint)(param_1 * 0x3D * 4));
@@ -49,7 +49,7 @@ public static partial class Jogo
         }
         else
         {
-            if (S16(0x800B437Au + (uint)(param_1 * 0x7A * 2)) == 3)
+            if (S16(0x800B437Cu + (uint)(param_1 * 0x7A * 2)) == 3)
             {
                 FUN_8001b9f4((int)param_1, (int)param_2, quadro.Endereco + 0x20);
             }
@@ -75,7 +75,9 @@ public static partial class Jogo
             sVar1 = (short)((uint)((S32(quadro.Endereco + 0x28) -
                                     S32(0x800B4348u + (uint)(param_1 * 0x3D * 4))) >> 0x10) * 5 >> 3);
         }
-        psVar6 = U32(0x800824ACu + ((param_1 & 1u) * 4));
+        // MIPS 0x80057F0C: lw v0,0x24ac(at); 0x80057F14: lw a0,0(v0) — duas cargas (tabela -> buffer),
+        // o C do Ghidra mostra so uma; sem a segunda o porte escreve em cima dos ponteiros da tabela.
+        psVar6 = U32(U32(0x800824ACu + (uint)((param_1 & 1u) * 4)));
         iVar2 = 0;
         if (S16(0x800B437Au + (uint)(param_1 * 0x7A * 2)) == 1)
         {

@@ -22,7 +22,7 @@ public static partial class Jogo
         uint puVar8;
         uint puVar9;
 
-        iVar3 = FUN_800611f8(Cpu.R[Cpu.A0]);
+        iVar3 = FUN_800611f8(param_1);
         byte bVar1 = U8((uint)(iVar3 + 0x20));
         byte bVar2 = U8((uint)(iVar3 + 0x801F));
         W16(0x80093B9E, (ushort)0);
