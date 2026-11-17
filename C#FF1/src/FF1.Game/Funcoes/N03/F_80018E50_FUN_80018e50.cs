@@ -27,6 +27,7 @@ public static partial class Jogo
         } while (iVar2 < 0xF);
 
         W32(0x8009243C, U32(0x80093CFC));
+        iVar2 = 0;
         FUN_80018dcc();
         W32(0x80092440, U32(0x80093CFC));
         FUN_80018dcc();
