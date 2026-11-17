@@ -42,6 +42,7 @@ public static partial class Jogo
         int local_78;
         uint local_68;   // short*
 
+        using var quadroA4 = new Quadro(184);   // moldura original (addiu sp,sp,-184): o handler chamado por 8001A3F8 le um slot da pilha acima da moldura dele (param_3[3] = sp+0x1C); sem a moldura o slot cai em outro lugar e o som/estado divergem (quadro 1742)
         local_68 = 0x8009EC70u;
         if ((S16((uint)(param_1 + 0x50))) == 0)
         {
