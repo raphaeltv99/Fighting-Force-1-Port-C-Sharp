@@ -21,6 +21,7 @@ public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
     private readonly AudioStream _audioStream;
     private readonly ConfiguracaoControles _controles;
     private readonly ConfiguracaoVideo _video;
+    private readonly string _pastaTrabalhoInicial;
     private readonly short[] _filaAudio = new short[CapacidadeAudioQuadros * 2];
     private readonly short[] _blocoAudio = new short[QuadrosAudio * 2];
     private int _inicioFilaAudio;
@@ -33,6 +34,7 @@ public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
         _controles.Normalizar();
         _video = configuracao?.Video ?? new ConfiguracaoVideo();
         _video.Normalizar();
+        _pastaTrabalhoInicial = Directory.GetCurrentDirectory();
         _larguraTextura = LarguraTexturaNativa * _video.EscalaInterna;
         _alturaTextura = AlturaTexturaNativa * _video.EscalaInterna;
         _pixels = new Color[_larguraTextura * _alturaTextura];
@@ -169,6 +171,10 @@ public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (quadros < 0 || quadros > amostras.Length / 2)
             throw new ArgumentOutOfRangeException(nameof(quadros));
+        // Em automação acelerada, a emulação produz segundos de áudio antes que o dispositivo possa
+        // consumi-los. A imagem e o estado continuam sendo processados; somente a saída de áudio é omitida.
+        if (Plataforma.VelocidadeMaxima)
+            return;
         if (quadros > CapacidadeAudioQuadros - _quadrosNaFilaAudio)
             throw new InvalidOperationException("A fila circular de áudio Raylib está cheia.");
 
@@ -183,6 +189,16 @@ public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
 
         if (IsAudioStreamProcessed(_audioStream) && _quadrosNaFilaAudio > 0)
             EnviarProximoBlocoAudio();
+    }
+
+    public void CapturarTela(string caminho)
+    {
+        string completo = Path.GetFullPath(caminho);
+        Directory.CreateDirectory(Path.GetDirectoryName(completo)!);
+        string nomeTemporario = $"ff1-captura-{Guid.NewGuid():N}.png";
+        TakeScreenshot(nomeTemporario);
+        string gerado = Path.Combine(_pastaTrabalhoInicial, nomeTemporario);
+        File.Move(gerado, completo, true);
     }
 
     public void Dispose()

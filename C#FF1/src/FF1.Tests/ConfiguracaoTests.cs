@@ -247,6 +247,14 @@ public sealed class ConfiguracaoTests
         Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--escala-interna", "5" }));
     }
 
+    [Test]
+    public void Captura_de_tela_valida_modo_e_quadro()
+    {
+        Opcoes o = Opcoes.Ler(new[] { "--quadros", "25", "--capturar-tela", Path.Combine(_pasta, "tela.png") });
+        Assert.Multiple(() => { Assert.That(o.CapturarNoQuadro, Is.EqualTo(25)); Assert.That(o.CapturarTela, Does.EndWith("tela.png")); });
+        Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--sem-janela", "--capturar-tela", "x.png" }));
+    }
+
     private sealed class JanelaFechada : IJanela
     {
         public bool DeveFechar => true;

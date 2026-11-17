@@ -55,6 +55,8 @@ public static class Boot
             Plataforma.VelocidadeMaxima = o.VelocidadeMaxima;
             Plataforma.AoCompletarQuadro = () =>
             {
+                if (o.CapturarTela != null && Plataforma.Quadros == o.CapturarNoQuadro)
+                    janelaReal?.CapturarTela(o.CapturarTela);
                 if (hashQuadros != null)
                 {
                     // Num VBlank forçado (trabalho longo sem VSync, ex.: carregamento da fase) a RAM está no

@@ -23,6 +23,8 @@ public sealed class Opcoes
     public bool SemLauncher { get; private set; }
     public ConfiguracaoUsuario Configuracao { get; private set; } = new();
     public int? EscalaInternaExplicita { get; private set; }
+    public string? CapturarTela { get; private set; }
+    public long CapturarNoQuadro { get; private set; }
 
     public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0
         && ArquivoEntrada == null && GravarEntrada == null && Verificar == null
@@ -66,6 +68,12 @@ public sealed class Opcoes
                     opcoes.EscalaInternaExplicita = LerInteiro(args, ref i, argumento, minimo: 1);
                     if (opcoes.EscalaInternaExplicita > 4)
                         throw new ArgumentException("--escala-interna aceita valores de 1 a 4.");
+                    break;
+                case "--capturar-tela":
+                    opcoes.CapturarTela = Path.GetFullPath(ObterValor(args, ref i, argumento));
+                    break;
+                case "--capturar-em":
+                    opcoes.CapturarNoQuadro = LerInteiro(args, ref i, argumento, minimo: 1);
                     break;
                 case "--quadros":
                     opcoes.Quadros = LerInteiro(args, ref i, argumento, minimo: 0);
@@ -115,6 +123,10 @@ public sealed class Opcoes
             opcoes.PastaDados = EncontrarPastaDados();
         if (opcoes.SemJanela && !args.Contains("--velocidade-maxima", StringComparer.Ordinal))
             opcoes.VelocidadeMaxima = true;
+        if (opcoes.CapturarTela != null && opcoes.SemJanela)
+            throw new ArgumentException("--capturar-tela requer uma janela.");
+        if (opcoes.CapturarTela != null && opcoes.CapturarNoQuadro == 0)
+            opcoes.CapturarNoQuadro = opcoes.Quadros > 0 ? opcoes.Quadros : 1;
 
         return opcoes;
     }

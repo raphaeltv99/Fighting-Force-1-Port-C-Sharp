@@ -143,6 +143,10 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T10.8 Integração, acessibilidade e testes completos
 - [x] T10.9 Corrigir retorno das opções, legibilidade e upscale para 1080p/4K
 - [x] T10.10 Resolução interna experimental com VRAM ampliada de apresentação
+- [x] T10.11 Estabilizar resolução interna no jogo real e medir 1x–4x
+- [ ] T10.12 Migrar a rasterização ampliada para a GPU moderna
+- [ ] T10.13 Catálogo e substituição opcional de texturas HD externas
+- [ ] T10.14 Acabamento, comparação longa e limite documentado para retomar a Fase 9
 
 ## Futuro — Porte integral e modo nativo
 - T9.2–T9.5, boot nativo e remoção do interpretador permanecem planejados, mas não bloqueiam a fase 10.
@@ -232,3 +236,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-16 | T10.8 | Integrados launcher → jogo → retorno, diagnóstico, mensagens de falha e acessibilidade com escala, alto contraste, movimento reduzido e navegação sem mouse; documentação e captura final atualizadas. | build Release 0 avisos/erros; 192 testes aprovados; `fase1` 41.400 e `reset` 29.000 quadros iguais ao MIPS puro; captura final 1280×720 inspecionada
 2026-11-16 | T10.9 | Corrigido o reaproveitamento do ESC da subtela que fechava o launcher, ampliados e clareados os textos pequenos e adicionado upscale bicúbico por shader como opção para 1080p/4K, preservando nearest/bilinear e a VRAM nativa. | build Release 0 avisos/erros; 194 testes aprovados; execução de 3.000 quadros concluída; comparação de 3.000 quadros igual ao MIPS puro; shader compilado e capturas 1280×720/1920×1080 inspecionadas
 2026-11-16 | T10.10 | Desativado o fechamento global por ESC do Raylib e criada resolução interna experimental 1x–4x com VRAM de apresentação ampliada, rasterização subpixel de polígonos/Gouraud/texturas/retângulos, espelhamento de linhas, limpezas e transferências, mantendo a VRAM PS1 canônica. | build Release 0 avisos/erros; 197 testes aprovados; execução real de 3.000 quadros em 2x concluída; hashes 1x/2x iguais nos 3.000 quadros; captura sintética 4x inspecionada
+2026-11-16 | T10.11 | Estabilizada a resolução interna no jogo real: captura determinística por quadro, caminho de captura independente do diretório alterado pelo Raylib e descarte somente da saída de áudio em automação acelerada para impedir saturação da fila; título e demonstração 3D foram inspecionados em 2x. | build Release 0 avisos/erros; 198 testes aprovados; comparação de 3.000 quadros igual ao MIPS puro; 19.000 quadros reais sem travamento; desempenho em 600 quadros: 1x 252,6 FPS, 2x 197,3 FPS, 3x 105,4 FPS e 4x 61,5 FPS
