@@ -43,7 +43,8 @@ public static partial class Jogo
         }
         else
         {
-            if (g != 1 && g != 3 && g != 7 && !(1u < g - 0xCu) && g != 0x13 && g != 0x18)
+            // MIPS 0x8001466C: sltiu (g - 12), 2; desvia para 0x8001468C (0x76/0xFF) quando (g-12) < 2.
+            if (g != 1 && g != 3 && g != 7 && (1u < g - 0xCu) && g != 0x13 && g != 0x18)
             {
                 bool lab = false;
                 if (g == 2)
