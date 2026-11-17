@@ -248,6 +248,22 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Renderizador_gpu_e_opt_in_persistente_e_pode_ser_forcado_na_linha_de_comando()
+    {
+        string caminho = Path.Combine(_pasta, "gpu.json");
+        var configuracao = new ConfiguracaoUsuario();
+        Assert.That(configuracao.Video.RenderizadorModerno, Is.False);
+        configuracao.Video.RenderizadorModerno = true;
+        ArmazenamentoConfiguracao.Salvar(caminho, configuracao);
+        Assert.That(ArmazenamentoConfiguracao.Carregar(caminho).Video.RenderizadorModerno, Is.True);
+
+        var limpa = new ConfiguracaoUsuario();
+        Opcoes opcoes = Opcoes.Ler(new[] { "--sem-janela", "--renderizador-gpu" });
+        opcoes.AplicarConfiguracao(limpa);
+        Assert.That(limpa.Video.RenderizadorModerno, Is.True);
+    }
+
+    [Test]
     public void Captura_de_tela_valida_modo_e_quadro()
     {
         Opcoes o = Opcoes.Ler(new[] { "--quadros", "25", "--capturar-tela", Path.Combine(_pasta, "tela.png") });

@@ -610,6 +610,35 @@ public class GpuTests
             Assert.That(alta[y * largura + x], Is.EqualTo(0x001F));
     }
 
+    [Test]
+    public void Renderizador_moderno_recebe_triangulo_e_estado_de_textura_sem_alterar_vram()
+    {
+        IJanela anterior = Plataforma.Janela;
+        var janela = new JanelaModernaTeste();
+        try
+        {
+            Plataforma.Janela = janela;
+            PsyQ.ResetGraph(0);
+            Gpu.ConfigurarEscalaInterna(2); ConfigurarAreaTotal();
+            Gpu.ExecutarGp0(new[] { 0x200000FFu, 0x00010001u, 0x00010008u, 0x00080001u });
+
+            Assert.That(Gpu.TriangulosModernosPendentes, Is.EqualTo(1));
+            Gpu.Apresentar();
+            Assert.Multiple(() =>
+            {
+                Assert.That(janela.Triangulos, Has.Count.EqualTo(1));
+                Assert.That(janela.Triangulos[0].V0.X, Is.EqualTo(1));
+                Assert.That(janela.Triangulos[0].Texturizado, Is.False);
+                Assert.That(Gpu.Vram[1024 + 1], Is.EqualTo(0x001F));
+                Assert.That(Gpu.TriangulosModernosPendentes, Is.Zero);
+            });
+        }
+        finally
+        {
+            Plataforma.Janela = anterior;
+        }
+    }
+
     [Ps1(0x80000001)]
     public static void CallbackDrawSyncTeste(uint argumento) => _argumentoCallback = argumento;
 
@@ -632,5 +661,22 @@ public class GpuTests
             0xE5000000u,
             0xE6000000u
         });
+    }
+
+    private sealed class JanelaModernaTeste : IJanela, IJanelaRenderizacaoModerna
+    {
+        public bool RenderizacaoModernaAtiva => true;
+        public List<TrianguloRenderizacaoModerna> Triangulos { get; } = new();
+        public bool DeveFechar => false;
+        public void ProcessarEventos() { }
+        public bool ControleConectado(int porta) => false;
+        public ushort LerBotoes(int porta) => 0;
+        public void EnviarAudio(short[] amostras, int quadros) { }
+        public void ApresentarQuadro(ushort[] vram, int x, int y, int largura, int altura,
+            bool cor24Bits, bool exibicaoLigada) { }
+        public void ApresentarQuadroRenderizacaoModerna(ushort[] vramNativa, ushort[] vramAlta,
+            int larguraVramAlta, int alturaVramAlta, int x, int y, int largura, int altura,
+            bool exibicaoLigada, IReadOnlyList<TrianguloRenderizacaoModerna> triangulos) =>
+            Triangulos.AddRange(triangulos);
     }
 }

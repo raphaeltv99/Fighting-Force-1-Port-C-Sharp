@@ -26,6 +26,16 @@ public interface IJanelaAltaResolucao
         int x, int y, int largura, int altura, bool exibicaoLigada);
 }
 
+/// <summary>Extensão opcional que recompõe primitivas GP0 na GPU do computador.</summary>
+public interface IJanelaRenderizacaoModerna
+{
+    bool RenderizacaoModernaAtiva { get; }
+    void ApresentarQuadroRenderizacaoModerna(
+        ushort[] vramNativa, ushort[] vramAlta, int larguraVramAlta, int alturaVramAlta,
+        int x, int y, int largura, int altura, bool exibicaoLigada,
+        IReadOnlyList<TrianguloRenderizacaoModerna> triangulos);
+}
+
 /// <summary>Implementação sem janela (testes e verificação em lote).</summary>
 public sealed class JanelaNula : IJanela
 {

@@ -27,8 +27,8 @@ public static class EditorVideoRaylib
         {
             while (!WindowShouldClose())
             {
-                if (IsKeyPressed(KeyboardKey.Down)) item = (item + 1) % 10;
-                if (IsKeyPressed(KeyboardKey.Up)) item = (item + 9) % 10;
+                if (IsKeyPressed(KeyboardKey.Down)) item = (item + 1) % 11;
+                if (IsKeyPressed(KeyboardKey.Up)) item = (item + 10) % 11;
                 int delta = IsKeyPressed(KeyboardKey.Right) || IsKeyPressed(KeyboardKey.Enter) ? 1 : IsKeyPressed(KeyboardKey.Left) ? -1 : 0;
                 if (delta != 0) Alterar(video, item, delta);
                 if (IsKeyPressed(KeyboardKey.Escape)) break;
@@ -49,13 +49,14 @@ public static class EditorVideoRaylib
         else if (item == 5) v.EscalaInteira = !v.EscalaInteira;
         else if (item == 6) v.Proporcao = v.Proporcao == ProporcaoVideo.Original4Por3 ? ProporcaoVideo.Esticar : ProporcaoVideo.Original4Por3;
         else if (item == 7) v.EscalaInterna = Math.Clamp(v.EscalaInterna + d, 1, 4);
-        else if (item == 8) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 3) % 3);
+        else if (item == 8) v.RenderizadorModerno = !v.RenderizadorModerno;
+        else if (item == 9) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 3) % 3);
     }
 
     private static void Desenhar(ConfiguracaoVideo v, int item)
     {
-        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "FILTRO", "VOLTAR" };
-        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x EXPERIMENTAL", v.Filtro.ToString(), "ESC" };
+        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "RENDERIZADOR GPU", "FILTRO", "VOLTAR" };
+        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x EXPERIMENTAL", v.RenderizadorModerno ? "EXPERIMENTAL" : "DESLIGADO", v.Filtro.ToString(), "ESC" };
         BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
         DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
         DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));

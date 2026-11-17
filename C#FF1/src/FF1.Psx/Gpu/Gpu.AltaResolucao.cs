@@ -4,19 +4,62 @@ public static partial class Gpu
 {
     private static int _escalaInterna = 1;
     private static ushort[] _vramAlta = Array.Empty<ushort>();
+    private static readonly List<TrianguloRenderizacaoModerna> _triangulosModernos = new(4096);
 
     public static int EscalaInterna => _escalaInterna;
     public static ReadOnlySpan<ushort> VramAltaResolucao => _vramAlta;
+    public static int TriangulosModernosPendentes => _triangulosModernos.Count;
 
     public static void ConfigurarEscalaInterna(int escala)
     {
         escala = Math.Clamp(escala, 1, 4);
         if (escala == _escalaInterna && (escala == 1 || _vramAlta.Length != 0)) return;
+        _triangulosModernos.Clear();
         _escalaInterna = escala;
         if (escala == 1) { _vramAlta = Array.Empty<ushort>(); return; }
         _vramAlta = new ushort[1024 * escala * 512 * escala];
         SincronizarRetanguloAlta(0, 0, 1024, 512);
     }
+
+    private static void RegistrarTrianguloModerno(
+        VerticeGpu v0, VerticeGpu v1, VerticeGpu v2,
+        bool texturizado, bool crua, bool semitransparente, uint uvClut)
+    {
+        if (_escalaInterna == 1 || Plataforma.Janela is not IJanelaRenderizacaoModerna moderna
+            || !moderna.RenderizacaoModernaAtiva)
+            return;
+
+        int clut = (int)(uvClut >> 16);
+        _triangulosModernos.Add(new TrianguloRenderizacaoModerna(
+            Converter(v0), Converter(v1), Converter(v2), texturizado, crua, semitransparente,
+            Texpage, ProfundidadeTextura, ModoSemitransparencia,
+            (clut & 0x3F) * 16, (clut >> 6) & 0x1FF,
+            JanelaMascaraX, JanelaMascaraY, JanelaDesvioX, JanelaDesvioY,
+            AreaX1, AreaY1, AreaX2, AreaY2, ForcarBitMascara, VerificarBitMascara));
+    }
+
+    private static VerticeRenderizacaoModerna Converter(VerticeGpu v) => new(
+        v.X, v.Y, (byte)v.R, (byte)v.G, (byte)v.B, (byte)v.U, (byte)v.V);
+
+    private static void RegistrarRetanguloModerno(byte comando, uint cor, int x, int y, uint uvClut,
+        int esquerda, int direita, int topo, int baseLinha, bool texturizado)
+    {
+        if (_escalaInterna == 1) return;
+        byte r = (byte)cor, g = (byte)(cor >> 8), b = (byte)(cor >> 16);
+        int u0 = (int)(uvClut & 0xFF) + esquerda - x;
+        int v0 = (int)((uvClut >> 8) & 0xFF) + topo - y;
+        int u1 = u0 + direita - esquerda + 1;
+        int v1 = v0 + baseLinha - topo + 1;
+        var a = new VerticeGpu(esquerda, topo, r, g, b, u0 & 0xFF, v0 & 0xFF);
+        var c = new VerticeGpu(direita + 1, baseLinha + 1, r, g, b, u1 & 0xFF, v1 & 0xFF);
+        var b0 = new VerticeGpu(direita + 1, topo, r, g, b, u1 & 0xFF, v0 & 0xFF);
+        var d = new VerticeGpu(esquerda, baseLinha + 1, r, g, b, u0 & 0xFF, v1 & 0xFF);
+        bool crua = (comando & 1) != 0, semi = (comando & 2) != 0;
+        RegistrarTrianguloModerno(a, b0, c, texturizado, crua, semi, uvClut);
+        RegistrarTrianguloModerno(a, c, d, texturizado, crua, semi, uvClut);
+    }
+
+    private static void LimparTriangulosModernos() => _triangulosModernos.Clear();
 
     internal static void SincronizarPixelAlta(int x, int y, ushort pixel)
     {

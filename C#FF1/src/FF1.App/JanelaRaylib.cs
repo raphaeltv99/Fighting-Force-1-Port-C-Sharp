@@ -6,7 +6,7 @@ using Vector2 = System.Numerics.Vector2;
 
 namespace FF1.App;
 
-public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
+public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanelaRenderizacaoModerna, IDisposable
 {
     private const int LarguraTexturaNativa = 640;
     private const int AlturaTexturaNativa = 512;
@@ -39,6 +39,7 @@ public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
         _alturaTextura = AlturaTexturaNativa * _video.EscalaInterna;
         _pixels = new Color[_larguraTextura * _alturaTextura];
         ConfigFlags flags = ConfigFlags.ResizableWindow;
+        if (_video.RenderizadorModerno && _video.EscalaInterna is 2 or 3) flags |= ConfigFlags.Msaa4xHint;
         if (_video.VSync) flags |= ConfigFlags.VSyncHint;
         if (_video.Modo == ModoTela.TelaCheia) flags |= ConfigFlags.FullscreenMode;
         if (_video.Modo == ModoTela.SemBorda) flags |= ConfigFlags.BorderlessWindowMode;
@@ -65,6 +66,7 @@ public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
             if (!IsShaderValid(_shaderBicubico))
                 throw new InvalidOperationException("Não foi possível carregar o filtro bicúbico de vídeo.");
         }
+        InicializarRenderizacaoModerna();
     }
 
     public bool DeveFechar => WindowShouldClose();
@@ -209,6 +211,7 @@ public sealed class JanelaRaylib : IJanela, IJanelaAltaResolucao, IDisposable
         StopAudioStream(_audioStream);
         UnloadAudioStream(_audioStream);
         UnloadTexture(_textura);
+        DescartarRenderizacaoModerna();
         if (_usarShaderBicubico) UnloadShader(_shaderBicubico);
         CloseAudioDevice();
         CloseWindow();

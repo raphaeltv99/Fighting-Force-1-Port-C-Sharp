@@ -23,6 +23,7 @@ public sealed class Opcoes
     public bool SemLauncher { get; private set; }
     public ConfiguracaoUsuario Configuracao { get; private set; } = new();
     public int? EscalaInternaExplicita { get; private set; }
+    public bool RenderizadorGpuExplicito { get; private set; }
     public string? CapturarTela { get; private set; }
     public long CapturarNoQuadro { get; private set; }
 
@@ -40,6 +41,8 @@ public sealed class Opcoes
         configuracao.Normalizar();
         if (EscalaInternaExplicita is int escala)
             configuracao.Video.EscalaInterna = escala;
+        if (RenderizadorGpuExplicito)
+            configuracao.Video.RenderizadorModerno = true;
         Configuracao = configuracao;
     }
 
@@ -68,6 +71,9 @@ public sealed class Opcoes
                     opcoes.EscalaInternaExplicita = LerInteiro(args, ref i, argumento, minimo: 1);
                     if (opcoes.EscalaInternaExplicita > 4)
                         throw new ArgumentException("--escala-interna aceita valores de 1 a 4.");
+                    break;
+                case "--renderizador-gpu":
+                    opcoes.RenderizadorGpuExplicito = true;
                     break;
                 case "--capturar-tela":
                     opcoes.CapturarTela = Path.GetFullPath(ObterValor(args, ref i, argumento));

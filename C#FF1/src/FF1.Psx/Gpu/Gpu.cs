@@ -185,6 +185,24 @@ public static partial class Gpu
 
     public static void Apresentar()
     {
+        if (_escalaInterna > 1 && !Exibicao24Bits && Plataforma.Janela is IJanelaRenderizacaoModerna moderna
+            && moderna.RenderizacaoModernaAtiva)
+        {
+            try
+            {
+                moderna.ApresentarQuadroRenderizacaoModerna(
+                    Vram, _vramAlta, 1024 * _escalaInterna, 512 * _escalaInterna,
+                    ExibicaoX * _escalaInterna, ExibicaoY * _escalaInterna,
+                    ExibicaoLargura * _escalaInterna, ExibicaoAltura * _escalaInterna,
+                    ExibicaoLigada, _triangulosModernos);
+            }
+            finally
+            {
+                LimparTriangulosModernos();
+            }
+            return;
+        }
+        LimparTriangulosModernos();
         if (_escalaInterna > 1 && !Exibicao24Bits && Plataforma.Janela is IJanelaAltaResolucao alta)
         {
             alta.ApresentarQuadroAltaResolucao(_vramAlta, 1024 * _escalaInterna, 512 * _escalaInterna,
@@ -566,6 +584,7 @@ public static partial class Gpu
             }
         }
         RasterizarTrianguloAlta(v0, v1, v2, texturizado, crua, semitransparente, uvClut);
+        RegistrarTrianguloModerno(v0, v1, v2, texturizado, crua, semitransparente, uvClut);
     }
 
     internal static void AtualizarTexpage(int texpage)
@@ -645,6 +664,7 @@ public static partial class Gpu
             }
         }
         RasterizarRetanguloAlta(comando, cor, x, y, uvClut, esquerda, direita, topo, baseLinha, texturizado);
+        RegistrarRetanguloModerno(comando, cor, x, y, uvClut, esquerda, direita, topo, baseLinha, texturizado);
     }
 
     private static ushort LerTexel(int u, int v, uint uvClut)

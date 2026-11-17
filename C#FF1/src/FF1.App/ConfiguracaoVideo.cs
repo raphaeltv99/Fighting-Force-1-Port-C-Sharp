@@ -19,6 +19,7 @@ public sealed class ConfiguracaoVideo
     public ProporcaoVideo Proporcao { get; set; } = ProporcaoVideo.Original4Por3;
     public FiltroVideo Filtro { get; set; } = FiltroVideo.Nearest;
     public int EscalaInterna { get; set; } = 1;
+    public bool RenderizadorModerno { get; set; }
 
     public void Normalizar()
     {
