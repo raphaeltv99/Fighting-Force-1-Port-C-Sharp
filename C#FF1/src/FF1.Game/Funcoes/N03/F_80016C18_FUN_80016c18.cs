@@ -1,0 +1,92 @@
+// PS1 0x80016C18  FUN_80016c18
+// Traduzido de: referencia/GAME/80016C18_FUN_80016c18.c
+// Carrega todos os modelos de armas/itens (.MOD de 0x8008E150..0x8008E4DC) na area 0x47
+// (os especiais/escombros usam a area 0) e reinicia os pares de globais de estado.
+// O primeiro passo despacha a rotina da fase pela tabela 0x8009CC08 indexada por g_level.
+namespace FF1.Game;
+
+public static partial class Jogo
+{
+    [Ps1(0x80016C18)]
+    public static void FUN_80016c18()
+    {
+        Despacho.Chamar(U32(0x8009CC08 + (uint)(S32(0x80093D58) * 4)));
+
+        FUN_8005ff2c(0x8008E150u, 0x1DD, 0x47);
+        FUN_8005ff2c(0x8008E158u, 0x1EB, 0x47);
+        FUN_8005ff2c(0x8008E168u, 0x1E6, 0x47);
+        FUN_8005ff2c(0x8008E174u, 0x1E7, 0x47);
+        FUN_8005ff2c(0x8008E180u, 0x1E8, 0x47);
+        FUN_8005ff2c(0x8008E18Cu, 0x1E9, 0x47);
+        FUN_8005ff2c(0x8008E198u, 0x1E4, 0x47);
+        FUN_8005ff2c(0x8008E1A8u, 0x1E5, 0x47);
+        FUN_8005ff2c(0x8008E1B8u, 0x1EF, 0x47);
+        FUN_8005ff2c(0x8008E1C8u, 0x20C, 0x47);
+        FUN_8005ff2c(0x8008E1D4u, 0x20D, 0x47);
+        FUN_8005ff2c(0x8008E1E0u, 0x20A, 0x47);
+        FUN_8005ff2c(0x8008E1F0u, 0x20B, 0x47);
+        FUN_8005ff2c(0x8008E200u, 499, 0x47);
+        FUN_8005ff2c(0x8008E20Cu, 500, 0x47);
+        FUN_8005ff2c(0x8008E218u, 0x1F5, 0x47);
+        FUN_8005ff2c(0x8008E224u, 0x1F6, 0x47);
+        FUN_8005ff2c(0x8008E230u, 0x1F7, 0x47);
+        FUN_8005ff2c(0x8008E23Cu, 0x1F8, 0x47);
+        FUN_8005ff2c(0x8008E24Cu, 0x203, 0x47);
+        FUN_8005ff2c(0x8008E258u, 0x242, 0x47);
+        FUN_8005ff2c(0x8008E268u, 0x1FA, 0x47);
+        FUN_8005ff2c(0x8008E274u, 0x23C, 0x47);
+        W32(0x80082014, U32(0x80082010));
+        W32(0x800999CC, U32(0x800999C8));
+        FUN_8005ff2c(0x8008E284u, 0x1F0, 0x47);
+        FUN_8005ff2c(0x8008E290u, 0x1F1, 0x47);
+        FUN_8005ff2c(0x8008E2A0u, 0x1F2, 0x47);
+        FUN_8005ff2c(0x8008E2B0u, 0x1DE, 0x47);
+        FUN_8005ff2c(0x8008E2BCu, 0x1DF, 0x47);
+        FUN_8005ff2c(0x8008E2CCu, 599, 0x47);
+        FUN_8005ff2c(0x8008E2DCu, 0x1E0, 0x47);
+        FUN_8005ff2c(0x8008E2E8u, 0x1E1, 0x47);
+        FUN_8005ff2c(0x8008E2F8u, 600, 0x47);
+        FUN_8005ff2c(0x8008E308u, 0x1E2, 0x47);
+        FUN_8005ff2c(0x8008E314u, 0x1E3, 0x47);
+        FUN_8005ff2c(0x8008E324u, 0x259, 0x47);
+        W32(0x80081E84, U32(0x80081E98));
+        W32(0x80081E88, U32(0x80081EA0));
+        W32(0x80081E8C, U32(0x80081EA8));
+        FUN_8005ff2c(0x8008E334u, 0x381, 0x47);
+        FUN_8005ff2c(0x8008E344u, 0x386, 0x47);
+        FUN_8005ff2c(0x8008E350u, 0x387, 0x47);
+        FUN_8005ff2c(0x8008E35Cu, 0x388, 0x47);
+        FUN_8005ff2c(0x8008E368u, 0x389, 0x47);
+        FUN_8005ff2c(0x8008E374u, 0x38A, 0x47);
+        FUN_8005ff2c(0x8008E380u, 0x38B, 0x47);
+        FUN_8005ff2c(0x8008E38Cu, 0x38C, 0x47);
+        FUN_8005ff2c(0x8008E398u, 0x38D, 0x47);
+        FUN_8005ff2c(0x8008E3A4u, 0x363, 0);
+        FUN_8005ff2c(0x8008E3B4u, 0x364, 0);
+        FUN_8005ff2c(0x8008E3C4u, 0x372, 0);
+        FUN_8005ff2c(0x8008E3D0u, 0x373, 0);
+        FUN_8005ff2c(0x8008E3DCu, 0x374, 0);
+        FUN_8005ff2c(0x8008E3E8u, 0x375, 0);
+        FUN_8005ff2c(0x8008E3F4u, 0x377, 0);
+        FUN_8005ff2c(0x8008E400u, 0x378, 0);
+        FUN_8005ff2c(0x8008E40Cu, 0x379, 0);
+        FUN_8005ff2c(0x8008E418u, 0x35C, 0);
+        FUN_8005ff2c(0x8008E424u, 0x35D, 0x47);
+        FUN_8005ff2c(0x8008E430u, 0x24B, 0x47);
+        FUN_8005ff2c(0x8008E43Cu, 0x24C, 0x47);
+        FUN_8005ff2c(0x8008E44Cu, 0x24D, 0x47);
+        FUN_8005ff2c(0x8008E45Cu, 0x24E, 0x47);
+        FUN_8005ff2c(0x8008E46Cu, 0x24F, 0x47);
+        FUN_8005ff2c(0x8008E478u, 0x251, 0x47);
+        FUN_8005ff2c(0x8008E484u, 0x252, 0x47);
+        FUN_8005ff2c(0x8008E490u, 0x253, 0x47);
+        FUN_8005ff2c(0x8008E49Cu, 0x254, 0x47);
+        FUN_8005ff2c(0x8008E4ACu, 0x256, 0x47);
+        FUN_8005ff2c(0x8008E4B8u, 0x25B, 0);
+        FUN_8005ff2c(0x8008E4C4u, 0x25C, 0);
+        FUN_8005ff2c(0x8008E4D0u, 0x25E, 0);
+        W32(0x8008209C, U32(0x80082098));
+        FUN_8005ff2c(0x8008E4DCu, 0x6A, 0);
+        return;
+    }
+}
