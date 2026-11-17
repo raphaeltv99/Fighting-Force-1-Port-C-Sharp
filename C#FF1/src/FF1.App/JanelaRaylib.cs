@@ -16,6 +16,8 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
     private readonly Texture2D _textura;
     private readonly Shader _shaderBicubico;
     private readonly bool _usarShaderBicubico;
+    private readonly Shader _shaderFxaa;
+    private readonly bool _usarShaderFxaa;
     private readonly Color[] _pixels;
     private readonly int _larguraTextura;
     private readonly int _alturaTextura;
@@ -59,13 +61,20 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         _textura = LoadTextureFromImage(imagem);
         UnloadImage(imagem);
         _usarShaderBicubico = _video.Filtro == FiltroVideo.Bicubico;
-        SetTextureFilter(_textura, _video.Filtro == FiltroVideo.Bilinear
+        _usarShaderFxaa = _video.Filtro == FiltroVideo.Fxaa;
+        SetTextureFilter(_textura, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
             ? TextureFilter.Bilinear : TextureFilter.Point);
         if (_usarShaderBicubico)
         {
             _shaderBicubico = LoadShaderFromMemory(null, FragmentoBicubico);
             if (!IsShaderValid(_shaderBicubico))
                 throw new InvalidOperationException("Não foi possível carregar o filtro bicúbico de vídeo.");
+        }
+        if (_usarShaderFxaa)
+        {
+            _shaderFxaa = LoadShaderFromMemory(null, FragmentoFxaa);
+            if (!IsShaderValid(_shaderFxaa))
+                throw new InvalidOperationException("Não foi possível carregar o filtro FXAA de vídeo.");
         }
         InicializarRenderizacaoModerna(pastaCatalogoTexturas);
     }
@@ -109,7 +118,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
             {
                 Rectangle destino = ApresentacaoVideo.CalcularDestino(larguraJanela, alturaJanela, _video);
 
-                if (_usarShaderBicubico) BeginShaderMode(_shaderBicubico);
+                IniciarFiltroSaida();
                 DrawTexturePro(
                     _textura,
                     new Rectangle(0, 0, larguraVisivel, alturaVisivel),
@@ -117,7 +126,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
                     Vector2.Zero,
                     0,
                     Color.White);
-                if (_usarShaderBicubico) EndShaderMode();
+                EncerrarFiltroSaida();
             }
         }
 
@@ -146,10 +155,10 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         if (exibicaoLigada && larguraVisivel > 0 && alturaVisivel > 0)
         {
             Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video);
-            if (_usarShaderBicubico) BeginShaderMode(_shaderBicubico);
+            IniciarFiltroSaida();
             DrawTexturePro(_textura, new Rectangle(0, 0, larguraVisivel, alturaVisivel), destino,
                 Vector2.Zero, 0, Color.White);
-            if (_usarShaderBicubico) EndShaderMode();
+            EncerrarFiltroSaida();
         }
         EndDrawing();
     }
@@ -214,6 +223,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         UnloadTexture(_textura);
         DescartarRenderizacaoModerna();
         if (_usarShaderBicubico) UnloadShader(_shaderBicubico);
+        if (_usarShaderFxaa) UnloadShader(_shaderFxaa);
         CloseAudioDevice();
         CloseWindow();
         _disposed = true;
@@ -283,6 +293,17 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         (byte)(((pixel >> 10) & 0x1F) << 3),
         (byte)255);
 
+    private void IniciarFiltroSaida()
+    {
+        if (_usarShaderBicubico) BeginShaderMode(_shaderBicubico);
+        else if (_usarShaderFxaa) BeginShaderMode(_shaderFxaa);
+    }
+
+    private void EncerrarFiltroSaida()
+    {
+        if (_usarShaderBicubico || _usarShaderFxaa) EndShaderMode();
+    }
+
     private const string FragmentoBicubico = """
         #version 330
         in vec2 fragTexCoord;
@@ -314,6 +335,44 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
                 }
             }
             finalColor = clamp(cor / max(soma, 0.0001), 0.0, 1.0) * colDiffuse * fragColor;
+        }
+        """;
+
+    private const string FragmentoFxaa = """
+        #version 330
+        in vec2 fragTexCoord;
+        in vec4 fragColor;
+        uniform sampler2D texture0;
+        uniform vec4 colDiffuse;
+        out vec4 finalColor;
+
+        float luma(vec3 cor) { return dot(cor, vec3(0.299, 0.587, 0.114)); }
+
+        void main() {
+            vec2 passo = 1.0 / vec2(textureSize(texture0, 0));
+            vec3 centro = texture(texture0, fragTexCoord).rgb;
+            float m = luma(centro);
+            float n = luma(texture(texture0, fragTexCoord + vec2(0.0, -passo.y)).rgb);
+            float s = luma(texture(texture0, fragTexCoord + vec2(0.0,  passo.y)).rgb);
+            float o = luma(texture(texture0, fragTexCoord + vec2(-passo.x, 0.0)).rgb);
+            float l = luma(texture(texture0, fragTexCoord + vec2( passo.x, 0.0)).rgb);
+            float minimo = min(m, min(min(n, s), min(o, l)));
+            float maximo = max(m, max(max(n, s), max(o, l)));
+            float contraste = maximo - minimo;
+            if (contraste < max(0.0312, maximo * 0.125)) {
+                finalColor = vec4(centro, 1.0) * colDiffuse * fragColor;
+                return;
+            }
+            vec2 direcao = vec2(-(n - s), o - l);
+            float reducao = max((n + s + o + l) * 0.03125, 0.0078125);
+            float inverso = 1.0 / (min(abs(direcao.x), abs(direcao.y)) + reducao);
+            direcao = clamp(direcao * inverso, vec2(-8.0), vec2(8.0)) * passo;
+            vec3 a = 0.5 * (texture(texture0, fragTexCoord + direcao * (1.0/3.0 - 0.5)).rgb
+                           + texture(texture0, fragTexCoord + direcao * (2.0/3.0 - 0.5)).rgb);
+            vec3 b = a * 0.5 + 0.25 * (texture(texture0, fragTexCoord + direcao * -0.5).rgb
+                                      + texture(texture0, fragTexCoord + direcao * 0.5).rgb);
+            float lb = luma(b);
+            finalColor = vec4(lb < minimo || lb > maximo ? a : b, 1.0) * colDiffuse * fragColor;
         }
         """;
 

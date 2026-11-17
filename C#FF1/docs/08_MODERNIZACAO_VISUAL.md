@@ -45,3 +45,25 @@ canônica é alterado pela apresentação.
 
 As texturas externas foram movidas para o ponto seguro: o rasterizador ampliado consulta o PNG durante
 a primitiva original. Consulte `09_TEXTURAS_HD.md`.
+
+## Acabamento e medições válidas (T10.14)
+
+O filtro `FXAA` foi acrescentado à tela de vídeo e à opção de linha de comando
+`--filtro-video fxaa`. Ele suaviza arestas na saída por shader e usa amostragem bilinear. É opcional e
+mutuamente exclusivo com nearest, bilinear e bicúbico. Como é um filtro de saída, não cria polígonos,
+texturas ou quadros intermediários.
+
+A combinação recomendada para o jogo real é **escala interna 2x + FXAA**. Uma execução Release de 600
+quadros, incluindo o boot, levou 7,666 s (78,3 FPS) nesta máquina. A execução de 19.000 quadros passou
+pelas demonstrações 3D sem fechar ou travar e gerou
+`capturas/jogo-real-3d-2x-fxaa-quadro19000.png`.
+
+As métricas 1x–4x anotadas na T10.11 não mediam a resolução ampliada real: a janela de roteiro ainda
+ocultava a interface de alta resolução da janela Raylib. A correção entrou na T10.13. Por isso, elas não
+devem ser usadas para estimar o custo atual. Medições válidas posteriores: 2x sem o caminho GPU
+experimental, 600 quadros, cerca de 81,1 FPS; 2x + FXAA, 78,3 FPS. O caminho GPU experimental permanece
+desligado por padrão porque a reprodução parcial não pode substituir com fidelidade o framebuffer
+preservado do PS1 e, no estado atual, só acrescenta custo.
+
+O limite técnico detalhado e as funções que precisam voltar à receita da Fase 9 estão em
+`10_LIMITE_FASE_9.md`.

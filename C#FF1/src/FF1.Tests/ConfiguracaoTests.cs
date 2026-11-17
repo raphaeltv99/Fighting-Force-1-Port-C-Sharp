@@ -237,6 +237,19 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Filtro_fxaa_sobrevive_a_persistencia()
+    {
+        string caminho = Path.Combine(_pasta, "fxaa.json");
+        var c = new ConfiguracaoUsuario(); c.Video.Filtro = FiltroVideo.Fxaa;
+        ArmazenamentoConfiguracao.Salvar(caminho, c);
+        Assert.That(ArmazenamentoConfiguracao.Carregar(caminho).Video.Filtro, Is.EqualTo(FiltroVideo.Fxaa));
+        Opcoes opcoes = Opcoes.Ler(new[] { "--sem-janela", "--filtro-video", "fxaa" });
+        opcoes.AplicarConfiguracao(c);
+        Assert.That(c.Video.Filtro, Is.EqualTo(FiltroVideo.Fxaa));
+        Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--filtro-video", "ruim" }));
+    }
+
+    [Test]
     public void Escala_interna_e_limitada_e_argumento_explicito_tem_precedencia()
     {
         var c = new ConfiguracaoUsuario(); c.Video.EscalaInterna = 99; c.Normalizar();

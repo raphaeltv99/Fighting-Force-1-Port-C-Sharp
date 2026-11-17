@@ -26,6 +26,7 @@ public sealed class Opcoes
     public bool RenderizadorGpuExplicito { get; private set; }
     public string? PastaTexturasHdExplicita { get; private set; }
     public string? CatalogarTexturas { get; private set; }
+    public FiltroVideo? FiltroVideoExplicito { get; private set; }
     public string? CapturarTela { get; private set; }
     public long CapturarNoQuadro { get; private set; }
 
@@ -57,6 +58,8 @@ public sealed class Opcoes
             configuracao.Video.RenderizadorModerno = true;
             if (configuracao.Video.EscalaInterna is not (2 or 3)) configuracao.Video.EscalaInterna = 2;
         }
+        if (FiltroVideoExplicito.HasValue)
+            configuracao.Video.Filtro = FiltroVideoExplicito.Value;
         Configuracao = configuracao;
     }
 
@@ -94,6 +97,17 @@ public sealed class Opcoes
                     break;
                 case "--catalogar-texturas":
                     opcoes.CatalogarTexturas = Path.GetFullPath(ObterValor(args, ref i, argumento));
+                    break;
+                case "--filtro-video":
+                    string filtro = ObterValor(args, ref i, argumento).ToLowerInvariant();
+                    opcoes.FiltroVideoExplicito = filtro switch
+                    {
+                        "nearest" => FiltroVideo.Nearest,
+                        "bilinear" => FiltroVideo.Bilinear,
+                        "bicubico" => FiltroVideo.Bicubico,
+                        "fxaa" => FiltroVideo.Fxaa,
+                        _ => throw new ArgumentException($"Filtro de vídeo inválido: {filtro}.")
+                    };
                     break;
                 case "--capturar-tela":
                     opcoes.CapturarTela = Path.GetFullPath(ObterValor(args, ref i, argumento));

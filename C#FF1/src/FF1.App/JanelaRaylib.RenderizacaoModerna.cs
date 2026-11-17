@@ -82,10 +82,10 @@ public sealed partial class JanelaRaylib
         if (exibicaoLigada && larguraVisivel > 0 && alturaVisivel > 0)
         {
             Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video);
-            if (_usarShaderBicubico) BeginShaderMode(_shaderBicubico);
+            IniciarFiltroSaida();
             DrawTexturePro(_textura, new Rectangle(0, 0, larguraVisivel, alturaVisivel),
                 destino, Vector2.Zero, 0, Color.White);
-            if (_usarShaderBicubico) EndShaderMode();
+            EncerrarFiltroSaida();
 
         }
         EndDrawing();

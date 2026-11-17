@@ -51,7 +51,7 @@ public static class EditorVideoRaylib
         else if (item == 7) v.EscalaInterna = Math.Clamp(v.EscalaInterna + d, 1, 4);
         else if (item == 8) v.RenderizadorModerno = !v.RenderizadorModerno;
         else if (item == 9) { v.TexturasHd = !v.TexturasHd; if (v.TexturasHd) v.RenderizadorModerno = true; }
-        else if (item == 10) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 3) % 3);
+        else if (item == 10) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 4) % 4);
     }
 
     private static void Desenhar(ConfiguracaoVideo v, int item)
