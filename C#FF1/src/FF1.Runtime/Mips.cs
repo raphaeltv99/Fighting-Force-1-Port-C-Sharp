@@ -18,9 +18,16 @@ public static class Mips
     public static long Instrucoes;
     public static long InstrucoesNoQuadro;
     /// <summary>Instruções sem VSync até disparar <see cref="QuadroSemVSync"/>.
-    /// Normal: um quadro (564480). Com --relogio-por-quadro: 50 milhões (T8.9).</summary>
+    /// Normal: um quadro (564480). Com --relogio-por-quadro: 1 bilhão (T8.9, ajustado em 2026-11-17).</summary>
     public static long LimiteInstrucoesSemVSync = InstrucoesPorQuadro;
-    public const long LimiteRelogioPorQuadro = 50_000_000;
+    /// <summary>Com --relogio-por-quadro o VBlank forçado só serve para não travar num laço sem VSync.
+    /// Ficava em 50 milhões, mas o carregamento da fase passa desse valor em MIPS puro: a quantidade de
+    /// VBlanks artificiais dependia de quantas instruções o C# economizava, e cada um incrementa
+    /// 0x8008CAE8 e roda o callback de VSync — o contador do jogo divergia conforme a cobertura do porte
+    /// (o lote 2 da T9.2 mostrou exatamente isso: 149 ou 144 funções ligadas ainda forçavam o quadro,
+    /// todas as 293 não). Com 1 bilhão o carregamento cabe num quadro só e nos dois lados (referência MIPS
+    /// e C#) os VBlanks passam a vir só do jogo. Continua finito para um laço sem VSync não travar.</summary>
+    public const long LimiteRelogioPorQuadro = 1_000_000_000;
     /// <summary>True quando o último VBlank foi forçado por <see cref="LimiteInstrucoesSemVSync"/> (o jogo
     /// estava no meio de um trabalho longo sem VSync). Usado pelo --hash-quadros (T8.9).</summary>
     public static bool QuadroForcado;

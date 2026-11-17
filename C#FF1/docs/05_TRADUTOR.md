@@ -165,7 +165,10 @@ tradutor é usado a partir do lote 4.
 
 A validação também achou um problema do **método** de comparação (não do código portado): veja
 `01_FATOS`, "VBlank forçado no carregamento da fase". Os quadros com VBlank forçado agora aparecem
-como `FORCADO` no `--hash-quadros`.
+como `FORCADO` no `--hash-quadros`. **Atualização (T9.2, 2026-11-17):** com o porte avançando, o número
+de VBlanks forçados passou a depender da cobertura (cada um incrementa `0x8008CAE8`), então o limite do
+`--relogio-por-quadro` subiu para 1 bilhão e nenhum lado força VBlank; a comparação volta a ser estrita e
+`FORCADO` não deve mais aparecer nos roteiros de validação (01_FATOS registra a prova).
 
 ## 7. Correções feitas durante o uso
 
