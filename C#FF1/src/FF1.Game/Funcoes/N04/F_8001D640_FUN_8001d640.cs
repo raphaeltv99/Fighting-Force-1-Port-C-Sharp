@@ -10,6 +10,7 @@ public static partial class Jogo
     [Ps1(0x8001D640)]
     public static void FUN_8001d640()
     {
+        using var quadro = new Quadro(64);   // moldura original (addiu sp,sp,-64)
         int iVar9 = S32(0x800940B0u);
         uint uVar2 = U32(0x80093DD0u);
         if (0 < S32(0x80094190u))

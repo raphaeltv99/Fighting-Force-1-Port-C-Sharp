@@ -8,7 +8,7 @@ public static partial class Jogo
     [Ps1(0x80058634)]
     public static void FUN_80058634()
     {
-        using var quadro = new Quadro(16); // FUN_800120bc escreve quatro words, mesmo com só local_1c sendo lido.
+        using var quadro = new Quadro(48); // moldura MIPS; buffer de quatro words em sp+0x10.
         short sVar1;
         uint uVar2;
         uint uVar3;
@@ -58,11 +58,11 @@ public static partial class Jogo
         }
         FUN_80011d20(); // A função original não usa o a0=0 de 0x80058848.
         FUN_800101cc((int)S16(0x8008D492));
-        FUN_800120bc(0u, 0, 0x7FFFu, quadro.Endereco);
+        FUN_800120bc(0u, 0, 0x7FFFu, quadro.Endereco + 0x10);
         uVar3 = (uint)S32(0x8008D4AC);
         iVar4 = S32(0x8008D4A8);
         uVar2 = (uint)S32(0x8008D4A4);
-        W32(0x8008D4D0, U32(quadro.Endereco + 4));
+        W32(0x8008D4D0, U32(quadro.Endereco + 0x14));
         if (S32(Enderecos.g_level) == 0)
         {
             goto LAB_80058bc0;

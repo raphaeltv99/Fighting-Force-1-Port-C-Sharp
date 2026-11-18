@@ -8,6 +8,7 @@ public static partial class Jogo
     [Ps1(0x800532B8)]
     public static void FUN_800532b8(int param_1)
     {
+        using var quadro = new Quadro(56);
         short sVar1;
         int iVar2;
         int iVar3;

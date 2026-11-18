@@ -202,15 +202,15 @@ fila e só serão selecionadas quando uma tarefa posterior demonstrar a necessid
 
 Quando retomada, use a mesma receita até `N04` completo.
 
-## T9.3 — Níveis 5 a 16 (adiada)
+## T9.3 — Níveis 5 a 16 (concluída)
 
-Quando retomada, use a mesma receita.
+Concluída nos lotes 41–54; resultados registrados em `PROGRESSO.md`.
 
-## T9.4 — Níveis 17 e 18 (`main` e a última; adiada)
+## T9.4 — Níveis 17 e 18 (`main` e a última; concluída)
 
-Quando retomada, use a mesma receita, incluindo a seção "main".
+Concluída nos lotes 55–56; resultados registrados em `PROGRESSO.md`.
 
-## T9.5 — Fechamento do porte integral (adiada)
+## T9.5 — Fechamento do porte integral (concluída)
 
 **Verificação:** `fila.py status` → `PENDENTE 0`, `BLOQUEADO 0` (os bloqueios precisam ter sido
 resolvidos com ajuda); `comparar_quadros.ps1` com `fase1.txt` e com `demo.txt` (20000 quadros) dá `IGUAIS`.

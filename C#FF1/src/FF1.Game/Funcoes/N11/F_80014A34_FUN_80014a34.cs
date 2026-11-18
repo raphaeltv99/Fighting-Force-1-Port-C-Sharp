@@ -8,6 +8,7 @@ public static partial class Jogo
     [Ps1(0x80014A34)]
     public static uint FUN_80014a34()
     {
+        using var quadro = new Quadro(104);   // moldura MIPS; preserva o SP das chamadas aninhadas com locais
         short sVar1;
         bool bVar2;
         int iVar3;
