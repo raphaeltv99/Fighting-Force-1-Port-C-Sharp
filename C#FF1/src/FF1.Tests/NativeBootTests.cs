@@ -1,8 +1,10 @@
 using FF1.App;
+using FF1.Game;
 using FF1.Runtime;
 
 namespace FF1.Tests;
 
+[NonParallelizable]
 public class NativeBootTests
 {
     [Test]
@@ -45,6 +47,35 @@ public class NativeBootTests
             var erro = Assert.Throws<InvalidOperationException>(() => Despacho.Chamar(0x0007676C));
             Assert.That(erro!.Message, Does.Contain("0x8007676C"));
             Assert.That(erro.Message, Does.Contain("interpretador MIPS não está ativo"));
+        }
+        finally
+        {
+            Despacho.ChamarOriginal = anterior;
+            Despacho.Limpar();
+        }
+    }
+
+    [Test]
+    public void Callback_VSync_interna_retorna_zero_pelo_despacho_nativo()
+    {
+        var anterior = Despacho.ChamarOriginal;
+        try
+        {
+            Mem.Zerar();
+            Cpu.Reiniciar();
+            CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+            uint retornoMips = Mips.Chamar(0x8006467C);
+
+            Despacho.Limpar();
+            Despacho.DesativarOriginal();
+            Despacho.Registrar(typeof(Jogo).Assembly);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(retornoMips, Is.Zero);
+                Assert.That(Despacho.Tem(0x8006467C), Is.True);
+                Assert.That(Despacho.Chamar(0x8006467C), Is.EqualTo(retornoMips));
+            });
         }
         finally
         {

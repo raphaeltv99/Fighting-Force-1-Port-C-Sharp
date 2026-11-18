@@ -35,6 +35,9 @@ teste dirigido. A primeira já identificada é `0x8006467C`, callback de VSync r
 `FUN_8005748c`; o MIPS é `jr ra; addu v0,zero,zero`. Pronto quando o bootstrap alcança uma das 15
 pontes `Spu*` conhecidas sem tentar executar outro endereço MIPS.
 
+**Resultado:** a única entrada encontrada antes das pontes foi `0x8006467C`. Após registrá-la, o modo
+nativo atravessa o bootstrap inicial e para estritamente em `SpuInit` (`0x8007676C`).
+
 ## T11.3 — Remover as pontes MIPS da SPU
 
 Portar ou substituir fielmente por HLE as 15 rotinas listadas em `PsyQ.SpuPontes.cs`, usando o C/MIPS
