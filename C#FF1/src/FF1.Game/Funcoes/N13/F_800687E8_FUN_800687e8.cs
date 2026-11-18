@@ -8,8 +8,8 @@ public static partial class Jogo
     [Ps1(0x800687E8)]
     public static void FUN_800687e8(uint param_1)
     {
-        // Moldura MIPS de 288 bytes; o buffer de 256 bytes começa em sp+16 = sp anterior-272.
-        using var quadro = new Quadro(272);
+        using var quadro = new Quadro(288);   // moldura MIPS completa
+        uint buffer = quadro.Endereco + 16;
         int iVar1;
 
         W32(Enderecos.front_guidance_idx, 0xFFFFFFFFu);
@@ -18,7 +18,7 @@ public static partial class Jogo
         {
             iVar1 = iVar1 + 1;
             FUN_80067e20();
-            FUN_80061800(param_1, quadro.Endereco);
+            FUN_80061800(param_1, buffer);
             FUN_800619e8(-1);
             FUN_80067358();
         } while (iVar1 < 2);
