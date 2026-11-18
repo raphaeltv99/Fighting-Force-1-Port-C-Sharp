@@ -189,6 +189,9 @@ Limitações descobertas:
 
 ## 7. Acrescentados durante o trabalho
 
+- Fase 9 T9.2 (2026-11-17, lote 43) — `FUN_80041b54` passa X e Z à consulta `FUN_800199ac`, embora o Ghidra omita Z. Prova: MIPS `0x80041C28`–`0x80041C40` carrega os words +4/+0xC do objeto em a0/a1. Em `FUN_800420f8`, as coordenadas-alvo são shorts com sinal nos meios words altos de `0x800B4340/0x800B4348`, conforme `lh` em `0x80042114/0x80042118`; 24 casos dirigidos com quatro estados, X negativo/positivo e dois alvos comparam o objeto completo contra MIPS integral.
+- Fase 9 T9.2 (2026-11-17, lote 43) — `FUN_80055c30` precisa de quatro words contíguos para os vetores/caches de posição e consulta o vínculo +0x58 como short com sinal, incluindo -1. Prova: C `80055C30_FUN_80055c30.c` e MIPS; a matriz das ações 0x115/0x116 é `0x800BA214 + slot*0x1F8`, formada em `0x800561D4`–`0x800561E8` e `0x80056264`–`0x80056278`. Na ação 0x115 a velocidade negativa soma 4, de 0 a 95 soma 1 e a partir de 96 não muda; na 0x116 uma velocidade positiva subtrai 4. Quarenta e oito casos com dois slots, três ações e quatro velocidades verificam posições do vínculo, efeito e restauração da matriz em MIPS integral e C#.
+
 - Fase 9 T9.2 (2026-11-17, lote 42) — `FUN_8001ced0` devolve o retorno inteiro de `do_detect_sub`, apesar de seu C decompilado declarar `void`. Prova: MIPS `0x8001CEEC` chama a detecção e o epílogo `0x8001CEF4`–`0x8001CF04` não altera v0; os chamadores em `0x800258B0/0x80025900/0x800259B4/0x80025A84/0x80025C98/0x80025E74/0x80025EE0/0x80025F40` testam v0 contra 1, também visível no C de `80024008`. A bisseção da divergência no quadro 1716 isolou esse wrapper; a captura mostrou 11 bytes diferentes nos índices/atributos de som. Doze testes cobrem retornos 0/1/2, dois slots e vetor x/y/z/word final, com MIPS integral e C#: quatro casos C# falhavam antes da correção e todos passaram depois, sem mudar asserções.
 
 <!-- Formato: - <fato>. Prova: <de onde veio>. (tarefa Tn.n, data) -->

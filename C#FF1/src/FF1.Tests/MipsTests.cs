@@ -787,6 +787,142 @@ public class MipsTests
         }
     }
 
+    [Test, Combinatorial]
+    public void Movimento_vinculado_preserva_vetores_e_limites_de_velocidade(
+        [Values(false, true)] bool csharp,
+        [Values(2, 4)] int slot,
+        [Values(0x110, 0x115, 0x116)] int acao,
+        [Values(-4, 0, 95, 96)] int velocidade)
+    {
+        PrepararGame();
+        var chamarOriginal = Despacho.ChamarOriginal;
+        bool interceptar = Mips.InterceptarCSharp;
+        Mips.InterceptarCSharp = csharp;
+        try
+        {
+            Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+            Despacho.ChamarOriginal = Mips.Chamar;
+            Mem.Preencher(0x800B4318, 0, 8 * 0xF4);
+            Mem.Preencher(0x8009A3C8, 0, 64 * 0x24);
+            Mem.W32(0x800940B0, 1);
+            Mem.W16(0x800B435A, 100);
+            Mem.W32(0x800B4348, unchecked((uint)(-1000 << 16)));
+            uint ator = 0x800B4318 + (uint)slot * 0xF4;
+            uint vinculado = ator + 0xF4;
+            Mem.W32(ator + 0xC, (uint)acao);
+            Mem.W32(ator + 0xD8, (uint)velocidade);
+            Mem.W32(ator + 0xDC, 1);
+            Mem.W32(ator + 0xE0, 2);
+            Mem.W16(ator + 0x58, (ushort)(slot + 1));
+            Mem.W16(vinculado + 0x50, 1);
+            Mem.W32(0x80093550, 0);
+            Mem.W8(0x80093D6E, 0xFF);
+            Mem.W32(0x8008D494, 0x801C1000);
+            Mem.W32(0x8008D490, 0);
+            uint matriz = 0x800BA214 + (uint)slot * 0x1F8;
+            foreach (uint endereco in new[] { 0x801C1000u, matriz })
+            {
+                Mem.Preencher(endereco, 0, 32);
+                Mem.W16(endereco, 0x1000);
+                Mem.W16(endereco + 8, 0x1000);
+                Mem.W16(endereco + 16, 0x1000);
+            }
+            Mem.W32(matriz + 20, 1 << 16);
+            Mem.W32(matriz + 24, 2 << 16);
+            Mem.W32(matriz + 28, 3 << 16);
+            Mem.W32(0x8008D4A4, 11 << 16);
+            Mem.W32(0x8008D4A8, 12 << 16);
+            Mem.W32(0x8008D4AC, 13 << 16);
+            uint origem = 0x800BA2DC + (uint)slot * 0x1F8;
+            Mem.W32(origem, 100 << 16);
+            Mem.W32(origem + 4, unchecked((uint)(-20 << 16)));
+            Mem.W32(origem + 8, 30 << 16);
+            Mem.W32(0x8009D1F4, uint.MaxValue);
+            Mem.Preencher(Cpu.R[Cpu.SP] - 0x100, 0xA5, 0x100);
+
+            if (csharp) Despacho.Chamar(0x80055C30, (uint)slot);
+            else Mips.Chamar(0x80055C30, (uint)slot);
+
+            Assert.That(Mem.S32(vinculado + 0x28), Is.EqualTo(111 << 16));
+            Assert.That(Mem.S32(vinculado + 0x2C), Is.EqualTo(0x680000));
+            Assert.That(Mem.S32(vinculado + 0x30), Is.EqualTo(43 << 16));
+            int esperada = acao == 0x115 ? (velocidade < 0 ? velocidade + 4 : velocidade < 0x60 ? velocidade + 1 : velocidade)
+                : acao == 0x116 && velocidade > 0 ? velocidade - 4 : velocidade;
+            Assert.That(Mem.S32(ator + 0xD8), Is.EqualTo(esperada));
+            Assert.That(Mem.U32(ator + 0xC), Is.EqualTo((uint)acao));
+            Assert.That(Mem.U32(0x8009D1F4), Is.EqualTo(acao == 0x116 ? 0x367u : uint.MaxValue));
+            if (acao == 0x116)
+            {
+                Assert.That(Mem.S32(0x8009D1F8), Is.EqualTo(12 << 16));
+                Assert.That(Mem.S32(0x8009D1FC), Is.EqualTo(78 << 16));
+                Assert.That(Mem.S32(0x8009D200), Is.EqualTo(-120 << 16));
+            }
+            Assert.That(Mem.U32(0x8008D494), Is.EqualTo(0x801C1000u));
+        }
+        finally
+        {
+            Mips.InterceptarCSharp = interceptar;
+            Despacho.ChamarOriginal = chamarOriginal;
+            Despacho.Limpar();
+            Gte.Reiniciar();
+        }
+    }
+
+    [Test, Combinatorial]
+    public void Estados_de_movimento_preservam_coordenadas_com_sinal(
+        [Values(1, 2, 3, 5)] int estado,
+        [Values(-5000, -1000, 100)] int x,
+        [Values(-2000, 2000)] int alvoX)
+    {
+        byte[]? esperado = null;
+        foreach (bool csharp in new[] { false, true })
+        {
+            PrepararGame();
+            var chamarOriginal = Despacho.ChamarOriginal;
+            bool interceptar = Mips.InterceptarCSharp;
+            Mips.InterceptarCSharp = csharp;
+            try
+            {
+                Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+                Despacho.ChamarOriginal = Mips.Chamar;
+                const uint objeto = 0x801C0000;
+                Mem.Preencher(objeto, 0, 0x24);
+                Mem.W32(objeto, 0x36);
+                Mem.W32(objeto + 4, (uint)(x << 16));
+                Mem.W32(objeto + 0xC, unchecked((uint)(-300 << 16)));
+                Mem.W16(objeto + 0x10, 0xF800);
+                Mem.W16(objeto + 0x12, 0xFE00);
+                Mem.W16(objeto + 0x16, 0x7F0);
+                Mem.W16(objeto + 0x1A, (ushort)estado);
+                Mem.W16(objeto + 0x1C, 1);
+                Mem.W16(objeto + 0x20, unchecked((ushort)-20));
+                Mem.W32(0x800B4340, (uint)(alvoX << 16));
+                Mem.W32(0x800B4348, unchecked((uint)(-2000 << 16)));
+                Mem.W32(0x80093D60, 3);
+                Mem.W32(0x80093DD0, 1);
+                Mem.W32(0x800941A0, 0x1800);
+                Mem.W32(0x80093550, 0);
+                Mem.W8(0x80093D6E, 0xFF);
+
+                if (csharp) Despacho.Chamar(0x800420F8, objeto);
+                else Mips.Chamar(0x800420F8, objeto);
+
+                var atual = Enumerable.Range(0, 0x24).Select(i => Mem.U8(objeto + (uint)i)).ToArray();
+                if (esperado is null) esperado = atual;
+                else Assert.That(atual, Is.EqualTo(esperado));
+                Assert.That(Mem.S32(objeto + 4), Is.EqualTo(Math.Clamp(x << 16, -0x10100000, 0)));
+                Assert.That(Mem.U32(0x800947C8), Is.EqualTo(objeto));
+            }
+            finally
+            {
+                Mips.InterceptarCSharp = interceptar;
+                Despacho.ChamarOriginal = chamarOriginal;
+                Despacho.Limpar();
+                Gte.Reiniciar();
+            }
+        }
+    }
+
     [Test]
     [Explicit("Medição de desempenho do interpretador MIPS")]
     public void Velocidade_do_interpretador_em_loop_de_10_milhoes()
