@@ -8,29 +8,28 @@ public static partial class Jogo
     [Ps1(0x8002BA88)]
     public static void FUN_8002ba88(int param_1, int param_2)
     {
-        using var quadro = new Quadro(8);   // locais com endereço: local_38 +0x0, local_34 +0x4
+        using var quadro = new Quadro(16); // O handler recebe o vetor x/y/z contíguo em a2.
         int iVar1;
         int iVar2;
         uint psVar3;   // short*
         int iVar4;
         int iVar5;
         int iVar6;
-        int local_30;
 
         W32(quadro.Endereco, S32((uint)(param_1 + 4)));
         W32(quadro.Endereco + 0x4, U32((uint)(param_1 + 8)));
-        local_30 = S32((uint)(param_1 + 0xC));
+        W32(quadro.Endereco + 0x8, S32((uint)(param_1 + 0xC)));
         iVar6 = S32(quadro.Endereco) >> 0x10;
         if (0 < S32(0x8009479C))
         {
-            iVar5 = local_30 >> 0x10;
+            iVar5 = S32(quadro.Endereco + 0x8) >> 0x10;
             psVar3 = 0x8009EC70u;
             iVar4 = 0;
             if (0 < S32(0x8009479C))
             {
                 do
                 {
-                    if ((((2 < S16(psVar3 + 6 * 2)) || (S16(psVar3 + 6 * 2) == 1)) && (1 < (((ushort)S16(psVar3 + 6 * 2)) - 0x17))) && (-1 < S16(psVar3 + 8 * 2)))
+                    if ((((2 < S16(psVar3 + 6 * 2)) || (S16(psVar3 + 6 * 2) == 1)) && (1u < (uint)U16(psVar3 + 6 * 2) - 0x17u)) && (-1 < S16(psVar3 + 8 * 2)))
                     {
                         if (S16(psVar3 + 5 * 2) == 0)
                         {
