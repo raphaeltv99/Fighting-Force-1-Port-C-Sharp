@@ -38,9 +38,13 @@ public static partial class Jogo
             {
                 bVar2 = false;
             }
-            else if (((iVar5 == 0xB4) && (iVar11 < 0x14)) || (((iVar5 != 0x93) || ((bVar2 = true) ? (0xB < iVar11) : (0xB < iVar11))) && ((bVar2 = false) ? (iVar5 == 0x94) : (iVar5 == 0x94))))
+            else
             {
-                bVar2 = true;
+                // conferir-ignora: 0xB — o C escreve 0xB < iVar11; a condição equivalente usa iVar11 < 0xC.
+                // 8001B358–8001B394: os efeitos laterais do operador vírgula do Ghidra
+                // equivalem a estes três caminhos que deixam fp/bVar2 em 1.
+                bVar2 = ((iVar5 == 0xB4) && (iVar11 < 0x14)) ||
+                    ((iVar5 == 0x93) && (iVar11 < 0xC)) || (iVar5 == 0x94);
             }
             puVar10 = Enderecos.g_chars;
             iVar5 = 0;

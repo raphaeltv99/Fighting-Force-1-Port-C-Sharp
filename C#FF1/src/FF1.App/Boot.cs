@@ -19,8 +19,9 @@ public static class Boot
 
         try
         {
-            if (o.Modo == "nativo")
-                throw new NotSupportedException("O modo nativo será implementado na fase 10.");
+            bool nativo = o.Modo == "nativo";
+            if (nativo)
+                ValidarOpcoesNativas(o);
 
             Mem.Zerar();
             Cpu.Reiniciar();
@@ -34,10 +35,16 @@ public static class Boot
             int jogoRegistradas = Despacho.Registrar(typeof(Jogo).Assembly);
             Log.Info($"Funções do jogo registradas: {jogoRegistradas}");
 
-            AplicarFuncoesDoJogo(o);
-
-            Mips.Instalar();
-            ConfigurarVerificador(o);
+            if (nativo)
+            {
+                Despacho.DesativarOriginal();
+            }
+            else
+            {
+                AplicarFuncoesDoJogo(o);
+                Mips.Instalar();
+                ConfigurarVerificador(o);
+            }
             Roteador.Instalar();
             Roteador.LogHardware = o.LogHardware;
             PsyQ.Instalar();
@@ -73,12 +80,20 @@ public static class Boot
             };
 
             var info = CarregadorExe.Carregar(Path.Combine(o.PastaDados, "iso", "GAME.EXE"));
-            Cpu.R[Cpu.SP] = 0x801FFFF0;
-            Cpu.R[Cpu.RA] = Mips.Sentinela;
 
             try
             {
-                Mips.Executar(info.Pc0);
+                if (nativo)
+                {
+                    InicializarStartupNativo();
+                    Jogo.main();
+                }
+                else
+                {
+                    Cpu.R[Cpu.SP] = 0x801FFFF0;
+                    Cpu.R[Cpu.RA] = Mips.Sentinela;
+                    Mips.Executar(info.Pc0);
+                }
                 return 0;
             }
             catch (FimDaExecucaoException)
@@ -94,7 +109,8 @@ public static class Boot
             catch (Exception ex)
             {
                 Log.Erro($"{ex.Message}; PC=0x{Cpu.Pc:X8}");
-                Log.Erro(Mips.Rastro());
+                if (!nativo)
+                    Log.Erro(Mips.Rastro());
                 return 1;
             }
         }
@@ -114,6 +130,28 @@ public static class Boot
             Gpu.ConfigurarEscalaInterna(1);
             PsyQ.ConfigurarPastaCartoes(null);
         }
+    }
+
+    public static void InicializarStartupNativo()
+    {
+        // 8006CD64_start zera a BSS; 8006CD88_stup1 configura a pilha, GP e FP antes de main.
+        const uint inicioBss = 0x80093F40;
+        const uint fimBss = 0x800C0D68;
+        Mem.Preencher(inicioBss, 0, checked((int)(fimBss - inicioBss)));
+
+        Cpu.R[Cpu.SP] = 0x80200000;
+        Cpu.R[Cpu.GP] = 0x8008D48C;
+        Cpu.R[Cpu.FP] = Cpu.R[Cpu.SP];
+        Cpu.R[Cpu.RA] = Mips.Sentinela;
+        Cpu.Pc = 0x80015C6C;
+        Mem.W32(0x80093FB0, Cpu.R[Cpu.RA]);
+    }
+
+    private static void ValidarOpcoesNativas(Opcoes o)
+    {
+        if (o.SemCSharpDoJogo || o.LigarSomente != null || o.Verificar != null || o.VerificarFeitas)
+            throw new ArgumentException(
+                "O modo nativo não aceita --sem-csharp-do-jogo, --ligar-somente, --verificar ou --verificar-feitas.");
     }
 
     private static void AplicarFuncoesDoJogo(Opcoes opcoes)

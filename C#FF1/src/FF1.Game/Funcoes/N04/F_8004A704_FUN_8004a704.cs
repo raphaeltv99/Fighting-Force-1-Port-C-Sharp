@@ -106,16 +106,17 @@ public static partial class Jogo
                         {
                             if (S32(Enderecos.g_level) == 0)
                             {
-                                // C: LAB_8004a9f4; 0xa5fffff; MIPS 0x8004A9AC: 0xa5ffffff
-                                if (!(0xA5FFFFFF < S32(0x800B4348u + (uint)iVar3)))
+                                // conferir-ignora: LAB_8004a9f4 — o rótulo comum virou os dois testes estruturados.
+                                // 8004A9AC–8004A9B0: lui 0x0A5F + ori 0xFFFF = 0x0A5FFFFF.
+                                if (!(0x0A5FFFFF < S32(0x800B4348u + (uint)iVar3)))
                                 {
                                     iVar8 = 0;
                                 }
                             }
                             else if (S32(Enderecos.g_level) == 1)
                             {
-                                // C: 0x2fffffe + 0x77fffff; MIPS 0x8004A9C0/0x8004A9B4: 0x2fffffe/0x77fffff
-                                if (!(0x2FFFFFFEu < (U32(0x800B4348u + (uint)iVar3) + 0x77FFFFFFu)))
+                                // 8004A9B4–8004A9C0: 0x02FFFFFE e 0x077FFFFF.
+                                if (!(0x02FFFFFEu < (U32(0x800B4348u + (uint)iVar3) + 0x077FFFFFu)))
                                 {
                                     iVar8 = 0;
                                 }

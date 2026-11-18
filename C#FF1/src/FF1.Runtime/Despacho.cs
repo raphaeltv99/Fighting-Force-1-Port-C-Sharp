@@ -15,6 +15,9 @@ public static class Despacho
     /// Parâmetros: endereço, argumentos. Retorna v0.</summary>
     public static Func<uint, uint[], uint> ChamarOriginal;
 
+    /// <summary>Desativa o fallback MIPS. No modo nativo, endereços sem C# devem falhar explicitamente.</summary>
+    public static void DesativarOriginal() => ChamarOriginal = null;
+
     /// <summary>Normaliza para KSEG0 (0x80000000 | endereço físico).</summary>
     public static uint Normalizar(uint endereco) => 0x80000000u | (endereco & 0x1FFFFFFF);
 

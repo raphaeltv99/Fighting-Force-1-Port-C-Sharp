@@ -151,8 +151,17 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T10.13 Catálogo e substituição opcional de texturas HD externas
 - [x] T10.14 Acabamento, comparação longa e limite documentado para retomar a Fase 9
 
+## Fase 11 — Modo nativo (`docs/fases/FASE_11_MODO_NATIVO.md`)
+- [x] T11.1 Fundação: startup C# direto e diagnóstico estrito sem fallback MIPS
+- [ ] T11.2 Fechar entradas internas e callbacks do bootstrap até chegar às pontes `Spu*`
+- [ ] T11.3 Remover as 15 pontes MIPS das rotinas `Spu*`
+- [ ] T11.4 Comparador nativo e smoke tests de 300/3.000/20.000 quadros
+- [ ] T11.5 Roteiros longos nativos: fase1, reset e demo iguais à referência
+- [ ] T11.6 Tornar o modo nativo o padrão e manter o híbrido para diagnóstico
+
 ## Futuro — Modo nativo
-- O porte integral T9.2–T9.5 foi concluído; boot nativo e remoção do interpretador permanecem planejados.
+- O porte integral T9.2–T9.5 foi concluído. A execução nativa está em andamento na Fase 11; a remoção
+  definitiva do interpretador só será considerada depois dos três roteiros longos idênticos à referência.
 
 ---
 
@@ -304,3 +313,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-18 | T9.4 (lote 55) | 2 funções, fechando N17 em 2/2: 80015C6C main e 80052484. Corrigidas retroativamente as molduras MIPS completas de 8001A3F8/8001D640/80058634/800532B8/80014A34, exigidas quando chamadas aninhadas observam a pilha residual. Em main, a emulação distingue a retomada posterior ao setjmp feita por longjmp dos saltos normais para 80015CEC, que executam setjmp novamente e salvam S0–S5 persistentes. | CONFERÊNCIA OK; suíte 8481/8481; fase1 3000/3000 IGUAIS; ambas as funções VERIFICADO.
 2026-11-18 | T9.4 (lote 56) | 1 função, fechando N18 em 1/1 e a fila: 80050D98. A rotina de opções usa moldura MIPS de 384 bytes, buffers nos offsets originais, escalas de tabelas e bytes signed/unsigned confirmados no assembly; corrigida a leitura de 80093D6F para lbu, sem extensão de sinal. | CONFERÊNCIA OK; comparação isolada 32000/32000; lote integral IGUAIS em fase1 (41400) e reset (29000); fila: VERIFICADO 494, FEITO 437, PENDENTE 0, BLOQUEADO 0.
 2026-11-18 | T9.5 | Fechamento do porte integral N00–N18, com 931/931 funções concluídas e nenhuma pendência ou bloqueio. | fase1 41400/41400, reset 29000/29000 e demo 20000/20000 IGUAIS; suíte final 8481 aprovados, 0 falhas.
+2026-11-18 | T11.1 | Criada a fundação do modo nativo estrito: `Boot` carrega os dados do GAME.EXE, reproduz BSS/SP/GP/FP/RA do startup comprovado e entra diretamente em `Jogo.main()` sem instalar `Mips.Chamar`; opções exclusivas do híbrido são rejeitadas e qualquer endereço sem implementação C# gera diagnóstico explícito. Dois testes cobrem startup e despacho sem fallback. O primeiro bloqueio real é a entrada interna/callback de VSync `0x8006467C`, registrada por `FUN_8005748c`; por isso T11.2 passa a fechar callbacks do bootstrap antes das 15 pontes SPU. O build limpo também revelou e corrigiu duas traduções antigas: o booleano de `8001B2C4` e três constantes de máscara em `8004A704`, ambos conferidos contra o MIPS. | Build Release: 0 avisos/0 erros; suíte: 8483/8483; híbrido: 1 quadro concluído; nativo: entrada direta em C# e parada esperada em `0x8006467C`; `fila.py conferir`: OK nas duas funções corrigidas; regressão longa: fase1 41400/41400 e reset 29000/29000 IGUAIS.
