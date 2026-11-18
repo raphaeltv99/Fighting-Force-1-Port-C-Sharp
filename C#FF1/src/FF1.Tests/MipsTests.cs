@@ -1366,6 +1366,242 @@ public class MipsTests
             }));
     }
 
+    private static IEnumerable<TestCaseData> CasosAcoes()
+    {
+        foreach (int acao in Enumerable.Range(0, 0xC7))
+        foreach (int modelo in new[] { 0, 1, 2, 3 })
+        foreach (int slot in new[] { 0, 1 })
+            yield return new TestCaseData(acao, modelo, 50, -1, 0, slot, -1);
+        foreach (int acao in new[] { 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0x10, 0x11, 0x13, 0x14, 0x15, 0x4A, 0xA9 })
+        foreach (int modelo in new[] { 0, 1, 2, 3 })
+        foreach (int vida in new[] { -32768, 0, 1, 50 })
+        foreach (int entrada in new[] { 0, 1, 4, 5 })
+        foreach (int quadro in new[] { -1, 0 })
+            yield return new TestCaseData(acao, modelo, vida, 4, entrada, 0, quadro);
+    }
+
+    [TestCaseSource(nameof(CasosAcoes))]
+    public void Acoes_do_jogador_preservam_estado_MIPS(int acao, int modelo, int vidaAlvo, int vinculo, int entrada, int slot, int quadroAtual)
+    {
+        var chamarOriginal = Despacho.ChamarOriginal;
+        bool interceptar = Mips.InterceptarCSharp;
+        byte[]? original = null;
+        try
+        {
+            foreach (bool csharp in new[] { false, true })
+            {
+                PrepararGame();
+                Mips.InterceptarCSharp = csharp;
+                Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+                Despacho.ChamarOriginal = Mips.Chamar;
+                Mem.Preencher(0x800B4318, 0, 8 * 0xF4);
+                for (uint i = 0; i < 8; i++)
+                {
+                    uint personagem = 0x800B4318 + i * 0xF4;
+                    Mem.W16(personagem + 0x34, -1);
+                    Mem.W8(personagem + 0x78, -1);
+                    Mem.W8(personagem + 0x7A, -1);
+                    Mem.W8(personagem + 0x7D, -1);
+                    Mem.W8(personagem + 0x7E, -1);
+                }
+                for (uint i = 0; i < 64; i++) Mem.W32(0x8009A3C8 + i * 0x24, -1);
+                Mem.W32(0x800940B0, slot + 1);
+                Mem.W32(0x80093DD0, 1000);
+                Mem.W32(0x80093D5C, 0);
+                Mem.W32(0x80093E04, 0);
+                Mem.W32(0x800941B8, 0);
+                Mem.W32(0x8009479C, 0);
+                Mem.W32(0x80093550, 0);
+                Mem.W32(0x80093A10, 0);
+                Mem.W32(0x80093A14, 0);
+                Mem.W32(0x80094288, 0);
+                Mem.W32(0x8009428C, 1);
+                Mem.Preencher(0x80094100, 0, 12);
+                Mem.W32(0x80093FF8 + (uint)slot * 4, 0);
+                Mem.W8(0x80093D6E, -1);
+                // O handler mínimo isola as transições, sem simular avanço da animação.
+                Mem.W32(0x801D0000, 0x03E00008);
+                Mem.W32(0x801D0004, 0);
+                for (uint i = 0; i < 0x200; i++)
+                {
+                    Mem.W32(0x800BB9B0 + i * 4, 0x801D0000);
+                    Mem.W32(0x801C1000 + i * 4, 0x801C2000);
+                    Mem.W16(0x800B39A0 + i * 2, 2);
+                }
+                for (uint i = 0; i < 4; i++) Mem.W32(0x800B3BE8 + i * 4, 0x801C1000);
+                uint ator = 0x800B4318 + (uint)slot * 0xF4;
+                uint alvo = 0x800B4318 + 4 * 0xF4;
+                Mem.W16(ator + 0x34, modelo);
+                Mem.W16(ator + 0x42, 50);
+                Mem.W16(ator + 0x48, 100);
+                Mem.W32(ator, 0x801C2000);
+                Mem.W32(ator + 4, quadroAtual);
+                Mem.W32(ator + 0xC, acao);
+                Mem.W16(ator + 0x38, 0x100);
+                Mem.W16(ator + 0x3E, 0x2000);
+                Mem.W8(ator + 0x7A, vinculo);
+                Mem.W8(ator + 0x83, 0);
+                Mem.W16(alvo + 0x34, 0);
+                Mem.W16(alvo + 0x42, vidaAlvo);
+                Mem.W8(alvo + 0x78, slot);
+                Mem.W32(alvo + 0x80, 0x77665544);
+                if (entrada != 0)
+                {
+                    if ((entrada & 1) != 0) Mem.W8(0x80094100 + (uint)slot * 6, 2);
+                    if ((entrada & 4) != 0) Mem.W8(0x80094102 + (uint)slot * 6, 2);
+                }
+                Mem.W32(0x8009A3C8, 0x203);
+                Mem.W32(0x8009A3D0, 0);
+                if (acao is 0x9F or 0xA1 or 0xC5) Mem.W8(ator + 0x7E, 0);
+                if (acao == 0xA3) Mem.W8(ator + 0x7D, 0);
+                foreach (uint origem in new[] { 0x800BA228u, 0x800BA248u, 0x800BA294u, 0x800BA2DCu })
+                {
+                    Mem.W32(origem + (uint)slot * 0x1F8, 100 << 16);
+                    Mem.W32(origem + (uint)slot * 0x1F8 + 4, -20 << 16);
+                    Mem.W32(origem + (uint)slot * 0x1F8 + 8, 30 << 16);
+                }
+                uint sp = Cpu.R[Cpu.SP];
+                if (csharp) FF1.Game.Jogo.FUN_80024008();
+                else Mips.Chamar(0x80024008);
+                Assert.That(Cpu.R[Cpu.SP], Is.EqualTo(sp));
+                if (acao == 0xA9 && modelo == 2 && vinculo == 4 && vidaAlvo > 0 && (entrada & 1) != 0 && quadroAtual == 0)
+                    Assert.That(Mem.U32(alvo + 0x80), Is.EqualTo(0x77660044u + (uint)slot * 0x100));
+                if (!csharp) original = Mem.Ram[..0x1E0000];
+                else
+                {
+                    var diferencas = Enumerable.Range(0, 0x1E0000).Where(i => original![i] != Mem.Ram[i]).Take(12).Select(i => $"{0x80000000u + i:X8}: {original![i]:X2}/{Mem.Ram[i]:X2}").ToArray();
+                    Assert.That(diferencas, Is.Empty, string.Join(", ", diferencas));
+                }
+            }
+        }
+        finally
+        {
+            Mips.InterceptarCSharp = interceptar;
+            Despacho.ChamarOriginal = chamarOriginal;
+            Despacho.Limpar();
+            Gte.Reiniciar();
+        }
+    }
+
+    [Test, Combinatorial]
+    public void Obstaculo_usa_coordenadas_explicitas_e_retorna_short_com_sinal(
+        [Values(false, true)] bool csharp,
+        [Values(false, true)] bool dentro,
+        [Values(-200, 100)] int x,
+        [Values(-32768, 0, 32767)] int altura)
+    {
+        PrepararGame();
+        var chamarOriginal = Despacho.ChamarOriginal;
+        bool interceptar = Mips.InterceptarCSharp;
+        Mips.InterceptarCSharp = csharp;
+        try
+        {
+            Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+            Despacho.ChamarOriginal = Mips.Chamar;
+            const uint objeto = 0x8009EC70;
+            Mem.Preencher(objeto, 0, 0x18);
+            Mem.W16(objeto, (ushort)(x - 1));
+            Mem.W16(objeto + 2, unchecked((ushort)-31));
+            Mem.W16(objeto + 4, (ushort)(x + 1));
+            Mem.W16(objeto + 6, unchecked((ushort)-29));
+            Mem.W16(objeto + 0xC, 3);
+            Mem.W16(objeto + 0x12, (ushort)altura);
+            Mem.W32(0x8009479C, 1);
+            Mem.W32(0x80093D04, uint.MaxValue);
+            Cpu.R[Cpu.A0] = 0x12340000;
+            Cpu.R[Cpu.A1] = 0x56780000;
+            int entradaX = (dentro ? x : x + 1) << 16;
+            int resultado = csharp
+                ? FF1.Game.Jogo.FUN_80023fd0(entradaX, -30 << 16)
+                : (int)Mips.Chamar(0x80023FD0, (uint)entradaX, unchecked((uint)(-30 << 16)));
+            Assert.That(resultado, Is.EqualTo(dentro ? altura : 0));
+            Assert.That(Mem.U32(0x80093D04), Is.EqualTo(dentro ? objeto : uint.MaxValue));
+        }
+        finally
+        {
+            Mips.InterceptarCSharp = interceptar;
+            Despacho.ChamarOriginal = chamarOriginal;
+            Despacho.Limpar();
+            Gte.Reiniciar();
+        }
+    }
+
+    [Test, Combinatorial]
+    public void Efeitos_de_disparo_preservam_seis_vetores_transformados(
+        [Values(false, true)] bool csharp,
+        [Values(0, 1)] int slot,
+        [Values(0, 0x2000, 0x4000, 0x8000, 0xE000)] int flags,
+        [Values(0, 2)] int bloqueio)
+    {
+        PrepararGame();
+        var chamarOriginal = Despacho.ChamarOriginal;
+        bool interceptar = Mips.InterceptarCSharp;
+        Mips.InterceptarCSharp = csharp;
+        try
+        {
+            Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+            Despacho.ChamarOriginal = Mips.Chamar;
+            Mem.Preencher(0x800B4318, 0, 8 * 0xF4);
+            Mem.W32(0x8009479C, 0);
+            Mem.W32(0x80093550, 0);
+            Mem.W8(0x80093D6E, 0xFF);
+            Mem.W32(0x8008D494, 0x801C1000);
+            uint matriz = 0x800BA254 + (uint)slot * 0x1F8;
+            foreach (uint endereco in new[] { 0x801C1000u, matriz })
+            {
+                Mem.Preencher(endereco, 0, 32);
+                Mem.W16(endereco, 0x1000);
+                Mem.W16(endereco + 8, 0x1000);
+                Mem.W16(endereco + 16, 0x1000);
+            }
+            Mem.W32(matriz + 20, 1 << 16);
+            Mem.W32(matriz + 24, 2 << 16);
+            Mem.W32(matriz + 28, 3 << 16);
+            Mem.W32(0x8008D490, 0);
+            Mem.W32(0x8008D4A4, 11 << 16);
+            Mem.W32(0x8008D4A8, 12 << 16);
+            Mem.W32(0x8008D4AC, 13 << 16);
+            int[] vetores = { 100, -20, 30, 0, 4, 5, -6, 0, -40, 50, -60, 0, 7, -8, 9, 0, 11, 12, 13, 0, -14, 15, -16, 0 };
+            for (int i = 0; i < vetores.Length; i++)
+                Mem.W32(0x800923B4 + (uint)i * 4, (uint)(vetores[i] << 16));
+            Mem.W32(0x800B4334 + (uint)slot * 0xF4, (uint)flags);
+            Mem.W32(0x800B4400 + (uint)slot * 0xF4, (uint)bloqueio);
+            for (uint i = 0; i < 4; i++) Mem.W32(0x8009D1F4 + i * 0x24, uint.MaxValue);
+            Mem.Preencher(Cpu.R[Cpu.SP] - 0x200, 0xA5, 0x200);
+
+            if (csharp) Despacho.Chamar(0x8004E7E8, (uint)slot);
+            else Mips.Chamar(0x8004E7E8, (uint)slot);
+
+            uint efeito = 0x8009D1F4;
+            int[] tipos = { 0x6C, 0x6A, 0x6B };
+            int[] translacao = { 12, 14, 16 };
+            for (int par = 0; par < 3; par++)
+            {
+                if (bloqueio != 0 || (flags & (0x2000 << par)) == 0) continue;
+                Assert.That(Mem.U32(efeito), Is.EqualTo(0x36Eu));
+                Assert.That(Mem.U16(efeito + 0x16), Is.EqualTo(tipos[par]));
+                for (int eixo = 0; eixo < 3; eixo++)
+                {
+                    Assert.That(Mem.S32(efeito + 4 + (uint)eixo * 4), Is.EqualTo((vetores[par * 8 + 4 + eixo] + translacao[eixo]) << 16));
+                    Assert.That(Mem.S16(efeito + 0x10 + (uint)eixo * 2), Is.EqualTo(vetores[par * 8 + eixo] - vetores[par * 8 + 4 + eixo]));
+                }
+                Assert.That(Mem.U32(efeito + 0x18), Is.EqualTo(0x1000080u));
+                Assert.That(Mem.U32(efeito + 0x1C), Is.EqualTo(0xC0C0C0u));
+                efeito += 0x24;
+            }
+            Assert.That(Mem.U32(efeito), Is.EqualTo(uint.MaxValue));
+            Assert.That(Mem.U32(0x800B43C4 + (uint)slot * 0xF4), Is.Zero);
+            Assert.That(Mem.U32(0x8008D494), Is.EqualTo(0x801C1000u));
+        }
+        finally
+        {
+            Mips.InterceptarCSharp = interceptar;
+            Despacho.ChamarOriginal = chamarOriginal;
+            Despacho.Limpar();
+            Gte.Reiniciar();
+        }
+    }
+
     private static void PrepararGame()
     {
         Mem.Zerar();
