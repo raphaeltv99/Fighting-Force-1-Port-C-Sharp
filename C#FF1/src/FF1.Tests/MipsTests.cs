@@ -1964,6 +1964,177 @@ public class MipsTests
         }
     }
 
+    private static IEnumerable<TestCaseData> CasosRecuperacaoN12()
+    {
+        foreach (uint endereco in new[] { 0x80053298u, 0x80053CA0u, 0x80053DD0u, 0x80054474u })
+        foreach (int slot in new[] { 2, 3 })
+        foreach (int quadro in new[] { -1, 0 })
+        foreach (int acao in new[] { 0x45, 0x96 })
+            yield return new TestCaseData(endereco, slot, quadro, acao, 0x801C1000u, 50, 0, -1, 1000, -1, 0u, 0, -1);
+        foreach (int slot in new[] { 2, 3 })
+        foreach (int quadro in new[] { -1, 0 })
+        foreach (int arma in new[] { -1, 0, 498, 499, 500, 503, 504, -2 })
+        foreach (uint semente in new[] { 0u, 1u, 3u, 4u })
+            yield return new TestCaseData(0x80053A70u, slot, quadro, 0x45, 0x801C1000u, 50, 0, -1, 1000, arma, semente, 0, -1);
+        foreach (int slot in new[] { 2, 3 })
+        foreach (int quadro in new[] { -1, 0 })
+        foreach (int vinculo in new[] { -1, 4 })
+        foreach (int hp in new[] { -1, 0, 1, 50 })
+        foreach (int contador in new[] { -1, 32, 33, 34 })
+            yield return new TestCaseData(0x80053E1Cu, slot, quadro, 0x45, 0x801C1000u, hp, contador, vinculo, 1000, -1, 0u, 0, -1);
+        foreach (int slot in new[] { 2, 3 })
+        foreach (int quadro in new[] { -1, 0 })
+        foreach (uint tabela in new[] { 0x80082A08u, 0x80082E8Cu, 0x80083794u, 0x800849A4u, 0x801C1000u })
+        foreach (int acao in new[] { 0xB5, 0xB7, 0x8E, 0x8C, 0x9A, 0xB6, 0xF1, 0xB8, 0x8D, 0xBC, 0x94, 0xBD, 0x119, 0x45 })
+            yield return new TestCaseData(0x80053FC4u, slot, quadro, acao, tabela, 50, 0, 4, 1000, -1, 0u, 0, -1);
+        foreach (int slot in new[] { 2, 3 })
+        foreach (int quadro in new[] { -1, 0 })
+        foreach (int vinculo in new[] { -1, 4 })
+        foreach (int hp in new[] { -1, 0, 1, 50, 100 })
+        foreach (int prazo in new[] { 999, 1000, 1001 })
+            yield return new TestCaseData(0x80053FC4u, slot, quadro, 0xB5, 0x801C1000u, hp, 0, vinculo, prazo, -1, 0u, 0, -1);
+        foreach (int slot in new[] { 2, 3 })
+        foreach (int quadro in new[] { -1, 0 })
+        foreach (int categoria in new[] { 0, 1, 4 })
+        foreach (int alvo in new[] { -1, 4 })
+        foreach (int angulo in new[] { 0, 0x3FF, 0x7FF })
+            yield return new TestCaseData(0x800544E4u, slot, quadro, 0x45, 0x801C1000u, 50, angulo, -1, 1000, -1, 0u, categoria, alvo);
+        foreach (int slot in new[] { 2, 3 })
+        foreach (int quadro in new[] { -1, 0 })
+        foreach (int acao in new[] { 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x45 })
+            yield return new TestCaseData(0x80055100u, slot, quadro, acao, 0x801C1000u, 50, 0, -1, 1000, -1, 0u, 0, -1);
+        foreach (int slot in new[] { 2, 3 })
+        foreach (int quadro in new[] { -1, 0 })
+        foreach (int acao in new[] { 0xD0, 0xD1, 0xD2, 0x45 })
+        foreach (int categoria in new[] { 0, 1, 4 })
+        foreach (int alvo in new[] { -1, 4 })
+        foreach (int acaoAlvo in new[] { 0x43, 0x44 })
+            yield return new TestCaseData(0x800551F0u, slot, quadro, acao, 0x801C1000u, 50, acaoAlvo, -1, 1000, -1, 0u, categoria, alvo);
+    }
+
+    [TestCaseSource(nameof(CasosRecuperacaoN12))]
+    public void Recuperacao_N12_preserva_armas_vida_prazos_e_modelos_MIPS(uint endereco, int slot, int quadro, int acao, uint tabela, int hp, int contador, int vinculo, int prazo, int arma, uint semente, int categoria, int alvo)
+    {
+        var chamarOriginal = Despacho.ChamarOriginal;
+        bool interceptar = Mips.InterceptarCSharp;
+        byte[]? original = null;
+        try
+        {
+            foreach (bool csharp in new[] { false, true })
+            {
+                PrepararGame();
+                Mips.InterceptarCSharp = csharp;
+                Despacho.Registrar(typeof(FF1.Game.Jogo).Assembly);
+                Despacho.ChamarOriginal = Mips.Chamar;
+                Mem.Preencher(0x800B4318, 0, 8 * 0xF4);
+                for (uint i = 0; i < 8; i++)
+                {
+                    uint personagem = 0x800B4318 + i * 0xF4;
+                    Mem.W16(personagem + 0x34, 0);
+                    Mem.W16(personagem + 0x42, 50);
+                    Mem.W16(personagem + 0x48, 100);
+                    Mem.W8(personagem + 0x78, -1);
+                    Mem.W8(personagem + 0x7A, -1);
+                    Mem.W8(personagem + 0x7D, -1);
+                    Mem.W8(personagem + 0x7E, -1);
+                    Mem.W32(personagem + 0xC8, 0x45);
+                    Mem.W32(personagem + 0xB4, 0x801C0000);
+                    Mem.W32(personagem + 0xB8, 1);
+                }
+                Mem.W8(0x801C000A, 37);
+                Mem.W32(0x800940B0, 0);
+                Mem.W32(0x80093DD0, 1000);
+                Mem.W32(0x80093D24, 10);
+                Mem.W32(0x8009479C, 0);
+                Mem.W32(0x80093550, 0);
+                Mem.W32(0x80093A10, 0);
+                Mem.W32(0x80093A14, 0);
+                Mem.W8(0x80093D6E, -1);
+                Mem.W32(0x80094E88, semente);
+                Mem.W32(0x80084F84, 1);
+                Mem.W32(0x80084F88, 0x801C0010);
+                Mem.W32(0x80084F8C, 0x801C0020);
+                Mem.W32(0x801C0010, 1);
+                Mem.W32(0x801C0020, 0);
+                Mem.W32(0x801C0024, 0x45);
+                Mem.W32(0x801C0028, 50);
+                for (uint i = 0; i < 0x100; i++)
+                {
+                    Mem.W32(tabela + i * 4, 0x801C2000);
+                    Mem.W16(0x800B39A0 + i * 2, 2);
+                }
+                Mem.W32(0x800B3BE8, tabela);
+                uint ator = 0x800B4318 + (uint)slot * 0xF4;
+                Mem.W32(ator + 4, quadro);
+                Mem.W32(ator + 0xC, acao);
+                Mem.W32(ator + 0x28, -300 << 16);
+                Mem.W32(ator + 0x2C, -90 << 16);
+                Mem.W32(ator + 0x30, 200 << 16);
+                Mem.W16(ator + 0x38, endereco == 0x800544E4 ? contador : 0x123);
+                Mem.W16(ator + 0x42, hp);
+                Mem.W16(ator + 0x4A, contador);
+                Mem.W8(ator + 0x7A, vinculo);
+                Mem.W32(ator + 0xA4, categoria);
+                Mem.W32(ator + 0xA8, alvo);
+                Mem.W32(ator + 0xB0, prazo);
+                if (vinculo >= 0) Mem.W8(0x800B4390 + (uint)vinculo * 0xF4, slot);
+                if (alvo >= 0)
+                {
+                    uint outro = 0x800B4318 + (uint)alvo * 0xF4;
+                    Mem.W32(outro + 0xC, contador);
+                    Mem.W32(outro + 0x28, 500 << 16);
+                    Mem.W32(outro + 0x30, -700 << 16);
+                }
+                if (arma != -1)
+                {
+                    Mem.W8(ator + 0x7E, 3);
+                    Mem.W32(0x8009A3C8 + 3 * 0x24, arma == -2 ? uint.MaxValue : (uint)arma);
+                }
+                Cpu.R[Cpu.A0] = 0x12340000;
+                uint sp = Cpu.R[Cpu.SP];
+                if (csharp)
+                {
+                    switch (endereco)
+                    {
+                        case 0x80053298: FF1.Game.Jogo.FUN_80053298(slot); break;
+                        case 0x80053A70: FF1.Game.Jogo.FUN_80053a70(slot); break;
+                        case 0x80053CA0: FF1.Game.Jogo.FUN_80053ca0(slot); break;
+                        case 0x80053DD0: FF1.Game.Jogo.FUN_80053dd0(slot); break;
+                        case 0x80053E1C: FF1.Game.Jogo.FUN_80053e1c(slot); break;
+                        case 0x80053FC4: FF1.Game.Jogo.FUN_80053fc4(slot); break;
+                        case 0x80054474: FF1.Game.Jogo.FUN_80054474(slot); break;
+                        case 0x800544E4: FF1.Game.Jogo.FUN_800544e4(slot); break;
+                        case 0x80055100: FF1.Game.Jogo.FUN_80055100(slot); break;
+                        case 0x800551F0: FF1.Game.Jogo.FUN_800551f0(slot); break;
+                    }
+                }
+                else Mips.Chamar(endereco, (uint)slot);
+                Assert.That(Cpu.R[Cpu.SP], Is.EqualTo(sp));
+                if (endereco is 0x80053E1C or 0x80053FC4)
+                {
+                    Assert.That(Mem.S8(ator + 0x7A), Is.EqualTo(-1));
+                    if (vinculo >= 0) Assert.That(Mem.S8(0x800B4390 + (uint)vinculo * 0xF4), Is.EqualTo(-1));
+                    Assert.That(Mem.S32(0x80093D24), Is.EqualTo(endereco == 0x80053FC4 || quadro == -1 && hp < 1 ? 11 : 10));
+                }
+                if (endereco == 0x80053FC4 && quadro == -1 && hp > 0 && prazo < 1000)
+                    Assert.That(Mem.S32(ator + 0xB0), Is.EqualTo(1001 + 37 * (100 - hp) / 100));
+                if (!csharp) original = Mem.Ram[..0x1E0000];
+                else
+                {
+                    var diferencas = Enumerable.Range(0, 0x1E0000).Where(i => original![i] != Mem.Ram[i]).Take(12).Select(i => $"{0x80000000u + i:X8}: {original![i]:X2}/{Mem.Ram[i]:X2}").ToArray();
+                    Assert.That(diferencas, Is.Empty, string.Join(", ", diferencas));
+                }
+            }
+        }
+        finally
+        {
+            Mips.InterceptarCSharp = interceptar;
+            Despacho.ChamarOriginal = chamarOriginal;
+            Despacho.Limpar();
+            Gte.Reiniciar();
+        }
+    }
+
     private static void PrepararGame()
     {
         Mem.Zerar();
