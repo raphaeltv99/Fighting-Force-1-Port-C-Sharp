@@ -50,6 +50,14 @@ alcançar. Pronto quando 3.000 quadros do título não tentam chamar MIPS.
 Estender a comparação para selecionar `--modo nativo`, preservando a referência MIPS pura. Validar
 300, 3.000 e 20.000 quadros e registrar o primeiro quadro divergente sempre que houver correção.
 
+**Resultado:** criado `ferramentas/comparar_nativo.ps1` (arquivo novo; `comparar_quadros.ps1` ficou
+inalterado), que compara `--modo nativo` com a mesma referência MIPS pura e o mesmo cache. Paradas
+encontradas e corrigidas, na ordem: quadro 3929 (`0x8002DA0C`), quadro 5151 (`0x80030D04`) e quadro
+15235 (`0x80050798`). Os dois primeiros eram rótulos internos gravados como callbacks; foram portadas
+as 55 entradas desse tipo encontradas no C de referência (`EntradasInternas.cs`, teste MIPS=C# com 400
+estados por entrada). `0x80050798` é uma função inteira de 1.328 bytes (tela de escolha de personagem)
+que o Ghidra não criou; o C foi gerado num projeto Ghidra aberto só para leitura e conferido com o MIPS.
+
 ## T11.5 — Roteiros longos
 
 Validar em modo nativo `fase1.txt` (41.400), `reset.txt` (29.000) e `demo.txt` (20.000), todos iguais à
