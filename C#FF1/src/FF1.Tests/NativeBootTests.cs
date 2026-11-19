@@ -83,4 +83,187 @@ public class NativeBootTests
             Despacho.Limpar();
         }
     }
+
+    [TestCase((short)-1)]
+    [TestCase((short)0)]
+    [TestCase((short)1)]
+    [TestCase((short)2)]
+    public void Entrada_interna_8002CDE0_reproduz_MIPS(short contador)
+    {
+        const uint estrutura = 0x80100000;
+        Mem.Zerar();
+        Cpu.Reiniciar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+        PrepararEntrada(estrutura, contador);
+        uint retornoMips = Mips.Chamar(0x8002CDE0, estrutura);
+        byte[] esperado = Enumerable.Range(0, 0x20).Select(i => Mem.U8(estrutura + (uint)i)).ToArray();
+
+        Mem.Preencher(estrutura, 0, 0x20);
+        PrepararEntrada(estrutura, contador);
+        uint retornoCSharp = Jogo.LAB_8002cde0(estrutura);
+        byte[] atual = Enumerable.Range(0, 0x20).Select(i => Mem.U8(estrutura + (uint)i)).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(retornoCSharp, Is.EqualTo(retornoMips));
+            Assert.That(atual, Is.EqualTo(esperado));
+        });
+    }
+
+    private static void PrepararEntrada(uint estrutura, short contador)
+    {
+        Mem.W16(estrutura + 6, unchecked((ushort)-7));
+        Mem.W16(estrutura + 0x0E, 11);
+        Mem.W16(estrutura + 0x16, unchecked((ushort)contador));
+        Mem.W16(estrutura + 0x1A, unchecked((ushort)-13));
+        Mem.W16(estrutura + 0x1C, 17);
+    }
+
+    [TestCase((short)-256, (short)62)]
+    [TestCase((short)-255, (short)63)]
+    [TestCase((short)20, (short)-1)]
+    public void Entrada_interna_8002BEC0_reproduz_MIPS(short velocidadeY, short contador)
+    {
+        const uint estrutura = 0x80100000;
+        Mem.Zerar();
+        Cpu.Reiniciar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+        PrepararEntradaMovimento(estrutura, velocidadeY, contador);
+        uint retornoMips = Mips.Chamar(0x8002BEC0, estrutura);
+        byte[] esperado = Enumerable.Range(0, 0x24).Select(i => Mem.U8(estrutura + (uint)i)).ToArray();
+
+        Mem.Preencher(estrutura, 0, 0x24);
+        PrepararEntradaMovimento(estrutura, velocidadeY, contador);
+        uint retornoCSharp = Jogo.LAB_8002bec0(estrutura);
+        byte[] atual = Enumerable.Range(0, 0x24).Select(i => Mem.U8(estrutura + (uint)i)).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(retornoCSharp, Is.EqualTo(retornoMips));
+            Assert.That(atual, Is.EqualTo(esperado));
+        });
+    }
+
+    private static void PrepararEntradaMovimento(uint estrutura, short velocidadeY, short contador)
+    {
+        Mem.W32(estrutura + 4, 0x00120000);
+        Mem.W32(estrutura + 8, 0x00010000);
+        Mem.W32(estrutura + 0x0C, 0x00230000);
+        Mem.W16(estrutura + 0x10, 0x80);
+        Mem.W16(estrutura + 0x18, unchecked((ushort)-12));
+        Mem.W16(estrutura + 0x1A, unchecked((ushort)contador));
+        Mem.W16(estrutura + 0x20, unchecked((ushort)velocidadeY));
+    }
+
+    [TestCase((short)5)]
+    [TestCase((short)6)]
+    [TestCase((short)-1)]
+    public void Entrada_interna_8002B28C_reproduz_MIPS(short contador)
+    {
+        const uint estrutura = 0x80100000;
+        Mem.Zerar();
+        Cpu.Reiniciar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+        Mem.W32(estrutura, 0x12345678);
+        Mem.W16(estrutura + 0x16, unchecked((ushort)contador));
+        uint retornoMips = Mips.Chamar(0x8002B28C, estrutura);
+        uint estadoMips = Mem.U32(estrutura);
+        ushort contadorMips = Mem.U16(estrutura + 0x16);
+
+        Mem.W32(estrutura, 0x12345678);
+        Mem.W16(estrutura + 0x16, unchecked((ushort)contador));
+        uint retornoCSharp = Jogo.LAB_8002b28c(estrutura);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(retornoCSharp, Is.EqualTo(retornoMips));
+            Assert.That(Mem.U32(estrutura), Is.EqualTo(estadoMips));
+            Assert.That(Mem.U16(estrutura + 0x16), Is.EqualTo(contadorMips));
+        });
+    }
+
+    [TestCase((ushort)6)]
+    [TestCase((ushort)7)]
+    [TestCase(ushort.MaxValue)]
+    public void Entrada_interna_8002B120_reproduz_MIPS(ushort contador)
+    {
+        const uint estrutura = 0x80100000;
+        Mem.Zerar();
+        Cpu.Reiniciar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+        Mem.W32(estrutura, 0x12345678);
+        Mem.W16(estrutura + 0x16, contador);
+        uint retornoMips = Mips.Chamar(0x8002B120, estrutura);
+        uint estadoMips = Mem.U32(estrutura);
+        ushort contadorMips = Mem.U16(estrutura + 0x16);
+
+        Mem.W32(estrutura, 0x12345678);
+        Mem.W16(estrutura + 0x16, contador);
+        uint retornoCSharp = Jogo.LAB_8002b120(estrutura);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(retornoCSharp, Is.EqualTo(retornoMips));
+            Assert.That(Mem.U32(estrutura), Is.EqualTo(estadoMips));
+            Assert.That(Mem.U16(estrutura + 0x16), Is.EqualTo(contadorMips));
+        });
+    }
+
+    [TestCase(0x00010000u, (short)2)]
+    [TestCase(0xDFFF0000u, (short)0)]
+    [TestCase(0xE0010000u, (short)-2)]
+    public void Entrada_interna_8002AC8C_reproduz_MIPS(uint y, short velocidade)
+    {
+        const uint estrutura = 0x80100000;
+        Mem.Zerar();
+        Cpu.Reiniciar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+        Mem.W32(estrutura, 0x12345678);
+        Mem.W32(estrutura + 8, y);
+        Mem.W16(estrutura + 0x20, unchecked((ushort)velocidade));
+        uint retornoMips = Mips.Chamar(0x8002AC8C, estrutura);
+        byte[] esperado = Enumerable.Range(0, 0x24).Select(i => Mem.U8(estrutura + (uint)i)).ToArray();
+
+        Mem.W32(estrutura, 0x12345678);
+        Mem.W32(estrutura + 8, y);
+        Mem.W16(estrutura + 0x20, unchecked((ushort)velocidade));
+        uint retornoCSharp = Jogo.LAB_8002ac8c(estrutura);
+        byte[] atual = Enumerable.Range(0, 0x24).Select(i => Mem.U8(estrutura + (uint)i)).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(retornoCSharp, Is.EqualTo(retornoMips));
+            Assert.That(atual, Is.EqualTo(esperado));
+        });
+    }
+
+    [TestCase((ushort)12, (ushort)0)]
+    [TestCase((ushort)13, (ushort)5)]
+    [TestCase(ushort.MaxValue, ushort.MaxValue)]
+    public void Entrada_interna_8002AE10_reproduz_MIPS(ushort idade, ushort contador)
+    {
+        const uint estrutura = 0x80100000;
+        Mem.Zerar();
+        Cpu.Reiniciar();
+        CarregadorExe.Carregar(CarregadorExeTests.CaminhoGameExe());
+        Mem.W32(estrutura, 0x12345678);
+        Mem.W32(estrutura + 8, 0x00100000);
+        Mem.W16(estrutura + 0x16, idade);
+        Mem.W16(estrutura + 0x1A, contador);
+        uint retornoMips = Mips.Chamar(0x8002AE10, estrutura);
+        byte[] esperado = Enumerable.Range(0, 0x1C).Select(i => Mem.U8(estrutura + (uint)i)).ToArray();
+
+        Mem.W32(estrutura, 0x12345678);
+        Mem.W32(estrutura + 8, 0x00100000);
+        Mem.W16(estrutura + 0x16, idade);
+        Mem.W16(estrutura + 0x1A, contador);
+        uint retornoCSharp = Jogo.LAB_8002ae10(estrutura);
+        byte[] atual = Enumerable.Range(0, 0x1C).Select(i => Mem.U8(estrutura + (uint)i)).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(retornoCSharp, Is.EqualTo(retornoMips));
+            Assert.That(atual, Is.EqualTo(esperado));
+        });
+    }
 }

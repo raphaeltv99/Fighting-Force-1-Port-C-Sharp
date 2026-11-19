@@ -104,6 +104,9 @@ public static partial class PsyQ
         CallbackDrawSync = 0;
     }
 
+    /// <summary>Esvazia a tabela HLE de eventos; usado pelos testes diferenciais.</summary>
+    public static void ReiniciarEventos() => Array.Clear(Eventos);
+
     public static void InterrupcaoVBlank()
     {
         if (!Plataforma.VelocidadeMaxima)
