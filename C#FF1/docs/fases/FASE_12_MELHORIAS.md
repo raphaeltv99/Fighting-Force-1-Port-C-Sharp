@@ -63,6 +63,16 @@ Opção `TEXTURAS EM PERSPECTIVA` (depende de `GEOMETRIA PRECISA`); `--texturas-
 **Verificação:** teste dirigido com triângulo de profundidades diferentes (UV no centro corrigido);
 mesma verificação de comparação, capturas e FPS da T12.1.
 
+**Resultado:** `GeometriaPrecisa.PerspectivaAtiva` + `Gpu.RasterizarTrianguloAlta`: quando os três vértices
+têm profundidade do cache, os pesos baricêntricos são divididos por SZ e renormalizados (UV e cor); sem
+profundidade em algum vértice, interpolação linear. O canônico não muda. Opção na tela Vídeo, liga a
+geometria precisa (e 2x); `ConfiguracaoVideo.TexturasPerspectiva`, `--texturas-perspectiva`. Testes: UV no
+subpixel (50,25; 0,25) do triângulo Z 100/300/100 = 25 com perspectiva, 50 linear e 50 se faltar um Z; VRAM
+canônica idêntica com e sem a opção. Nativo × referência fase1 41400, reset 29000 e demo 20000 IGUAIS com a
+opção desligada e os mesmos hashes de RAM com ela ligada em 2x. Custo: fase1 20000 quadros 2x sem janela
+275,7 s (só geometria) → 294,9 s (+7%; 67,8 quadros/s). Capturas: `capturas/t12-2-*.png` (≈43% dos pixels
+da cena mudam, sem artefatos).
+
 ## T12.3 — Carregamento rápido
 
 **Abordagem:** medir primeiro quantos quadros duram os carregamentos (título → fase 1, troca de fase) e

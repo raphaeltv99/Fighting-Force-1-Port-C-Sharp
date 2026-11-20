@@ -298,6 +298,33 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Texturas_em_perspectiva_sao_opcionais_persistentes_e_ligam_a_geometria_precisa()
+    {
+        // T12.2: desligadas por padrão; persistem; dependem da geometria precisa (que exige 2x).
+        string caminho = Path.Combine(_pasta, "perspectiva.json");
+        var configuracao = new ConfiguracaoUsuario();
+        Assert.That(configuracao.Video.TexturasPerspectiva, Is.False);
+        configuracao.Video.TexturasPerspectiva = true;
+        configuracao.Video.Normalizar();
+        Assert.Multiple(() =>
+        {
+            Assert.That(configuracao.Video.GeometriaPrecisa, Is.True);
+            Assert.That(configuracao.Video.EscalaInterna, Is.EqualTo(2));
+        });
+        ArmazenamentoConfiguracao.Salvar(caminho, configuracao);
+        Assert.That(ArmazenamentoConfiguracao.Carregar(caminho).Video.TexturasPerspectiva, Is.True);
+
+        var limpa = new ConfiguracaoUsuario();
+        Opcoes.Ler(new[] { "--sem-janela", "--texturas-perspectiva" }).AplicarConfiguracao(limpa);
+        Assert.Multiple(() =>
+        {
+            Assert.That(limpa.Video.TexturasPerspectiva, Is.True);
+            Assert.That(limpa.Video.GeometriaPrecisa, Is.True);
+            Assert.That(limpa.Video.EscalaInterna, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
     public void Renderizador_gpu_e_opt_in_persistente_e_pode_ser_forcado_na_linha_de_comando()
     {
         string caminho = Path.Combine(_pasta, "gpu.json");

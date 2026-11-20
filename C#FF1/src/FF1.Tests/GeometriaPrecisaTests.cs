@@ -21,6 +21,7 @@ public class GeometriaPrecisaTests
     public void Depois()
     {
         GeometriaPrecisa.Ativa = false;
+        GeometriaPrecisa.PerspectivaAtiva = false;
         GeometriaPrecisa.Limpar();
         Gpu.ConfigurarEscalaInterna(1);
     }
@@ -123,6 +124,62 @@ public class GeometriaPrecisaTests
             Assert.That(Gpu.VramAltaResolucao[0 * 2048 + 20], Is.EqualTo(0x001F));
             Assert.That(Gpu.Vram, Is.EqualTo(canonicaSem), "a VRAM canônica (a do jogo) não pode mudar");
         });
+    }
+
+    // T12.2 — triângulo texturizado (cru, 15 bits) com profundidades diferentes: (0,0) Z=100 U=0,
+    // (100,0) Z=300 U=100, (0,100) Z=100 U=0. Textura: texel(u, v) = u + 1, então o pixel diz qual U foi lido.
+    // Subpixel 2x (100,0) = ponto (50,25; 0,25): pesos lineares w1 = 0,5025, w2 = 0,0025 → U linear 50,25;
+    // com perspectiva w1' = (0,5025/300) / (0,495/100 + 0,5025/300 + 0,0025/100) = 0,2519 → U 25,19.
+    [TestCase(false, true, 51)]
+    [TestCase(true, true, 26)]
+    [TestCase(true, false, 51)]
+    public void Texturas_em_perspectiva_corrigem_o_UV_e_sem_profundidade_usam_o_linear(
+        bool perspectiva, bool tresVerticesComZ, int esperado)
+    {
+        uint[] triangulo =
+        {
+            0x25000000u, Sxy(0, 0), 0u, Sxy(100, 0), (0x118u << 16) | 100u, Sxy(0, 100), 0u,
+        };
+        Gpu.ConfigurarEscalaInterna(2); ConfigurarAreaTotal();
+        for (int v = 0; v < 256; v++)
+        for (int u = 0; u < 256; u++)
+            Gpu.Vram[(256 + v) * 1024 + 512 + u] = (ushort)(u + 1);
+
+        GeometriaPrecisa.Ativa = true;
+        GeometriaPrecisa.PerspectivaAtiva = perspectiva;
+        GeometriaPrecisa.Registrar(Sxy(0, 0), 0, 0, 100);
+        GeometriaPrecisa.Registrar(Sxy(100, 0), 100, 0, 300);
+        if (tresVerticesComZ) GeometriaPrecisa.Registrar(Sxy(0, 100), 0, 100, 100);
+        ushort[] canonicaAntes = Gpu.Vram.ToArray();
+        Gpu.ExecutarGp0(triangulo);
+        ushort[] canonicaLinear = Gpu.Vram.ToArray();
+
+        Assert.That(Gpu.VramAltaResolucao[0 * 2048 + 100], Is.EqualTo(esperado));
+        // O canônico desenha sempre igual (linear); a opção só atua na VRAM ampliada.
+        Assert.That(canonicaLinear[0 * 1024 + 50], Is.EqualTo(51));
+        Assert.That(canonicaAntes, Is.Not.EqualTo(canonicaLinear));
+    }
+
+    [Test]
+    public void Texturas_em_perspectiva_nao_mudam_a_vram_canonica()
+    {
+        uint[] triangulo = { 0x25000000u, Sxy(0, 0), 0u, Sxy(100, 0), (0x118u << 16) | 100u, Sxy(0, 100), 0u };
+        ushort[] Desenhar(bool perspectiva)
+        {
+            Array.Clear(Gpu.Vram);
+            Gpu.ConfigurarEscalaInterna(1);
+            Gpu.ConfigurarEscalaInterna(2); ConfigurarAreaTotal();
+            for (int u = 0; u < 256; u++) Gpu.Vram[256 * 1024 + 512 + u] = (ushort)(u + 1);
+            GeometriaPrecisa.Limpar();
+            GeometriaPrecisa.Ativa = true;
+            GeometriaPrecisa.PerspectivaAtiva = perspectiva;
+            GeometriaPrecisa.Registrar(Sxy(0, 0), 0, 0, 100);
+            GeometriaPrecisa.Registrar(Sxy(100, 0), 100, 0, 300);
+            GeometriaPrecisa.Registrar(Sxy(0, 100), 0, 100, 100);
+            Gpu.ExecutarGp0(triangulo);
+            return Gpu.Vram.ToArray();
+        }
+        Assert.That(Desenhar(true), Is.EqualTo(Desenhar(false)));
     }
 
     private static void PrepararRtpt()

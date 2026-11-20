@@ -88,6 +88,12 @@ ampliado usa a posição de tela com fração que o GTE calcula antes de arredon
 polígonos. Exige escala interna ≥ 2 (ligar em 1x sobe para 2x; voltar a 1x desliga a opção). Só a
 apresentação muda: RAM e VRAM canônicas ficam iguais à referência.
 
+T12.2 acrescentou **TEXTURAS EM PERSPECTIVA** (desligadas por padrão; `--texturas-perspectiva`): no
+rasterizador ampliado, UV e cor são interpolados com correção de perspectiva usando a profundidade (SZ) que a
+geometria precisa guarda; chão e paredes deixam de entortar. Ligar a opção liga a geometria precisa (e 2x);
+desligar a geometria ou voltar a 1x desliga a perspectiva. Triângulos com algum vértice sem profundidade
+conhecida (por exemplo, 2D/HUD) usam a interpolação linear de sempre. Também só apresentação.
+
 ## 6. Saves
 
 Os cartões atuais ficam em `saves/bu00` e `saves/bu10` junto ao executável. O launcher passará a escolher

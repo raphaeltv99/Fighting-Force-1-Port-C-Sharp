@@ -102,6 +102,10 @@ public static partial class Gpu
         int topo = (int)Math.Max(Math.Max(Math.Floor(Math.Min(v0.YR, Math.Min(v1.YR, v2.YR)) * s), AreaY1 * s), 0);
         int baseLinha = (int)Math.Min(Math.Min(Math.Ceiling(Math.Max(v0.YR, Math.Max(v1.YR, v2.YR)) * s), (AreaY2 + 1) * s), 512 * s) - 1;
         if (esquerda > direita || topo > baseLinha) return;
+        // T12.2: com os três vértices vindos do GTE (profundidade conhecida), UV e cor são interpolados com
+        // correção de perspectiva (pesos divididos por SZ). Sem profundidade, a interpolação linear de sempre.
+        bool perspectiva = GeometriaPrecisa.PerspectivaAtiva && v0.Z > 0 && v1.Z > 0 && v2.Z > 0;
+        double iz0 = perspectiva ? 1.0 / v0.Z : 0, iz1 = perspectiva ? 1.0 / v1.Z : 0, iz2 = perspectiva ? 1.0 / v2.Z : 0;
 
         for (int hy = topo; hy <= baseLinha; hy++)
         for (int hx = esquerda; hx <= direita; hx++)
@@ -110,6 +114,11 @@ public static partial class Gpu
             double e0 = ArestaReal(v1, v2, px, py), e1 = ArestaReal(v2, v0, px, py), e2 = ArestaReal(v0, v1, px, py);
             if (!DentroReal(e0, v1, v2) || !DentroReal(e1, v2, v0) || !DentroReal(e2, v0, v1)) continue;
             double w0 = e0 / area, w1 = e1 / area, w2 = e2 / area;
+            if (perspectiva)
+            {
+                double q0 = w0 * iz0, q1 = w1 * iz1, q2 = w2 * iz2, soma = q0 + q1 + q2;
+                w0 = q0 / soma; w1 = q1 / soma; w2 = q2 / soma;
+            }
             ushort pixel; bool texelSemi = false;
             if (texturizado)
             {

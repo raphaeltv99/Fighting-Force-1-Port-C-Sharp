@@ -51,7 +51,9 @@ public static class Boot
             Gpu.ConfigurarEscalaInterna(o.Configuracao?.Video.EscalaInterna ?? 1);
             GeometriaPrecisa.Limpar();
             GeometriaPrecisa.Ativa = o.Configuracao?.Video.GeometriaPrecisa == true && Gpu.EscalaInterna > 1;
+            GeometriaPrecisa.PerspectivaAtiva = GeometriaPrecisa.Ativa && o.Configuracao?.Video.TexturasPerspectiva == true;
             if (GeometriaPrecisa.Ativa) Log.Info("Geometria precisa ligada (T12.1, só apresentação).");
+            if (GeometriaPrecisa.PerspectivaAtiva) Log.Info("Texturas em perspectiva ligadas (T12.2, só apresentação).");
             PsyQ.ConfigurarPastaCartoes(o.Configuracao?.Saves.PastaPerfilAtivo);
 
             using var imagem = new ImagemCd(Path.Combine(o.PastaDados, "DISC01.bin"));
@@ -134,6 +136,7 @@ public static class Boot
             Roteador.LogHardware = false;
             Gpu.ConfigurarEscalaInterna(1);
             GeometriaPrecisa.Ativa = false;
+            GeometriaPrecisa.PerspectivaAtiva = false;
             GeometriaPrecisa.Limpar();
             PsyQ.ConfigurarPastaCartoes(null);
         }

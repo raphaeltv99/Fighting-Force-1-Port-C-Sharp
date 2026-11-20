@@ -21,6 +21,9 @@ public static class GeometriaPrecisa
     private static long _vblank;
 
     public static bool Ativa { get; set; }
+    /// <summary>T12.2: o rasterizador ampliado usa a profundidade (Z) para interpolar UV e cor em perspectiva.
+    /// Só tem efeito com <see cref="Ativa"/>, que é quem fornece o Z.</summary>
+    public static bool PerspectivaAtiva { get; set; }
     public static int Quantidade => _vertices.Count;
     /// <summary>Diagnóstico: consultas do rasterizador que acharam / não acharam vértice preciso.</summary>
     public static long Acertos { get; private set; }
