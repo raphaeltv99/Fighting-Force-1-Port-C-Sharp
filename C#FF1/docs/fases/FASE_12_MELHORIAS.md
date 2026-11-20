@@ -85,6 +85,20 @@ não forçar.
 gravados por quadro dessincronizam. Verificação com a opção ligada: os mesmos arquivos lidos na mesma
 ordem (log do CD), carregamentos medidos antes/depois, demo de 20000 quadros sem erro. Desligada: regra 2.
 
+**Resultado (medição; nenhuma opção criada):** o CD emulado não tem espera. `CdRead` copia os setores na
+hora e `CdSync`/`CdReadSync` respondem "pronto" (`PsyQ.Cd.cs`). O relógio do jogo é virtual (avança por
+quadro, `Plataforma.Ciclos`), e no modo nativo o código do jogo não consome tempo emulado. Medição com log
+temporário em `CdRead` (removido), sem janela, roteiro por quadro:
+- fase1 41400: 17 rajadas de leitura. Cada fase (MVS, INT, STAGE, SAMPS, MODELS, CHARS; cerca de 1000
+  setores) é lida em **12 quadros (0,2 s)**. A tela inicial (FE) e a cena (C1) levam 6 quadros. As maiores
+  rajadas, após o reset, levam 38 e 72 quadros (0,6 e 1,2 s).
+- demo 20000: 31 rajadas, todas entre 0 e 20 quadros.
+
+Esses quadros são do próprio jogo: ele chama `VSync` entre um arquivo e outro, por exemplo para animar a tela
+de carregamento. Encurtá-los mudaria a lógica do jogo. Rodá-los sem a espera de 1/60 s economizaria no máximo
+cerca de 1 s por carregamento. Pela regra desta tarefa ("se o tempo vier do próprio jogo, registrar e não
+forçar"), nenhuma opção foi criada. O código não mudou, então a regra 2 vale como na T12.2.
+
 ## T12.4 — Save states
 
 **Problema conhecido:** no modo nativo parte do estado vive na pilha do .NET (a cadeia de chamadas C#
