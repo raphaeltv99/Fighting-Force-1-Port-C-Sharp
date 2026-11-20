@@ -96,10 +96,11 @@ public static partial class Gpu
         if (Math.Abs(area) < double.Epsilon) return;
         if (area < 0) { (v1, v2) = (v2, v1); area = -area; }
         int s = _escalaInterna;
-        int esquerda = Math.Max(Math.Max(Math.Min(v0.X, Math.Min(v1.X, v2.X)), AreaX1), 0) * s;
-        int direita = Math.Min(Math.Min(Math.Max(v0.X, Math.Max(v1.X, v2.X)), AreaX2 + 1), 1024) * s - 1;
-        int topo = Math.Max(Math.Max(Math.Min(v0.Y, Math.Min(v1.Y, v2.Y)), AreaY1), 0) * s;
-        int baseLinha = Math.Min(Math.Min(Math.Max(v0.Y, Math.Max(v1.Y, v2.Y)), AreaY2 + 1), 512) * s - 1;
+        // Com geometria precisa (T12.1) as posições têm fração; sem ela XR/YR são os inteiros de sempre.
+        int esquerda = (int)Math.Max(Math.Max(Math.Floor(Math.Min(v0.XR, Math.Min(v1.XR, v2.XR)) * s), AreaX1 * s), 0);
+        int direita = (int)Math.Min(Math.Min(Math.Ceiling(Math.Max(v0.XR, Math.Max(v1.XR, v2.XR)) * s), (AreaX2 + 1) * s), 1024 * s) - 1;
+        int topo = (int)Math.Max(Math.Max(Math.Floor(Math.Min(v0.YR, Math.Min(v1.YR, v2.YR)) * s), AreaY1 * s), 0);
+        int baseLinha = (int)Math.Min(Math.Min(Math.Ceiling(Math.Max(v0.YR, Math.Max(v1.YR, v2.YR)) * s), (AreaY2 + 1) * s), 512 * s) - 1;
         if (esquerda > direita || topo > baseLinha) return;
 
         for (int hy = topo; hy <= baseLinha; hy++)
@@ -186,9 +187,9 @@ public static partial class Gpu
     }
 
     private static double AreaReal(VerticeGpu a, VerticeGpu b, VerticeGpu c) =>
-        (double)(b.X - a.X) * (c.Y - a.Y) - (double)(b.Y - a.Y) * (c.X - a.X);
+        (b.XR - a.XR) * (c.YR - a.YR) - (b.YR - a.YR) * (c.XR - a.XR);
     private static double ArestaReal(VerticeGpu a, VerticeGpu b, double x, double y) =>
-        (b.X - a.X) * (y - a.Y) - (b.Y - a.Y) * (x - a.X);
+        (b.XR - a.XR) * (y - a.YR) - (b.YR - a.YR) * (x - a.XR);
     private static bool DentroReal(double valor, VerticeGpu a, VerticeGpu b) =>
         valor > 0 || (Math.Abs(valor) < 1e-9 && BordaSuperiorEsquerda(a, b));
     private static ushort Cor15(int r, int g, int b) =>

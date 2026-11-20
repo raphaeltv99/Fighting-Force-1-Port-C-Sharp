@@ -49,6 +49,9 @@ public static class Boot
             Roteador.LogHardware = o.LogHardware;
             PsyQ.Instalar();
             Gpu.ConfigurarEscalaInterna(o.Configuracao?.Video.EscalaInterna ?? 1);
+            GeometriaPrecisa.Limpar();
+            GeometriaPrecisa.Ativa = o.Configuracao?.Video.GeometriaPrecisa == true && Gpu.EscalaInterna > 1;
+            if (GeometriaPrecisa.Ativa) Log.Info("Geometria precisa ligada (T12.1, só apresentação).");
             PsyQ.ConfigurarPastaCartoes(o.Configuracao?.Saves.PastaPerfilAtivo);
 
             using var imagem = new ImagemCd(Path.Combine(o.PastaDados, "DISC01.bin"));
@@ -99,6 +102,8 @@ public static class Boot
             catch (FimDaExecucaoException)
             {
                 Log.Info($"Fim: {Plataforma.Quadros} quadros");
+                if (GeometriaPrecisa.Ativa)
+                    Log.Info($"Geometria precisa: {GeometriaPrecisa.Acertos} vértices precisos, {GeometriaPrecisa.Falhas} sem correspondência.");
                 return 0;
             }
             catch (JanelaFechadaException)
@@ -128,6 +133,8 @@ public static class Boot
             Plataforma.Janela = new JanelaNula();
             Roteador.LogHardware = false;
             Gpu.ConfigurarEscalaInterna(1);
+            GeometriaPrecisa.Ativa = false;
+            GeometriaPrecisa.Limpar();
             PsyQ.ConfigurarPastaCartoes(null);
         }
     }

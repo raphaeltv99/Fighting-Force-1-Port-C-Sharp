@@ -1,0 +1,117 @@
+# Fase 12 — Melhorias de qualidade (opcionais no launcher)
+
+Autorizada pelo usuário em 2026-11-20, depois da Fase 11 (jogo 100% em C#, modo nativo padrão).
+Ordem escolhida pelo usuário: geometria estável → carregamento rápido → save states → widescreen →
+60 FPS. A distribuição exigindo a imagem do PS1 continua adiada (ver `PROGRESSO.md`).
+
+## Regras desta fase (valem para todas as tarefas)
+
+1. **Toda melhoria é opcional no launcher**, desligada por padrão, persistida na configuração
+   (`ConfiguracaoUsuario`, com migração de versão) e também disponível por opção de linha de comando para
+   testes. Desligada, o jogo é exatamente o da Fase 11.
+2. **Com tudo desligado**, `comparar_nativo.ps1` tem de dar `IGUAIS` em `fase1.txt` 41400, `reset.txt`
+   29000 e `demo.txt` 20000 ao fim de cada tarefa. Nenhuma tarefa pode enfraquecer essa referência.
+3. Melhorias são camada de PC. Regras do jogo (dano, IA, física, pontuação, tempo de jogo) não mudam.
+   Quando uma melhoria precisar de um valor ou estrutura do jogo, ele vem do C de referência ou de
+   `01_FATOS_VERIFICADOS.md`, com endereço citado — nunca adivinhado (regra 1).
+4. Preferir melhorias que fiquem **só na apresentação** (VRAM paralela de alta resolução, saída da janela):
+   assim a RAM e a VRAM canônicas não mudam e a comparação de quadros continua válida **com a opção
+   ligada**. Quando a melhoria alterar a RAM, a tarefa diz isso e define outra verificação.
+5. Cada tarefa registra capturas antes/depois em `docs/capturas/` e o custo medido (FPS em 600 quadros).
+6. Se uma tarefa provar que a melhoria não é viável com fidelidade, registre a prova em `BLOQUEIOS.md`,
+   pare e pergunte ao usuário — não entregue uma versão que quebre o jogo.
+
+---
+
+## T12.1 — Geometria precisa (vértices sem tremido)
+
+**Problema:** o GTE calcula a posição de tela com fração (`mx`/`my` em `Gte.cs`, RTPS/RTPT) mas grava
+`SXY` em inteiros de 16 bits; os polígonos "pulam" de pixel em pixel e tremem com a câmera.
+
+**Abordagem (cache de vértices, só apresentação):**
+1. No GTE, a cada `SXY` produzido por RTPS/RTPT, guardar num cache paralelo (fora da RAM emulada) a
+   posição precisa (x, y com fração) e a profundidade (`SZ`), indexado pelo valor empacotado de `SXY`.
+   O cache só é preenchido com a opção ligada e é zerado a cada quadro.
+2. No rasterizador ampliado (`RasterizarTrianguloAlta`), ao desenhar um triângulo, procurar cada vértice
+   no cache pelo seu (x, y) inteiro; se achar, usar a posição precisa. Sem correspondência, usar o inteiro
+   (comportamento atual). Não mexer no rasterizador canônico de 1024×512.
+3. Opção no launcher (tela Vídeo): `GEOMETRIA PRECISA`; linha de comando `--geometria-precisa`. Exige
+   escala interna ≥ 2 (como as texturas HD, ligar a opção ajusta a escala para 2x se estiver em 1x).
+
+**Verificação:** testes do cache (preenchimento por RTPS/RTPT, consulta, zerar por quadro, desligado não
+preenche); teste do rasterizador ampliado com vértice fracionário; build 0 avisos; suíte; comparação
+nativa dos três roteiros `IGUAIS` com a opção **desligada e ligada** (a RAM não muda); capturas 2x antes/
+depois na mesma cena 3D; FPS em 600 quadros.
+
+**Resultado:** `FF1.Runtime/GeometriaPrecisa.cs` + `Gte.RegistrarVerticePreciso` (recalcula em ponto
+flutuante `OFX + H·IR1/SZ`, sem tocar registradores/flags) + `Gpu.CriarVertice`/`RasterizarTrianguloAlta`.
+Achado: o jogo espera mais de um VBlank entre montar e desenhar o pacote; com duas gerações trocadas a cada
+VBlank o cache estava sempre vazio na hora do desenho (0 acertos). Solução: cada entrada vale por até 4
+VBlanks e, para a mesma palavra, vale a mais recente. No jogo real ~98,6% dos vértices desenhados acham a
+posição precisa (fase1: 71,9 milhões × 1,08 milhão). Nativo × referência: fase1 41400, reset 29000 e demo
+20000 IGUAIS com a opção desligada, e os mesmos hashes de RAM com a opção ligada em 2x. Custo: fase1 20000
+quadros 2x sem janela 248,1 s → 283,4 s (+14%). Capturas: `capturas/t12-1-*.png`.
+
+## T12.2 — Texturas com perspectiva correta
+
+**Problema:** o PS1 interpola UV linearmente na tela; texturas de chão e paredes entortam.
+
+**Abordagem:** usar a profundidade do cache da T12.1 para interpolar UV (e cor) com correção de
+perspectiva no rasterizador ampliado. Vértices sem profundidade conhecida usam a interpolação atual.
+Opção `TEXTURAS EM PERSPECTIVA` (depende de `GEOMETRIA PRECISA`); `--texturas-perspectiva`.
+
+**Verificação:** teste dirigido com triângulo de profundidades diferentes (UV no centro corrigido);
+mesma verificação de comparação, capturas e FPS da T12.1.
+
+## T12.3 — Carregamento rápido
+
+**Abordagem:** medir primeiro quantos quadros duram os carregamentos (título → fase 1, troca de fase) e
+onde o tempo é gasto (`PsyQ.Cd.cs`: velocidade de leitura/latência emuladas). Se houver espera
+emulada, a opção `CARREGAMENTO RÁPIDO` / `--carregamento-rapido` a reduz sem mudar a ordem nem o
+conteúdo das leituras. Se o tempo vier do próprio jogo (descompressão, esperas de quadro), registrar e
+não forçar.
+
+**Atenção:** com a opção ligada a RAM chega aos mesmos estados em quadros diferentes, e os roteiros
+gravados por quadro dessincronizam. Verificação com a opção ligada: os mesmos arquivos lidos na mesma
+ordem (log do CD), carregamentos medidos antes/depois, demo de 20000 quadros sem erro. Desligada: regra 2.
+
+## T12.4 — Save states
+
+**Problema conhecido:** no modo nativo parte do estado vive na pilha do .NET (a cadeia de chamadas C#
+entre `main` e o `VSync` do quadro). Salvar só a RAM não basta.
+
+**Passos:**
+1. Investigar e documentar a cadeia de chamadas no ponto de `VSync` dos laços principais (título, jogo,
+   menus) e escolher **pontos seguros** onde o estado inteiro pode ser reconstruído (por exemplo, o topo do
+   laço do jogo, retomado como no `longjmp` da `main`).
+2. Serializar RAM, scratchpad, CPU, GTE, GPU (VRAM e registradores), SPU, CD, DMA, contadores e plataforma,
+   com versão e hash do `GAME.EXE`.
+3. Teclas de salvar/carregar e espaços (slots) configuráveis; opção `SAVE STATES` no launcher.
+
+**Verificação:** salvar no quadro N, carregar e continuar o roteiro deve produzir os mesmos hashes de RAM
+que a execução contínua a partir de N; testes de serialização; regra 2. Se nenhum ponto seguro existir sem
+alterar a estrutura das funções portadas, aplicar a regra 6.
+
+## T12.5 — Widescreen 16:9
+
+**Abordagem:** comprimir a projeção horizontal no GTE (fator 3/4 aplicado a partir do `OFX`) e apresentar a
+imagem esticada em 16:9, de modo que a cena 3D tenha campo de visão maior com proporção correta.
+Elementos 2D (HUD, textos, telas) não passam pelo GTE e precisam continuar em 4:3, centralizados.
+Investigar no C as funções de recorte (objetos fora da tela) para ampliar os limites só com a opção ligada.
+
+**Verificação:** opção desligada → regra 2. Ligada: capturas 4:3 × 16:9 em cenas do jogo, HUD sem
+distorção, sem objetos surgindo nas bordas na fase 1; roteiros sem erro. A RAM muda (coordenadas de tela),
+então a comparação de quadros vale só com a opção desligada.
+
+## T12.6 — 60 FPS por interpolação
+
+**Passos:**
+1. Medir a taxa real do jogo (quadros de lógica por VSync) e localizar no C a câmera e a atualização de
+   posição/animação dos objetos.
+2. Desenhar quadros intermediários interpolando câmera e objetos entre o estado anterior e o atual,
+   sem executar a lógica a mais (a lógica continua na taxa original).
+3. Opção `60 FPS (INTERPOLADO)`.
+
+**Verificação:** regra 2; com a opção ligada, os hashes de RAM dos quadros de lógica iguais à referência
+(a interpolação não grava na RAM); capturas de quadros intermediários; FPS medido. Se a interpolação
+exigir alterar funções de forma não comprovável, aplicar a regra 6.

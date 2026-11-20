@@ -24,6 +24,7 @@ public sealed class Opcoes
     public ConfiguracaoUsuario Configuracao { get; private set; } = new();
     public int? EscalaInternaExplicita { get; private set; }
     public bool RenderizadorGpuExplicito { get; private set; }
+    public bool GeometriaPrecisaExplicita { get; private set; }
     public string? PastaTexturasHdExplicita { get; private set; }
     public string? CatalogarTexturas { get; private set; }
     public FiltroVideo? FiltroVideoExplicito { get; private set; }
@@ -46,6 +47,11 @@ public sealed class Opcoes
             configuracao.Video.EscalaInterna = escala;
         if (RenderizadorGpuExplicito)
             configuracao.Video.RenderizadorModerno = true;
+        if (GeometriaPrecisaExplicita)
+        {
+            configuracao.Video.GeometriaPrecisa = true;
+            if (configuracao.Video.EscalaInterna == 1) configuracao.Video.EscalaInterna = 2;
+        }
         if (PastaTexturasHdExplicita != null)
         {
             configuracao.Video.TexturasHd = true;
@@ -91,6 +97,9 @@ public sealed class Opcoes
                     break;
                 case "--renderizador-gpu":
                     opcoes.RenderizadorGpuExplicito = true;
+                    break;
+                case "--geometria-precisa":
+                    opcoes.GeometriaPrecisaExplicita = true;
                     break;
                 case "--texturas-hd":
                     opcoes.PastaTexturasHdExplicita = Path.GetFullPath(ObterValor(args, ref i, argumento));

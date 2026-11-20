@@ -83,6 +83,11 @@ framebuffer como textura ainda recorrem à cópia nativa ampliada e podem perder
 continua marcado como experimental. `2x` é o ponto inicial recomendado; `4x` aumenta bastante o custo do
 rasterizador em CPU.
 
+T12.1 acrescentou **GEOMETRIA PRECISA** (desligada por padrão; `--geometria-precisa`): o rasterizador
+ampliado usa a posição de tela com fração que o GTE calcula antes de arredondar, o que tira o "tremido" dos
+polígonos. Exige escala interna ≥ 2 (ligar em 1x sobe para 2x; voltar a 1x desliga a opção). Só a
+apresentação muda: RAM e VRAM canônicas ficam iguais à referência.
+
 ## 6. Saves
 
 Os cartões atuais ficam em `saves/bu00` e `saves/bu10` junto ao executável. O launcher passará a escolher

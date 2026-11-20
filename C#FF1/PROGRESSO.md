@@ -159,9 +159,27 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T11.5 Roteiros longos nativos: fase1, reset e demo iguais à referência
 - [x] T11.6 Tornar o modo nativo o padrão e manter o híbrido para diagnóstico
 
+## Fase 12 — Melhorias de qualidade, opcionais no launcher (`docs/fases/FASE_12_MELHORIAS.md`)
+- [x] T12.1 Geometria precisa: vértices com fração do GTE no rasterizador ampliado
+- [ ] T12.2 Texturas com perspectiva correta
+- [ ] T12.3 Carregamento rápido
+- [ ] T12.4 Save states
+- [ ] T12.5 Widescreen 16:9
+- [ ] T12.6 60 FPS por interpolação
+
 ## Futuro — Modo nativo
-- O porte integral T9.2–T9.5 foi concluído. A execução nativa está em andamento na Fase 11; a remoção
-  definitiva do interpretador só será considerada depois dos três roteiros longos idênticos à referência.
+- O porte integral T9.2–T9.5 e a Fase 11 foram concluídos: o nativo é o padrão e os três roteiros longos
+  são idênticos à referência. O híbrido/interpretador fica para diagnóstico; removê-lo exige pedido do usuário.
+
+## Futuro — Distribuição exigindo a imagem de PS1 do usuário (ADIADO)
+Registrado a pedido do usuário em 2026-11-20. **Não iniciar** antes das melhorias de qualidade que o usuário
+quer fazer primeiro; quando ele pedir, vira uma fase com arquivo próprio em `docs/fases/` e tarefas `[ ]`.
+- Objetivo: distribuir só o código C#, sem nenhum byte do jogo; cada pessoa fornece a própria imagem.
+- Importar `.bin`/`.cue` (e faixas de áudio) diretamente em C#, sem Python, gerando o que hoje fica em `dados/`.
+- Validar a versão: somente SLUS-00433 (conferir hashes/tamanhos de `GAME.EXE` e `DISC01`).
+- Exigir as faixas de áudio CD-DA e dar mensagem clara quando faltarem.
+- Fluxo no launcher: primeira execução pede a imagem; nada do jogo entra no Git nem no pacote.
+- Avaliar e informar os riscos legais (código traduzido de decompilação; decifrar o CD da versão Steam).
 
 ---
 
@@ -319,3 +337,4 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 2026-11-19 | T11.4 | Criado `ferramentas/comparar_nativo.ps1` (arquivo novo; reusa a referência MIPS pura e o cache de `comparar_quadros.ps1`, que ficou inalterado). Primeiros quadros divergentes encontrados e corrigidos: 3929 (`0x8002DA0C`), 5151 (`0x80030D04`) e 15235 (`0x80050798`). Portadas 55 entradas internas gravadas como callbacks por FUN_8003bb1c/8003d370/8003ef78/80046244/80045be4 (`EntradasInternas.cs`), com `EntradasInternasTests` comparando MIPS e C# em 400 estados por entrada. `FUN_80050798` (tela de escolha de personagem, 1.328 bytes, ausente da fila porque o Ghidra não criou a função) foi decompilada num projeto Ghidra só leitura e conferida com o MIPS. | Build Release 0 avisos/0 erros; suíte 8576/8576; nativo × referência MIPS pura (fase1.txt): 300/300, 3000/3000 e 20000/20000 IGUAIS; regressão híbrida: fase1 41400/41400 e reset 29000/29000 IGUAIS.
 2026-11-19 | T11.5 | Roteiros longos em modo nativo comparados com a referência MIPS pura por `comparar_nativo.ps1`: nenhum endereço sem C# e nenhum quadro divergente, portanto nenhuma correção de código foi necessária. O reset (SELECT+START por 120 quadros a partir do quadro 26000) exerce o `longjmp` nativo: `FUN_8005f5ac` lança `SaltoLongoException(0x80094298)`, capturada pela `main` em C#, sem interpretador; a captura de tela nativa no quadro 28980 mostra o título. O comparador foi documentado em `02_ARQUITETURA.md` (seção "Comparação de quadros") e registrado na regra 7. | Nativo × referência MIPS pura: fase1.txt 41400/41400, reset.txt 29000/29000 e demo.txt 20000/20000 IGUAIS (0 FORCADO); nativo terminou os três sem erro.
 2026-11-19 | T11.6 | O modo nativo virou o padrão do `FF1.App` (`Opcoes.Modo = "nativo"`; o launcher inicia no nativo e seus textos dizem "MODO NATIVO"). O híbrido continua disponível para diagnóstico com `--modo hibrido`; sem ele, `--sem-csharp-do-jogo`/`--ligar-somente`/`--verificar`/`--verificar-feitas` são recusadas com a dica. A pedido do usuário, `comparar_quadros.ps1` passou a enviar `--modo hibrido` (registrado na regra 7). Documentação atualizada: `02_ARQUITETURA` (modos e linha de comando), `LEIA-ME`, `07_LAUNCHER`, comandos de verificação em `06_LOTES_PARALELOS` e `FASE_9`. Teste novo `Modo_padrao_e_nativo_e_hibrido_continua_disponivel`. | Build Release 0 avisos/0 erros; suíte 8577/8577; sem `--modo`: execução nativa e recusa das opções híbridas; nativo × referência MIPS pura: fase1 41400/41400, reset 29000/29000, demo 20000/20000 IGUAIS; `comparar_quadros -Lote` (híbrido): fase1 41400 e reset 29000 IGUAIS.
+2026-11-20 | T12.1 | Criada a Fase 12 (melhorias opcionais no launcher, ordem do usuário: geometria → carregamento → save states → widescreen → 60 FPS) e implementada a geometria precisa: o RTPT guarda, fora da RAM emulada, a posição de tela com fração e a profundidade por palavra SXY; o rasterizador ampliado usa esses valores (o canônico não). Opção GEOMETRIA PRECISA na tela Vídeo, `ConfiguracaoVideo.GeometriaPrecisa` e `--geometria-precisa` (exige 2x). Corrigido o envelhecimento do cache (4 VBlanks; com troca por VBlank dava 0 acertos). | Build Release 0 avisos/0 erros; suíte 8584/8584 (testes novos de cache, RTPT sem efeito colateral, rasterizador e configuração); acertos no jogo ≈98,6%; nativo × referência fase1 41400, reset 29000, demo 20000 IGUAIS com a opção desligada e mesmos hashes com ela ligada em 2x; custo +14% (fase1 20000 quadros 2x); capturas `docs/capturas/t12-1-*.png`.

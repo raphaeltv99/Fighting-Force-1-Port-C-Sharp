@@ -2,7 +2,14 @@ namespace FF1.Psx;
 
 public static partial class Gpu
 {
-    private readonly record struct VerticeGpu(int X, int Y, int R, int G, int B, int U, int V);
+    // PX/PY: posição precisa da geometria opcional (T12.1); NaN = sem posição precisa. Só o rasterizador
+    // ampliado usa PX/PY/Z; o canônico continua só com os inteiros X/Y.
+    private readonly record struct VerticeGpu(int X, int Y, int R, int G, int B, int U, int V,
+        double PX = double.NaN, double PY = double.NaN, double Z = 0)
+    {
+        public double XR => double.IsNaN(PX) ? X : PX;
+        public double YR => double.IsNaN(PY) ? Y : PY;
+    }
 
     public static readonly ushort[] Vram = new ushort[1024 * 512];
 
@@ -492,14 +499,24 @@ public static partial class Gpu
 
     private static VerticeGpu CriarVertice(uint xy, uint cor, uint uv = 0)
     {
-        return new VerticeGpu(
-            Assinar11((int)(xy & 0x7FF)) + OffsetX,
-            Assinar11((int)((xy >> 16) & 0x7FF)) + OffsetY,
+        int x = Assinar11((int)(xy & 0x7FF)) + OffsetX;
+        int y = Assinar11((int)((xy >> 16) & 0x7FF)) + OffsetY;
+        double px = double.NaN, py = double.NaN, z = 0;
+        if (_escalaInterna > 1 && GeometriaPrecisa.TentarObter(xy, out VerticePreciso preciso))
+        {
+            // Só a fração muda: soma ao inteiro já deslocado (OffsetX/Y e 11 bits) a diferença entre o
+            // valor preciso e o SXY inteiro que o GTE gravou.
+            px = x + (preciso.X - (short)xy);
+            py = y + (preciso.Y - (short)(xy >> 16));
+            z = preciso.Z;
+        }
+        return new VerticeGpu(x, y,
             (int)(cor & 0xFF),
             (int)((cor >> 8) & 0xFF),
             (int)((cor >> 16) & 0xFF),
             (int)(uv & 0xFF),
-            (int)((uv >> 8) & 0xFF));
+            (int)((uv >> 8) & 0xFF),
+            px, py, z);
     }
 
     private static void DesenharTriangulo(

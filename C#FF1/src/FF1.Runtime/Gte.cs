@@ -557,6 +557,8 @@ public static partial class Gte
             _sxy1 = _sxy2;
             _sxy2 = Empacotar(LimG1(mx >> 16), LimG2(my >> 16));
             GravarMac0(my);
+            if (GeometriaPrecisa.Ativa)
+                RegistrarVerticePreciso(vx, vy, vz, deslocamento);
 
             if (vertice == 2)
             {
@@ -565,6 +567,26 @@ public static partial class Gte
                 _ir0 = LimH(m0 >> 12);
             }
         }
+    }
+
+    // T12.1: refaz a projeção do vértice em ponto flutuante, sem tocar em nenhum registrador nem flag do
+    // GTE: x = OFX + H·IR1/SZ e y = OFY + H·IR2/SZ, com IR e SZ antes do truncamento e da divisão UNR.
+    private static void RegistrarVerticePreciso(short vx, short vy, short vz, int deslocamento)
+    {
+        double ir1 = ((double)_trx * 0x1000 + (double)_rt[0, 0] * vx + (double)_rt[0, 1] * vy + (double)_rt[0, 2] * vz)
+            / (1L << deslocamento);
+        double ir2 = ((double)_try * 0x1000 + (double)_rt[1, 0] * vx + (double)_rt[1, 1] * vy + (double)_rt[1, 2] * vz)
+            / (1L << deslocamento);
+        double z = ((double)_trz * 0x1000 + (double)_rt[2, 0] * vx + (double)_rt[2, 1] * vy + (double)_rt[2, 2] * vz)
+            / 4096.0;
+        if (z <= 0 || Math.Abs(ir1) > 0x7FFF || Math.Abs(ir2) > 0x7FFF || _h >= z * 2)
+        {
+            GeometriaPrecisa.Registrar((uint)_sxy2, double.NaN, double.NaN, 0);
+            return;
+        }
+        double x = _ofx / 65536.0 + _h * ir1 / z;
+        double y = _ofy / 65536.0 + _h * ir2 / z;
+        GeometriaPrecisa.Registrar((uint)_sxy2, x, y, z);
     }
 
     private static short LerSx(ulong sxy) => (short)(uint)sxy;
@@ -1274,6 +1296,7 @@ public static partial class Gte
         _dqa = 0; _dqb = 0;
         _zsf3 = 0; _zsf4 = 0;
         _flag = 0;
+        GeometriaPrecisa.Limpar();
     }
 
     public static void Reiniciar() => Reset();

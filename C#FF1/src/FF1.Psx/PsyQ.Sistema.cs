@@ -122,6 +122,7 @@ public static partial class PsyQ
             throw new JanelaFechadaException();
 
         Gpu.Apresentar();
+        GeometriaPrecisa.NovoQuadro();
         Controles.AtualizarBuffers();
         Audio.ProduzirQuadro();
         Plataforma.Quadros++;

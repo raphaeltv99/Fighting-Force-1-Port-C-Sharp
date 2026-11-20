@@ -21,6 +21,8 @@ public sealed class ConfiguracaoVideo
     public int EscalaInterna { get; set; } = 1;
     public bool RenderizadorModerno { get; set; }
     public bool TexturasHd { get; set; }
+    /// <summary>T12.1: vértices com fração do GTE no rasterizador ampliado (exige escala interna ≥ 2).</summary>
+    public bool GeometriaPrecisa { get; set; }
     public string PastaTexturasHd { get; set; } = string.Empty;
 
     public void Normalizar()
@@ -33,6 +35,7 @@ public sealed class ConfiguracaoVideo
         Altura = Math.Clamp(Altura, 480, 4320);
         LimiteFps = LimiteFps is 30 or 60 or 120 or 144 or 240 ? LimiteFps : 60;
         EscalaInterna = Math.Clamp(EscalaInterna, 1, 4);
+        if (GeometriaPrecisa && EscalaInterna == 1) EscalaInterna = 2;
         if (string.IsNullOrWhiteSpace(PastaTexturasHd))
         {
             string raiz = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

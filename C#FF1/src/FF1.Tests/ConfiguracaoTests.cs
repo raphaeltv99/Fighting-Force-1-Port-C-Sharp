@@ -275,6 +275,29 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Geometria_precisa_e_opcional_persistente_e_exige_escala_2x()
+    {
+        // T12.1: desligada por padrão; persiste; ligada em 1x sobe para 2x; --geometria-precisa força.
+        string caminho = Path.Combine(_pasta, "geometria.json");
+        var configuracao = new ConfiguracaoUsuario();
+        Assert.That(configuracao.Video.GeometriaPrecisa, Is.False);
+        configuracao.Video.GeometriaPrecisa = true;
+        configuracao.Video.EscalaInterna = 1;
+        configuracao.Video.Normalizar();
+        Assert.That(configuracao.Video.EscalaInterna, Is.EqualTo(2));
+        ArmazenamentoConfiguracao.Salvar(caminho, configuracao);
+        Assert.That(ArmazenamentoConfiguracao.Carregar(caminho).Video.GeometriaPrecisa, Is.True);
+
+        var limpa = new ConfiguracaoUsuario();
+        Opcoes.Ler(new[] { "--sem-janela", "--geometria-precisa" }).AplicarConfiguracao(limpa);
+        Assert.Multiple(() =>
+        {
+            Assert.That(limpa.Video.GeometriaPrecisa, Is.True);
+            Assert.That(limpa.Video.EscalaInterna, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
     public void Renderizador_gpu_e_opt_in_persistente_e_pode_ser_forcado_na_linha_de_comando()
     {
         string caminho = Path.Combine(_pasta, "gpu.json");
