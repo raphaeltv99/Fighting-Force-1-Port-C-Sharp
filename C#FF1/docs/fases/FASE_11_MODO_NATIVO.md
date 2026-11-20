@@ -63,6 +63,11 @@ que o Ghidra não criou; o C foi gerado num projeto Ghidra aberto só para leitu
 Validar em modo nativo `fase1.txt` (41.400), `reset.txt` (29.000) e `demo.txt` (20.000), todos iguais à
 referência. O reset precisa confirmar a semântica nativa de `setjmp`/`longjmp` sem executar MIPS.
 
+**Resultado:** com `comparar_nativo.ps1`, `fase1.txt` 41400/41400, `reset.txt` 29000/29000 e `demo.txt`
+20000/20000 IGUAIS, sem nenhuma correção de código. No reset, `FUN_8005f5ac` lança
+`SaltoLongoException(0x80094298)` e a `main` em C# a captura (semântica do `setjmp` já preservada na RAM);
+a captura de tela nativa no quadro 28980 mostra a tela de título.
+
 ## T11.6 — Tornar o nativo o modo padrão
 
 Somente após T11.5: mudar o padrão do launcher/CLI para nativo, manter o híbrido como diagnóstico,

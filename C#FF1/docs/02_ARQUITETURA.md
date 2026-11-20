@@ -132,6 +132,31 @@ FF1.App.exe [--modo hibrido|nativo] [--sem-janela] [--quadros N] [--entrada arqu
             [--log-hardware] [--velocidade-maxima]
 ```
 
+### Comparação de quadros
+
+Dois scripts em `ferramentas/` comparam o hash da RAM (FNV, sem a pilha) quadro a quadro contra a
+**referência MIPS pura** (`--modo hibrido --sem-csharp-do-jogo`, com `--relogio-por-quadro`). Os dois
+usam o mesmo cache da referência em `%TEMP%\ff1_comparar_quadros\cache` (chave: SHA-256 das DLL menos
+`FF1.Game.dll`, do `GAME.EXE`, do roteiro e da quantidade de quadros) e não comparam quadros marcados
+`FORCADO` na referência.
+
+| Script | Lado testado | Uso típico |
+|---|---|---|
+| `comparar_quadros.ps1` | `--modo hibrido` com o C# do jogo ligado (todo ou `-Ligar LISTA`) | fase 9; `-Lote` = `fase1.txt` 41400 + `reset.txt` 29000 em paralelo |
+| `comparar_nativo.ps1` (T11.4) | `--modo nativo` (sem interpretador; endereço sem C# encerra a execução) | fase 11 |
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_nativo.ps1" -Roteiro "C#FF1\roteiros\fase1.txt" -Quadros "300,3000,20000"
+```
+
+`comparar_nativo.ps1` aceita `-Roteiro` (padrão `fase1.txt`), `-Quadros` (um número ou lista separada
+por vírgula; cada valor vira uma execução em paralelo) e `-SemCache`. Informa `IGUAIS` (com quantos
+quadros `FORCADO` foram pulados), `DIFERENTE no quadro N` (primeiro divergente, com as duas linhas de
+hash) ou a execução que falhou e sua pasta, onde ficam `saida.log` e `erro.log` (no modo nativo, o
+erro diz o endereço PS1 sem C#). Sai com código 0 só quando tudo é igual. As pastas de trabalho
+(`nref1`, `nat1`, …) são fixas dentro de `%TEMP%\ff1_comparar_quadros`: não rode duas instâncias ao
+mesmo tempo (nem junto com `comparar_quadros.ps1`).
+
 ### FF1.Tests (namespace `FF1.Tests`)
 
 Um arquivo de teste por arquivo testado: `MemTests.cs`, `GteTests.cs`, `MipsTests.cs`,
