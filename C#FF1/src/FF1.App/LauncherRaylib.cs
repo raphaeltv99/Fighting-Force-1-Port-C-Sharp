@@ -28,7 +28,7 @@ public static class LauncherRaylib
 
     private static readonly string[] Descricoes =
     {
-        "INICIAR O JOGO NO MODO HIBRIDO",
+        "INICIAR O JOGO NO MODO NATIVO",
         "TECLADO E GAMEPADS DOS JOGADORES",
         "JANELA, PROPORCAO, ESCALA E FILTRO",
         "PERFIS E CARTOES DE MEMORIA VIRTUAIS",
@@ -274,12 +274,12 @@ public static class LauncherRaylib
     {
         string[] linhas = secao switch
         {
-            0 => new[] { "MODO: HIBRIDO", "DADOS: GAME.EXE LOCALIZADO", "PRONTO PARA INICIAR" },
+            0 => new[] { "MODO: NATIVO", "DADOS: GAME.EXE LOCALIZADO", "PRONTO PARA INICIAR" },
             1 => new[] { "JOGADOR 1: TECLADO + GAMEPAD 0", "JOGADOR 2: GAMEPAD 1", "MAPEAMENTO CONFIGURAVEL" },
             2 => new[] { "SAIDA: 1280 × 720", "PROPORCAO: 4:3 ORIGINAL", "FILTRO: NEAREST" },
             3 => new[] { "PERFIL: PADRAO", "CARTAO 1: ATIVO", "BACKUP ANTES DE SOBRESCREVER" },
             4 => new[] { "MODO: PONTO A PONTO", "SINCRONIZACAO: ENTRADAS", "STATUS: AINDA NAO CONECTADO" },
-            5 => new[] { "PORTE: MODO HIBRIDO", ".NET 8 + RAYLIB", "F8 ALTERNA MOVIMENTO REDUZIDO" },
+            5 => new[] { "PORTE: MODO NATIVO", ".NET 8 + RAYLIB", "F8 ALTERNA MOVIMENTO REDUZIDO" },
             _ => new[] { "A CONFIGURACAO SERA SALVA", "NENHUM SAVE SERA ALTERADO" }
         };
         foreach (string linha in linhas)

@@ -5,7 +5,7 @@ namespace FF1.App;
 
 public sealed class Opcoes
 {
-    public string Modo { get; private set; } = "hibrido";
+    public string Modo { get; private set; } = "nativo"; // T11.6: nativo é o padrão; híbrido = diagnóstico
     public bool SemJanela { get; private set; }
     public int Quadros { get; private set; }
     public bool VelocidadeMaxima { get; private set; }

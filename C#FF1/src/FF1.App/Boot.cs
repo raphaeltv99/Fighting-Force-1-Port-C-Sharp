@@ -151,7 +151,8 @@ public static class Boot
     {
         if (o.SemCSharpDoJogo || o.LigarSomente != null || o.Verificar != null || o.VerificarFeitas)
             throw new ArgumentException(
-                "O modo nativo não aceita --sem-csharp-do-jogo, --ligar-somente, --verificar ou --verificar-feitas.");
+                "O modo nativo (padrão) não aceita --sem-csharp-do-jogo, --ligar-somente, --verificar ou --verificar-feitas; " +
+                "use --modo hibrido para diagnóstico.");
     }
 
     private static void AplicarFuncoesDoJogo(Opcoes opcoes)

@@ -72,3 +72,9 @@ a captura de tela nativa no quadro 28980 mostra a tela de título.
 
 Somente após T11.5: mudar o padrão do launcher/CLI para nativo, manter o híbrido como diagnóstico,
 atualizar arquitetura e documentação, executar a suíte completa e repetir os três roteiros longos.
+
+**Resultado:** `FF1.App` e launcher rodam no nativo por padrão; o híbrido fica em `--modo hibrido` (as opções
+exclusivas dele são recusadas sem isso, com a dica). `comparar_quadros.ps1` passou a enviar `--modo hibrido`
+(autorizado pelo usuário). Suíte 8577/8577; nativo × referência: fase1 41400, reset 29000 e demo 20000
+IGUAIS; híbrido `-Lote`: fase1 41400 e reset 29000 IGUAIS.
+

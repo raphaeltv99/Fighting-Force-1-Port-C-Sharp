@@ -73,7 +73,7 @@ python -I "C#FF1\ferramentas\fila.py" concluir <ENDERECO>
 1. Funções **puras** (`PUREZA.tsv` = SIM):
    ```powershell
    Set-Location "D:\Games\Fighting Force Collection\C#FF1\src"
-   dotnet run --project FF1.App -c Release -- --sem-janela --entrada ..\roteiros\fase1.txt --quadros 3000 --verificar-feitas
+   dotnet run --project FF1.App -c Release -- --modo hibrido --sem-janela --entrada ..\roteiros\fase1.txt --quadros 3000 --verificar-feitas
    ```
    Abra `verificacao_resultado.tsv`. Para cada função com `iguais ≥ 1` e `diferentes = 0`:
    `fila.py verificado <ENDERECO>`. Com `diferentes ≥ 1`: leia o `verificacao.log`, ache o erro, corrija,

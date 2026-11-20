@@ -10,17 +10,16 @@
 - **Gênero:** beat 'em up 3D em tempo real (até 2 jogadores, personagens Hawk, Mace, Smasher, Alana).
   Não existe "combate por turnos", "cartas", "chefe com HP 100". Se você pensar nisso, pare: está
   inventando.
-- **Objetivo atual:** manter o jogo funcionando no modo híbrido fiel ao original e construir a
-  experiência de PC ao redor dele. As funções MIPS restantes serão portadas sob demanda; concluir o
-  porte integral continua sendo um objetivo futuro para o modo 100% nativo.
+- **Objetivo atual:** o porte integral está feito e, desde a T11.6, o jogo roda por padrão no **modo
+  nativo** (C# desde o `main`, sem interpretar MIPS), igual à referência MIPS quadro a quadro nos roteiros
+  longos. O modo híbrido continua disponível para diagnóstico (`--modo hibrido`).
 
 ## A estratégia em uma frase
 
 Construímos um **interpretador MIPS** que roda o `GAME.EXE` original junto com uma camada C# que imita
-as bibliotecas do PlayStation (gráficos, CD, controle, som). Esse modo híbrido já permite jogar e agora
-é a base do launcher e dos recursos de PC. Quando uma melhoria exigir interceptar lógica do jogo, porte
-somente as funções necessárias e compare-as automaticamente com o original. O modo 100% nativo fica
-para quando o porte integral for retomado.
+as bibliotecas do PlayStation (gráficos, CD, controle, som). Esse modo híbrido permitiu jogar desde cedo
+e portar cada função comparando-a automaticamente com o original. Com todas as funções portadas, o modo
+nativo (fase 11) virou o padrão; o híbrido e o interpretador ficam como referência e diagnóstico.
 
 Por isso o jogo funciona desde cedo (fase 8) e cada função portada pode ser testada sozinha.
 

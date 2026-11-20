@@ -14,6 +14,8 @@
 # - PARALELO: todas as execuções (referências que faltam e as com C#) rodam ao mesmo tempo, cada uma na sua
 #   pasta de trabalho (o ff1.log é gravado na pasta atual).
 # - -Lote substitui as três comparações do fim de lote: os 3000 quadros de fase1.txt são o começo dos 41400.
+# Desde 2026-11-19 (T11.6, autorizado pelo usuário): o padrão do FF1.App passou a ser o modo nativo; as duas
+# execuções passam --modo hibrido explicitamente. O cache da referência não muda (a chave não inclui argumentos).
 param([string]$Roteiro = "C#FF1\roteiros\fase1.txt", [int]$Quadros = 3000, [string]$Ligar = "",
       [switch]$Lote, [switch]$SemCache)
 
@@ -56,7 +58,7 @@ function Iniciar([string]$nome, [hashtable]$caso, [string[]]$extras) {
     if (Test-Path $pasta) { Remove-Item $pasta -Recurse -Force }
     New-Item -ItemType Directory -Force $pasta | Out-Null
     $hash = Join-Path $pasta "hash.txt"
-    $argumentos = @($dll, "--sem-janela", "--relogio-por-quadro", "--entrada", $caso.Roteiro,
+    $argumentos = @($dll, "--modo", "hibrido", "--sem-janela", "--relogio-por-quadro", "--entrada", $caso.Roteiro,
         "--quadros", "$($caso.Quadros)", "--hash-quadros", $hash) + $extras
     $p = Start-Process dotnet -ArgumentList ($argumentos | ForEach-Object { '"' + $_ + '"' }) -NoNewWindow -PassThru `
         -WorkingDirectory $pasta -RedirectStandardOutput (Join-Path $pasta "saida.log") `

@@ -6,7 +6,8 @@ antes do jogo. O porte continua disponível sob demanda, sem bloquear esta frent
 ## 1. Princípios
 
 - O jogo original permanece fiel; o launcher é uma camada de PC em `FF1.App`/`FF1.Psx`.
-- O modo híbrido é suportado oficialmente e será o modo padrão desta etapa.
+- O modo híbrido é suportado oficialmente e foi o modo padrão desta etapa. Desde a T11.6 o launcher
+  inicia o jogo no modo nativo; o híbrido segue disponível pela linha de comando (`--modo hibrido`).
 - Testes automatizados e `--sem-janela` nunca dependem de interação com o launcher.
 - Configuração tem versão, valores padrão seguros e recuperação de corrupção.
 - Nenhuma opção pode destruir saves ou esconder dessincronização online.

@@ -87,6 +87,20 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Modo_padrao_e_nativo_e_hibrido_continua_disponivel()
+    {
+        // T11.6: o nativo é o padrão (launcher e linha de comando); o híbrido fica para diagnóstico.
+        Assert.Multiple(() =>
+        {
+            Assert.That(Opcoes.Ler(Array.Empty<string>()).Modo, Is.EqualTo("nativo"));
+            Assert.That(Opcoes.Ler(new[] { "--sem-janela" }).Modo, Is.EqualTo("nativo"));
+            Assert.That(Opcoes.Ler(new[] { "--modo", "hibrido" }).Modo, Is.EqualTo("hibrido"));
+            Assert.That(Opcoes.Ler(new[] { "--modo", "NATIVO" }).Modo, Is.EqualTo("nativo"));
+            Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--modo", "outro" }));
+        });
+    }
+
+    [Test]
     public void Mapeamento_combina_teclado_gamepad_e_analogico_na_mascara_ps1()
     {
         ConfiguracaoJogador jogador = ConfiguracaoJogador.Padrao(0);

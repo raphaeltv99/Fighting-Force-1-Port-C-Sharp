@@ -22,9 +22,9 @@ comparado byte a byte com o original rodando no interpretador.
 
 | Modo | Como funciona | Quando |
 |---|---|---|
-| **Híbrido** (padrão) | O interpretador MIPS roda o `GAME.EXE`. Quando ele chama uma função que já tem versão C#, a versão C# roda no lugar. | Fases 8 e 9 |
+| **Híbrido** (diagnóstico, `--modo hibrido`) | O interpretador MIPS roda o `GAME.EXE`. Quando ele chama uma função que já tem versão C#, a versão C# roda no lugar. É a referência MIPS pura (`--sem-csharp-do-jogo`) e a base da bisseção (`--ligar-somente`). | Fases 8 e 9; diagnóstico depois da T11.6 |
 | **Verificação** | Igual ao híbrido, mas para as funções escolhidas roda as DUAS versões (MIPS e C#) a partir do mesmo estado e compara a RAM e o retorno. Diferenças vão para o log. | Fase 9, após portar cada função |
-| **Nativo** | Sem interpretador: começa direto no `main` em C#. Só funciona quando todas as funções estiverem portadas. | Fase 10 |
+| **Nativo** (padrão desde a T11.6) | Sem interpretador: o `GAME.EXE` só é carregado como dados; começa direto no `main` em C#. Estrito: um endereço sem C# encerra a execução com o endereço PS1. | Fase 11 em diante |
 
 As funções de biblioteca do PS1 que mexem em hardware (GPU, CD, controle, som, Memory Card,
 interrupções) **sempre** são C#, em todos os modos. Elas formam a "plataforma" (fase 7).
@@ -124,13 +124,17 @@ da plataforma antes de chamar o `Boot`, sem guardar ou alterar estado interno do
 cartões e transporte online entram por interfaces da plataforma; lógica original continua em
 `FF1.Game`/MIPS.
 
-Linha de comando do `FF1.App` (definida na fase 8):
+Linha de comando do `FF1.App` (definida na fase 8; padrão nativo desde a T11.6):
 
 ```
-FF1.App.exe [--modo hibrido|nativo] [--sem-janela] [--quadros N] [--entrada arquivo.txt]
+FF1.App.exe [--modo nativo|hibrido] [--sem-janela] [--quadros N] [--entrada arquivo.txt]
             [--verificar 8001F468,80029A40 | --verificar-feitas] [--max-verificacoes N]
             [--log-hardware] [--velocidade-maxima]
 ```
+
+Sem `--modo`, o launcher e a linha de comando rodam no **nativo**. `--sem-csharp-do-jogo`,
+`--ligar-somente`, `--verificar` e `--verificar-feitas` só existem no híbrido: use-as com
+`--modo hibrido` (sem ele, o `FF1.App` recusa a execução e diz isso).
 
 ### Comparação de quadros
 
@@ -142,7 +146,7 @@ usam o mesmo cache da referência em `%TEMP%\ff1_comparar_quadros\cache` (chave:
 
 | Script | Lado testado | Uso típico |
 |---|---|---|
-| `comparar_quadros.ps1` | `--modo hibrido` com o C# do jogo ligado (todo ou `-Ligar LISTA`) | fase 9; `-Lote` = `fase1.txt` 41400 + `reset.txt` 29000 em paralelo |
+| `comparar_quadros.ps1` | `--modo hibrido` com o C# do jogo ligado (todo ou `-Ligar LISTA`); passa `--modo hibrido` explicitamente desde a T11.6 | fase 9; `-Lote` = `fase1.txt` 41400 + `reset.txt` 29000 em paralelo |
 | `comparar_nativo.ps1` (T11.4) | `--modo nativo` (sem interpretador; endereço sem C# encerra a execução) | fase 11 |
 
 ```powershell

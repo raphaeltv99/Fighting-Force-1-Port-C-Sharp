@@ -248,7 +248,7 @@ apagar o conteúdo da pasta principal. As junções e os roteiros estão no `.gi
 ```powershell
 Set-Location "C#FF1\src"
 dotnet build -c Release
-dotnet run --project FF1.App -c Release --no-build -- --sem-janela --entrada ..\roteiros\fase1.txt --quadros 41400 --verificar END1,END2,... --max-verificacoes 10
+dotnet run --project FF1.App -c Release --no-build -- --modo hibrido --sem-janela --entrada ..\roteiros\fase1.txt --quadros 41400 --verificar END1,END2,... --max-verificacoes 10
 # leia verificacao_resultado.tsv; as não chamadas: --entrada ..\roteiros\demo.txt --quadros 20000
 Set-Location ..\..
 powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_quadros.ps1" -Lote
