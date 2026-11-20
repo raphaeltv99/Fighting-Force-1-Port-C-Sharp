@@ -87,7 +87,7 @@ public static partial class Gpu
                         throw new InvalidDataException("Dados insuficientes no pacote GP0 0xA0.");
                     int xA0 = (int)(palavras[i + 1] & 0xFFFF);
                     int yA0 = (int)(palavras[i + 1] >> 16);
-                    IRenderizadorGpu? placaA0 = Placa;
+                    var placaA0 = Placa;
                     for (int indicePixel = 0; indicePixel < quantidadePixels; indicePixel++)
                     {
                         uint dados = palavras[i + 3 + indicePixel / 2];

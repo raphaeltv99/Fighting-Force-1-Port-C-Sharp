@@ -7,9 +7,13 @@ public static class CarregadorExe
 {
     public sealed record InfoExe(uint Pc0, uint Gp0, uint EnderecoCarga, uint TamanhoCodigo, uint Pilha);
 
-    public static InfoExe Carregar(string caminho)
+    public static InfoExe Carregar(string caminho) => Carregar(File.ReadAllBytes(caminho), Path.GetFileName(caminho));
+
+    /// <summary>Carrega um PS-X EXE já lido (por exemplo, de dentro da imagem do disco).</summary>
+    public static InfoExe Carregar(byte[] d, string nome)
     {
-        byte[] d = File.ReadAllBytes(caminho);
+        ArgumentNullException.ThrowIfNull(d);
+        string caminho = nome;
         if (d.Length < 0x800 || System.Text.Encoding.ASCII.GetString(d, 0, 8) != "PS-X EXE")
             throw new InvalidDataException($"{caminho} não é um PS-X EXE");
         uint pc0 = BitConverter.ToUInt32(d, 0x10);

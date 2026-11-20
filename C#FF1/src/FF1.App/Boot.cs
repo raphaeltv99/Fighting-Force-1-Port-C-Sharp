@@ -59,6 +59,8 @@ public static class Boot
             PsyQ.ConfigurarPastaCartoes(o.Configuracao?.Saves.PastaPerfilAtivo);
 
             using var imagem = new ImagemCd(Path.Combine(o.PastaDados, "DISC01.bin"));
+            // T13.1: o GAME.EXE vem de dentro da imagem (não da pasta extraída dados/iso).
+            byte[] gameExe = DiscoJogo.LerGameExe(imagem);
             PsyQ.ConfigurarCd(imagem);
 
             using var janelaReal = o.SemJanela ? null : new JanelaRaylib(o.Configuracao, o.CatalogarTexturas);
@@ -95,8 +97,8 @@ public static class Boot
                     throw new FimDaExecucaoException();
             };
 
-            var info = CarregadorExe.Carregar(Path.Combine(o.PastaDados, "iso", "GAME.EXE"));
-            ConfigurarEstadosSalvos(o, nativo, janela, janelaReal);
+            var info = CarregadorExe.Carregar(gameExe, "GAME.EXE");
+            ConfigurarEstadosSalvos(o, nativo, janela, janelaReal, gameExe);
 
             try
             {
@@ -174,13 +176,12 @@ public static class Boot
         Mem.W32(0x80093FB0, Cpu.R[Cpu.RA]);
     }
 
-    private static void ConfigurarEstadosSalvos(Opcoes o, bool nativo, JanelaComRoteiro janela, JanelaRaylib? janelaReal)
+    private static void ConfigurarEstadosSalvos(Opcoes o, bool nativo, JanelaComRoteiro janela, JanelaRaylib? janelaReal, byte[] gameExe)
     {
         EstadosSalvos.Cancelar();
         EstadosSalvos.Habilitado = nativo && (o.Configuracao?.Saves.EstadosAtivos == true || o.PedidosEstado.Count > 0);
         if (!EstadosSalvos.Habilitado) return;
-        EstadosSalvos.HashJogo = System.Security.Cryptography.SHA256.HashData(
-            File.ReadAllBytes(Path.Combine(o.PastaDados, "iso", "GAME.EXE")));
+        EstadosSalvos.HashJogo = System.Security.Cryptography.SHA256.HashData(gameExe);
         EstadosSalvos.AoCarregar = janela.ReposicionarRoteiro;
         EstadosSalvos.ImpedimentoCarregar = () => janela.GravandoRoteiro
             ? "Save state: carregar fica bloqueado enquanto um roteiro de entrada é gravado." : null;

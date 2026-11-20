@@ -13,10 +13,14 @@ public static class DiagnosticoSistema
         var itens = new List<ItemDiagnostico>();
         if (pastaDados != null)
         {
-            string exe = Path.Combine(pastaDados, "iso", "GAME.EXE");
             string disco = Path.Combine(pastaDados, "DISC01.bin");
-            itens.Add(new("GAME.EXE", File.Exists(exe), File.Exists(exe) ? exe : "Ausente: informe --dados CAMINHO."));
-            itens.Add(new("DISC01.bin", File.Exists(disco), File.Exists(disco) ? disco : "Imagem do disco ausente."));
+            itens.Add(new("Imagem do disco", File.Exists(disco), File.Exists(disco) ? disco : "Ausente: informe --dados CAMINHO."));
+            if (File.Exists(disco))
+            {
+                // T13.1: o GAME.EXE é lido e conferido dentro da imagem.
+                try { using var imagem = new FF1.Psx.Cd.ImagemCd(disco); FF1.Psx.Cd.DiscoJogo.LerGameExe(imagem); itens.Add(new("GAME.EXE (no disco)", true, "Fighting Force EUA, SLUS-00433")); }
+                catch (Exception ex) { itens.Add(new("GAME.EXE (no disco)", false, ex.Message)); }
+            }
         }
         try { Directory.CreateDirectory(config.Saves.PastaPerfilAtivo); string teste = Path.Combine(config.Saves.PastaPerfilAtivo, ".acesso"); File.WriteAllText(teste, "ok"); File.Delete(teste); itens.Add(new("Saves", true, config.Saves.PastaPerfilAtivo)); }
         catch (Exception ex) { itens.Add(new("Saves", false, "Sem acesso: " + ex.Message)); }

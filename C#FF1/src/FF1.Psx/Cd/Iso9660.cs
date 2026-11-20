@@ -70,6 +70,14 @@ public sealed class Iso9660
         }
     }
 
+    /// <summary>Lê um arquivo do disco pelo caminho ISO9660 (ex.: "\GAME.EXE;1").</summary>
+    public byte[] LerArquivo(string caminho)
+    {
+        if (!_arquivos.TryGetValue(caminho, out var entrada))
+            throw new FileNotFoundException($"Arquivo não encontrado no disco: {caminho}");
+        return LerDados(entrada.Lba, entrada.Tamanho);
+    }
+
     private byte[] LerDados(int lba, int tamanho)
     {
         if (tamanho < 0)

@@ -242,12 +242,12 @@ public sealed class Opcoes
         while (diretorio != null)
         {
             string pastaDados = Path.Combine(diretorio.FullName, "dados");
-            if (File.Exists(Path.Combine(pastaDados, "iso", "GAME.EXE")))
+            if (File.Exists(Path.Combine(pastaDados, "DISC01.bin")))
                 return pastaDados;
             diretorio = diretorio.Parent;
         }
 
         throw new DirectoryNotFoundException(
-            "Não achei C#FF1/dados/iso/GAME.EXE. Informe a pasta com --dados CAMINHO.");
+            "Não achei a imagem do disco (C#FF1/dados/DISC01.bin). Informe a pasta com --dados CAMINHO.");
     }
 }

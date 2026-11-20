@@ -166,22 +166,21 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T12.4 Save states
 - [x] T12.5 ESC abre o menu do jogo e descrições na tela Vídeo (pedido do usuário)
 - [x] T12.6 Renderizador na GPU como caminho principal (pedido do usuário)
-- [ ] T12.7 Widescreen 16:9
-- [ ] T12.8 60 FPS por interpolação
+- [ ] T12.7 Widescreen 16:9 — **depois da Fase 13** (decisão do usuário, 2026-11-20)
+- [ ] T12.8 60 FPS por interpolação — **depois da Fase 13**
 
 ## Futuro — Modo nativo
 - O porte integral T9.2–T9.5 e a Fase 11 foram concluídos: o nativo é o padrão e os três roteiros longos
   são idênticos à referência. O híbrido/interpretador fica para diagnóstico; removê-lo exige pedido do usuário.
 
-## Futuro — Distribuição exigindo a imagem de PS1 do usuário (ADIADO)
-Registrado a pedido do usuário em 2026-11-20. **Não iniciar** antes das melhorias de qualidade que o usuário
-quer fazer primeiro; quando ele pedir, vira uma fase com arquivo próprio em `docs/fases/` e tarefas `[ ]`.
-- Objetivo: distribuir só o código C#, sem nenhum byte do jogo; cada pessoa fornece a própria imagem.
-- Importar `.bin`/`.cue` (e faixas de áudio) diretamente em C#, sem Python, gerando o que hoje fica em `dados/`.
-- Validar a versão: somente SLUS-00433 (conferir hashes/tamanhos de `GAME.EXE` e `DISC01`).
-- Exigir as faixas de áudio CD-DA e dar mensagem clara quando faltarem.
-- Fluxo no launcher: primeira execução pede a imagem; nada do jogo entra no Git nem no pacote.
-- Avaliar e informar os riscos legais (código traduzido de decompilação; decifrar o CD da versão Steam).
+## Fase 13 — Distribuição: o jogador só fornece a imagem do disco (`docs/fases/FASE_13_DISTRIBUICAO.md`)
+Pedido do usuário em 2026-11-20: executar **antes** de T12.7/T12.8 (o item "Futuro — Distribuição", que
+estava adiado, virou esta fase).
+- [x] T13.1 `GAME.EXE` lido de dentro da imagem do disco
+- [ ] T13.2 Abrir a imagem do jogador (`.cue`/`.bin`, `.iso`)
+- [ ] T13.3 Launcher: escolher e validar a imagem
+- [ ] T13.4 Instalação da Steam (opcional)
+- [ ] T13.5 Pacote para o jogador
 
 ---
 
@@ -345,3 +344,4 @@ quer fazer primeiro; quando ele pedir, vira uma fase com arquivo próprio em `do
 2026-11-20 | T12.4 | Save states no modo nativo, só durante as fases. Ponto seguro: entrada do VSync com a pilha `main > FUN_80014a34 > FUN_80058634`, medida por diagnóstico temporário (removido); nenhuma função portada foi alterada. `EstadosSalvos` serializa a lista explícita de estado (CPU, GTE, RAM, GPU, SPU, DMA, PsyQ, CD, quadros) com versão e hash do GAME.EXE. Opção SAVE STATES na tela Saves; F5/F8 e F6/F7 com 9 espaços; mensagem na tela; `--salvar-estado`/`--carregar-estado`. | Build Release 0 avisos; suíte 8595/8595 (cobertura de todo campo estático com prova por remoção, ida e volta, arquivo recusado sem alterar nada, ponto seguro e expiração, roteiro reposicionado, configuração); fase1: carregar no 26000 o estado do 20000 dá 21.399 quadros iguais à execução contínua e estado completo idêntico no 35000; demo: estado de uma fase carregado em outra, 14.999 quadros iguais e estado idêntico no 15000; pedido no título recusado; regra 2: fase1 41400, reset 29000 e demo 20000 IGUAIS.
 2026-11-20 | T12.5 | Pedido do usuário (2026-11-20), registrado com a T12.6. ESC não fecha mais o jogo: `SetExitKey(Null)` na janela do jogo, e ESC do teclado vira START do jogador 1 (`MapeadorControles.AplicarEscComoStart`), abrindo o menu do jogo; o X da janela continua voltando ao launcher. A tela Vídeo mostra no topo o que faz a opção selecionada (`EditorVideoRaylib.Descricoes`, ASCII). Achado: o RENDERIZADOR GPU não desenha na placa de vídeo (só cataloga texturas HD; a imagem vem do rasterizador ampliado na CPU), o que motivou a T12.6. | Build Release 0 erros; suíte 8597/8597 (ESC → START só do jogador 1 com teclado; 14 descrições ASCII); captura `docs/capturas/t12-video-descricoes.png`; código só da janela (o modo sem janela das comparações não passa por ele).
 2026-11-20 | T12.6 | Renderizador na placa de vídeo: a VRAM ampliada é desenhada pela GPU (OpenGL 3.3, `JanelaRaylib.Gpu.cs`), com texturas lidas de uma cópia da VRAM canônica enviada por blocos, os quatro modos de semitransparência, geometria precisa e perspectiva. Envios, cópias, linhas e bit de máscara são copiados da canônica. A canônica continua na CPU. A placa é o padrão (configuração v3 com migração); RENDERIZADOR GPU/CPU na tela Vídeo, sem "experimental". O caminho antigo fica só para pacote HD com arquivos ou catálogo. | Build Release 0 avisos; suíte 8604/8604 (testes com placa falsa: envio de triângulos e retângulos, sincronização por máscara e envio, blocos alterados, apresentação, fração e W); imagem GPU × CPU no mesmo quadro: título 0%, 2200 0,17%, 18000 0,13% (com geometria e perspectiva também 0,13%), diferença visível 0,01%; FPS com janela sem limite: 2x 68→377, 4x 20→347; regra 2: fase1 41400, reset 29000 e demo 20000 IGUAIS; capturas `docs/capturas/t12-6-*.png`.
+2026-11-20 | T13.1 | Criada a Fase 13 (distribuição: o jogador só fornece a imagem do disco; pedido do usuário, antes de T12.7/T12.8). O boot lê o `GAME.EXE` de dentro da imagem (`DiscoJogo`, `Iso9660.LerArquivo`), confere o MD5 de SLUS-00433 e usa esses bytes no hash dos save states; busca de dados e diagnóstico procuram `DISC01.bin`. Corrigido um CS8632 que vinha da T12.6. | Build Release 0 avisos (rebuild completo); suíte 8606/8606 (`DiscoJogoTests`, diagnóstico); demo 20000 com pasta sem `iso/`: hashes de RAM idênticos ao nativo; regra 3: fase1 41400, reset 29000 e demo 20000 IGUAIS.

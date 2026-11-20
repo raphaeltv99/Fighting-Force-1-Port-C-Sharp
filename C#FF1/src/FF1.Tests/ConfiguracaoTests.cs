@@ -246,7 +246,12 @@ public sealed class ConfiguracaoTests
     {
         var c = new ConfiguracaoUsuario(); c.Saves.PastaRaiz = Path.Combine(_pasta, "saves"); c.Saves.PerfilAtivo = "Teste";
         IReadOnlyList<ItemDiagnostico> itens = DiagnosticoSistema.Coletar(c, Path.Combine(_pasta, "dados-ausentes"));
-        Assert.Multiple(() => { Assert.That(itens.Single(i => i.Nome == "GAME.EXE").Ok, Is.False); Assert.That(itens.Single(i => i.Nome == "Saves").Ok, Is.True); });
+        Assert.Multiple(() => { Assert.That(itens.Single(i => i.Nome == "Imagem do disco").Ok, Is.False); Assert.That(itens.Single(i => i.Nome == "Saves").Ok, Is.True); });
+
+        // T13.1: com a imagem real, o GAME.EXE é lido e conferido dentro do disco.
+        string dadosReais = Path.GetDirectoryName(CdTests.CaminhoDisc01())!;
+        IReadOnlyList<ItemDiagnostico> reais = DiagnosticoSistema.Coletar(c, dadosReais);
+        Assert.That(reais.Single(i => i.Nome == "GAME.EXE (no disco)").Ok, Is.True);
     }
 
     [Test]

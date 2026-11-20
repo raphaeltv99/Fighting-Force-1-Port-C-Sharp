@@ -1,0 +1,120 @@
+# Fase 13 — Distribuição: o jogador só fornece a imagem do disco
+
+Autorizada pelo usuário em 2026-11-20 e executada **antes** de T12.7/T12.8 (widescreen e 60 FPS), por
+decisão dele. Substitui o item "Futuro — Distribuição exigindo a imagem de PS1 do usuário (ADIADO)" do
+`PROGRESSO.md`.
+
+**Objetivo:** qualquer pessoa baixa o programa, aponta no launcher a própria imagem do Fighting Force
+(PS1, EUA, SLUS-00433) e joga, com todas as opções de PC (placa de vídeo, resolução interna, geometria
+precisa, perspectiva, save states, filtros, controles e o que vier depois). Nenhum byte do jogo entra no
+Git nem no pacote.
+
+**Fatos que sustentam a fase:**
+- O `GAME.EXE` é um arquivo dentro do CD (ISO9660, LBA 1085, 727040 bytes, MD5
+  `710d16162394c279cc45496a09bf8523`, ver `dados/MANIFESTO.tsv` e `01_FATOS_VERIFICADOS.md`).
+- No modo nativo, o código do `GAME.EXE` não roda. O arquivo só é usado pelos dados iniciais (tabelas,
+  textos, ponteiros e variáveis com valor inicial), que o boot copia para a RAM como o PS1 faz, e pelo hash
+  dos save states.
+- O disco da Steam, decifrado, tem o formato de uma cópia comum de PS1: `.cue`, faixa 1 `MODE2/2352` e
+  faixas de áudio CD-DA, cada uma no seu arquivo.
+
+## Regras da fase
+
+1. Nada do jogo no repositório nem no pacote: sem `dados/`, `referencia/`, `GAME.EXE`, faixas ou texturas.
+2. As ferramentas de desenvolvimento (comparação de quadros, Ghidra, fila) continuam usando `C#FF1/dados/`.
+   Só o jogador final deixa de precisar dela.
+3. A regra 2 da Fase 12 vale ao fim de cada tarefa: `comparar_nativo.ps1` dá `IGUAIS` em fase1 41400,
+   reset 29000 e demo 20000.
+4. Versão errada do disco, arquivo faltando ou formato não suportado dão mensagem clara no launcher, nunca
+   exceção ou tela preta.
+
+---
+
+## T13.1 — `GAME.EXE` lido de dentro da imagem
+
+**Passos:**
+1. `Iso9660.LerArquivo("\\GAME.EXE;1")`.
+2. `CarregadorExe.Carregar(bytes, nome)`.
+3. O boot passa a carregar o EXE a partir da imagem do disco, e o hash dos save states sai desses bytes.
+4. Conferir o MD5 do `GAME.EXE` lido. Se for diferente do registrado, recusar com a mensagem "versão do
+   disco não suportada (esperado SLUS-00433)".
+5. A busca automática da pasta de dados e o diagnóstico procuram a imagem (`DISC.cue`/`DISC01.bin`), não
+   `iso/GAME.EXE`.
+
+**Verificação:**
+- O jogo roda com uma pasta que só tem `DISC.cue`, `DISC01.bin` e `audio/`, sem `iso/`.
+- Teste do MD5: o disco certo é aceito, e um EXE alterado é recusado.
+- Build sem avisos, suíte completa e regra 3.
+
+**Resultado:**
+- **Código:** `FF1.Psx/Cd/DiscoJogo.cs` (leitura e conferência do MD5, com a exceção
+  `DiscoNaoSuportadoException`), `Iso9660.LerArquivo`, `CarregadorExe.Carregar(bytes, nome)`.
+- **Boot:** carrega o `GAME.EXE` da imagem logo depois de abri-la, e o hash dos save states vem desses
+  mesmos bytes.
+- **Pasta de dados:** a busca automática e o diagnóstico procuram `DISC01.bin`. O diagnóstico também
+  confere o `GAME.EXE` dentro do disco.
+- **Teste sem a pasta `iso/`:** pasta só com `DISC.cue`, `DISC01.bin` e `audio/` (28 arquivos, por link
+  físico). A demo de 20000 quadros teve os 20000 hashes de RAM idênticos aos do modo nativo de referência.
+- **Testes novos:** `DiscoJogoTests` (o EXE lido do disco é idêntico ao extraído, a versão alterada é
+  recusada com a menção a SLUS-00433, e arquivo inexistente dá erro); diagnóstico com dados ausentes e com
+  o disco real.
+- **Correção junto:** um aviso CS8632 (`?` sem `#nullable` em `Gpu.cs`) que tinha entrado na T12.6 sem
+  aparecer, por causa do build incremental.
+
+## T13.2 — Abrir a imagem do jogador (`.cue`/`.bin`)
+
+**Passos:**
+1. `ImagemCd` abre qualquer `.cue`, com vários `FILE` (um `.bin` por faixa, padrão Redump) ou com um
+   `.bin` único com várias faixas (`INDEX 00/01`).
+2. A música é lida direto dos `.bin` das faixas de áudio, sem a pasta `audio/` extraída.
+3. `.iso` (só a faixa de dados, 2048 bytes por setor): aceita, sem música, com aviso.
+4. Identificação do disco pelo `SYSTEM.CNF` (`BOOT = cdrom:\SLUS_004.33;1`) e pelo MD5 do `GAME.EXE`.
+
+**Verificação:**
+- Testes de leitura de `.cue` com várias faixas, com faixa única e `.iso`, com arquivos sintéticos (nenhum
+  byte do jogo nos testes).
+- Montar uma cópia no formato Redump a partir de `dados/` e rodar demo 20000 por ela, com o mesmo hash de
+  RAM da execução normal.
+- Regra 3.
+
+## T13.3 — Launcher: escolher e validar a imagem
+
+**Passos:**
+1. Seção "Disco" no launcher: arrastar o `.cue`/`.bin`/`.iso` para a janela ou digitar o caminho.
+2. Validação imediata, com estas mensagens:
+   - ✓ Fighting Force (EUA);
+   - ⚠ sem faixas de música;
+   - ✗ versão não suportada;
+   - ✗ arquivo não encontrado.
+3. O caminho fica em `ConfiguracaoUsuario` (com migração de versão). "Jogar" fica bloqueado, com o motivo,
+   enquanto não houver imagem válida.
+4. Linha de comando: `--disco CAMINHO`. `--dados` continua para desenvolvimento.
+
+**Verificação:**
+- Testes da validação e da configuração.
+- Capturas das telas: sem disco, disco válido e versão errada.
+- Partida pelo launcher com a imagem em outra pasta.
+
+## T13.4 — Instalação do Fighting Force Collection (Steam), opcional
+
+Se o jogador apontar a pasta da Steam (com `data.key` e `game/ff1_v3`), o programa decifra em C# o disco
+dessa pasta (o mesmo algoritmo de `ferramentas/extrair_disco.py`) para uma pasta do usuário, e usa a imagem
+gerada.
+
+**Verificação:**
+- A imagem gerada tem o mesmo MD5 de `GAME.EXE` e o mesmo número de arquivos ISO (217) da fase 1.
+- O jogo roda por ela.
+
+## T13.5 — Pacote para o jogador
+
+**Passos:**
+1. `dotnet publish` autossuficiente para Windows x64 (sem exigir o .NET instalado), com Raylib.
+2. Um `LEIA-ME` curto para o jogador: o que é, de onde vem a imagem (a cópia do próprio jogador), como
+   apontar a imagem e o que cada recurso faz.
+3. Script que gera o pacote e confere que nenhum arquivo do jogo entrou nele.
+4. Registrar, sem dar parecer jurídico, os pontos que o usuário deve avaliar antes de publicar: código
+   traduzido de decompilação e decifragem da versão Steam.
+
+**Verificação:**
+- O pacote roda numa pasta limpa, apontando a imagem.
+- A lista de arquivos do pacote não tem nada do jogo.
