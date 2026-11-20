@@ -48,6 +48,9 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         if (_video.Modo == ModoTela.SemBorda) flags |= ConfigFlags.BorderlessWindowMode;
         SetConfigFlags(flags);
         InitWindow(_video.Largura, _video.Altura, "Fighting Force 1 - C#");
+        // ESC não fecha o jogo (o padrão do Raylib fecharia): vira START do jogador 1 e abre o menu do jogo.
+        // Fechar a janela pelo X continua voltando ao launcher.
+        SetExitKey(KeyboardKey.Null);
         if (_video.Monitor < GetMonitorCount()) SetWindowMonitor(_video.Monitor);
         SetTargetFPS(_video.LimiteFps);
         InitAudioDevice();
@@ -170,11 +173,12 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
 
         ConfiguracaoJogador jogador = _controles.Obter(porta);
         int gamepad = jogador.IndiceGamepad;
-        return MapeadorControles.Ler(jogador, IsGamepadAvailable(gamepad),
+        ushort botoes = MapeadorControles.Ler(jogador, IsGamepadAvailable(gamepad),
             tecla => IsKeyDown((KeyboardKey)tecla),
             botao => IsGamepadButtonDown(gamepad, (GamepadButton)botao),
             GetGamepadAxisMovement(gamepad, GamepadAxis.LeftX),
             GetGamepadAxisMovement(gamepad, GamepadAxis.LeftY));
+        return MapeadorControles.AplicarEscComoStart(botoes, porta, jogador, IsKeyDown(KeyboardKey.Escape));
     }
 
     public void EnviarAudio(short[] amostras, int quadros)

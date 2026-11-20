@@ -120,6 +120,30 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Tela_video_tem_uma_descricao_ascii_por_opcao()
+    {
+        Assert.That(EditorVideoRaylib.Descricoes, Has.Length.EqualTo(14));
+        Assert.That(EditorVideoRaylib.Descricoes, Has.All.Matches<string>(d => d.Length > 0 && d.All(c => c < 128)),
+            "a fonte padrão do Raylib só desenha ASCII");
+    }
+
+    [Test]
+    public void Esc_do_teclado_e_start_do_jogador_1_e_nao_afeta_o_jogador_2_nem_so_gamepad()
+    {
+        ushort start = (ushort)(1 << (int)BotaoPs1.Start);
+        ConfiguracaoJogador jogador1 = ConfiguracaoJogador.Padrao(0);
+        ConfiguracaoJogador jogador2 = ConfiguracaoJogador.Padrao(1);
+        Assert.Multiple(() =>
+        {
+            Assert.That(MapeadorControles.AplicarEscComoStart(0, 0, jogador1, true), Is.EqualTo(start));
+            Assert.That(MapeadorControles.AplicarEscComoStart(0, 0, jogador1, false), Is.Zero);
+            Assert.That(MapeadorControles.AplicarEscComoStart(0, 1, jogador2, true), Is.Zero);
+        });
+        jogador1.Fonte = FonteEntrada.Gamepad;
+        Assert.That(MapeadorControles.AplicarEscComoStart(0, 0, jogador1, true), Is.Zero);
+    }
+
+    [Test]
     public void Conflitos_ignoram_tecla_nula_e_detectam_duplicata_real()
     {
         ConfiguracaoJogador jogador = ConfiguracaoJogador.Padrao(0);

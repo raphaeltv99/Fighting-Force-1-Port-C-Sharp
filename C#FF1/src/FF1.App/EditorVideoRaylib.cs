@@ -64,7 +64,7 @@ public static class EditorVideoRaylib
         DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
         DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
         DrawText("VIDEO", 48, 42, 48, Color.White); DrawText("APRESENTACAO DO PS1", 49, 98, 16, new Color(220, 92, 47, 255));
-        DrawText("Upscale bicubico melhora a saida em 1080p e 4K.", 440, 52, 18, new Color(185, 191, 196, 255));
+        DrawText(Descricoes[item], 440, 46, 18, new Color(185, 191, 196, 255));
         for (int i = 0; i < nomes.Length; i++)
         {
             int y = 132 + i * 37; bool ativo = i == item;
@@ -75,6 +75,25 @@ public static class EditorVideoRaylib
         DrawText("UP/DOWN SELECIONAR   LEFT/RIGHT ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 50, 16, Color.LightGray);
         EndDrawing();
     }
+
+    /// <summary>O que cada opção faz, mostrado no topo para o item selecionado (fonte do Raylib: só ASCII).</summary>
+    internal static readonly string[] Descricoes =
+    {
+        "Janela, tela cheia ou janela sem borda do tamanho do monitor.",
+        "Em qual monitor o jogo abre.",
+        "Tamanho da janela/tela no PC. Nao muda o detalhe do jogo:\npara isso use RESOLUCAO INTERNA.",
+        "Limite de atualizacao da janela. A logica do jogo continua\na 60 quadros por segundo, como no PS1.",
+        "Sincroniza com o monitor para evitar cortes na imagem (tearing).",
+        "Amplia so por multiplos inteiros: pixels todos iguais,\npode sobrar borda preta.",
+        "ORIGINAL 4:3 mantem a proporcao do PS1 com bordas laterais.\nESTICAR preenche a tela e distorce a imagem.",
+        "Desenha o jogo em 2x, 3x ou 4x a resolucao do PS1:\nbordas e modelos mais nitidos, com mais custo.",
+        "Desenha na placa de video do PC. Hoje serve as TEXTURAS HD;\na imagem ainda e desenhada pelo processador.",
+        "Troca texturas do jogo por imagens em alta resolucao da pasta\nde texturas HD. Liga o RENDERIZADOR GPU.",
+        "Usa a posicao exata dos vertices: tira o tremido dos poligonos\ndo PS1. Exige resolucao interna 2x ou mais.",
+        "Corrige a distorcao das texturas de chao e paredes vistas\nde lado. Liga a GEOMETRIA PRECISA.",
+        "Suavizacao da imagem final: NEAREST (pixels nitidos), BILINEAR,\nBICUBICO (melhor em 1080p e 4K) ou FXAA (serrilhado).",
+        "Volta ao launcher. As opcoes ficam salvas.",
+    };
 
     private static string SimNao(bool valor) => valor ? "SIM" : "NAO";
 }

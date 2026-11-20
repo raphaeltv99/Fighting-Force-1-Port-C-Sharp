@@ -179,6 +179,14 @@ public static class MapeadorControles
         return resultado;
     }
 
+    /// <summary>ESC no teclado também é START do jogador 1 (abre o menu do jogo em vez de fechar a janela).</summary>
+    public static ushort AplicarEscComoStart(ushort botoes, int porta, ConfiguracaoJogador configuracao, bool escPressionado)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        bool teclado = configuracao.Fonte is FonteEntrada.Automatico or FonteEntrada.Teclado;
+        return porta == 0 && teclado && escPressionado ? (ushort)(botoes | (1 << (int)BotaoPs1.Start)) : botoes;
+    }
+
     public static bool ControleDisponivel(ConfiguracaoJogador configuracao, bool gamepadConectado) =>
         configuracao.Fonte switch
         {

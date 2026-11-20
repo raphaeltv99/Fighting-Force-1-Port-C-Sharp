@@ -155,7 +155,40 @@ alterar a estrutura das funções portadas, aplicar a regra 6.
   - Pedido no título (demo, quadro 9000): recusado com mensagem.
   - Regra 2: fase1 41400, reset 29000 e demo 20000 IGUAIS.
 
-## T12.5 — Widescreen 16:9
+## T12.5 — ESC abre o menu do jogo e descrições na tela Vídeo (pedido do usuário, 2026-11-20)
+
+**Resultado:** ESC no jogo deixou de fechar a janela (o Raylib fecha com ESC por padrão): `SetExitKey(Null)`
+e ESC do teclado vira START do jogador 1 (`MapeadorControles.AplicarEscComoStart`), que abre o menu do jogo.
+O X da janela continua voltando ao launcher. A tela Vídeo mostra no topo o que faz a opção selecionada
+(`EditorVideoRaylib.Descricoes`). Captura: `capturas/t12-video-descricoes.png`.
+
+## T12.6 — Renderizador na GPU como caminho principal (pedido do usuário, 2026-11-20)
+
+**Situação encontrada:** a opção `RENDERIZADOR GPU` não desenha o jogo na placa de vídeo. Os triângulos são
+só catalogados (texturas HD); a imagem mostrada é a VRAM ampliada desenhada pela CPU
+(`Gpu.RasterizarTrianguloAlta`), copiada pixel a pixel para uma textura a cada quadro. Por isso era
+"experimental", e a escala interna alta custa caro na CPU.
+
+**Objetivo:** a imagem ampliada passa a ser desenhada pela GPU do PC (OpenGL 3.3 via Raylib/rlgl), em
+qualquer escala interna, com geometria precisa e texturas em perspectiva, sem a marca "experimental".
+
+**Abordagem:**
+1. Medir antes: tempo por quadro da lógica, do rasterizador canônico 1x e do ampliado (2x, 3x, 4x).
+2. O rasterizador canônico 1024×512 em CPU continua (é a VRAM do jogo e a base das comparações). O ampliado
+   em CPU deixa de rodar quando a GPU está ativa.
+3. VRAM ampliada numa textura de renderização da GPU, com os valores de 16 bits do PS1 (para que texturas
+   de 4/8 bits com CLUT, cópias VRAM→VRAM e efeitos que leem o que foi desenhado continuem corretos).
+   Cada comando GP0 vira desenho na GPU, na ordem original: triângulos, retângulos, linhas, preenchimento,
+   envio CPU→VRAM, cópia VRAM→VRAM; com área de desenho, deslocamento, janela de textura, semitransparência
+   (4 modos), bit de máscara e dither.
+4. Apresentação direto da textura da GPU (sem cópia pela CPU), com os filtros de saída atuais.
+5. Geometria precisa e perspectiva: posição com fração e 1/Z nos vértices.
+
+**Verificação:** regra 2 (canônico intacto); comparação de imagem GPU × rasterizador ampliado em CPU nas
+mesmas cenas (fase1, título, menus, cena) com diferença medida; testes dirigidos por tipo de primitiva;
+FPS em 2x/4x antes e depois; captura. Só então tirar "experimental" e tornar a GPU o padrão para escala ≥ 2.
+
+## T12.7 — Widescreen 16:9
 
 **Abordagem:** comprimir a projeção horizontal no GTE (fator 3/4 aplicado a partir do `OFX`) e apresentar a
 imagem esticada em 16:9, de modo que a cena 3D tenha campo de visão maior com proporção correta.
@@ -166,7 +199,7 @@ Investigar no C as funções de recorte (objetos fora da tela) para ampliar os l
 distorção, sem objetos surgindo nas bordas na fase 1; roteiros sem erro. A RAM muda (coordenadas de tela),
 então a comparação de quadros vale só com a opção desligada.
 
-## T12.6 — 60 FPS por interpolação
+## T12.8 — 60 FPS por interpolação
 
 **Passos:**
 1. Medir a taxa real do jogo (quadros de lógica por VSync) e localizar no C a câmera e a atualização de
