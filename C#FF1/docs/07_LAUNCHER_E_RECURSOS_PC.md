@@ -102,6 +102,20 @@ pastas/conjuntos de cartões, não alterações no formato interno do jogo.
 
 Toda operação destrutiva exige confirmação e backup recuperável.
 
+**Save states (T12.4)**:
+- **Ativação:** opção `SAVE STATES` na tela Saves, desligada por padrão (`Saves.EstadosAtivos`).
+- **Teclas:** F5 salva, F8 carrega, F6 e F7 trocam o espaço (1 a 9). As teclas podem ser trocadas no
+  arquivo de configuração (`Saves.TeclaSalvarEstado`, `TeclaCarregarEstado`, `TeclaEspacoAnterior`,
+  `TeclaProximoEspaco`, com nomes de `KeyboardKey` do Raylib).
+- **Arquivos:** `<perfil>/estados/estadoN.ff1estado`. O formato é o de `FF1.Psx/EstadosSalvos.cs`: versão,
+  hash SHA-256 do `GAME.EXE` e conteúdo comprimido com seu próprio SHA-256.
+- **Limitações:**
+  - Só no modo nativo e só durante as fases. Salvar e carregar acontecem no ponto seguro, a entrada do
+    `VSync` com a pilha `main > FUN_80014a34 > FUN_80058634`.
+  - No título, nos menus e nas cenas, o pedido é recusado com uma mensagem.
+  - Carregar fica bloqueado enquanto um roteiro é gravado (`--gravar-entrada`).
+- **Testes:** `--salvar-estado Q:arquivo` e `--carregar-estado Q:arquivo` fazem o pedido no quadro Q.
+
 ## 7. Online
 
 Fighting Force 1 já possui dois jogadores locais. O primeiro online deve transportar as entradas desses

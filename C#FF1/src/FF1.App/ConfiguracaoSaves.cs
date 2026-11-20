@@ -10,13 +10,31 @@ public sealed class ConfiguracaoSaves
     public bool CartaoPorta1 { get; set; } = true;
     public bool CartaoPorta2 { get; set; } = true;
     public string PastaPerfilAtivo => Path.Combine(PastaRaiz, PerfilAtivo);
+    /// <summary>T12.4: save states (modo nativo, só durante as fases). Desligados por padrão.</summary>
+    public bool EstadosAtivos { get; set; }
+    public int EspacoEstado { get; set; } = 1;
+    public string TeclaSalvarEstado { get; set; } = "F5";
+    public string TeclaCarregarEstado { get; set; } = "F8";
+    public string TeclaEspacoAnterior { get; set; } = "F6";
+    public string TeclaProximoEspaco { get; set; } = "F7";
+    public const int EspacosEstado = 9;
+    public string PastaEstados => Path.Combine(PastaPerfilAtivo, "estados");
+    public string CaminhoEstado(int espaco) => Path.Combine(PastaEstados, $"estado{espaco}.ff1estado");
 
     public void Normalizar()
     {
         if (string.IsNullOrWhiteSpace(PastaRaiz)) PastaRaiz = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FightingForce1", "saves");
         PastaRaiz = Path.GetFullPath(PastaRaiz);
         if (!GerenciadorSaves.NomeValido(PerfilAtivo)) PerfilAtivo = "Padrao";
+        EspacoEstado = Math.Clamp(EspacoEstado, 1, EspacosEstado);
+        TeclaSalvarEstado = TeclaValida(TeclaSalvarEstado, "F5");
+        TeclaCarregarEstado = TeclaValida(TeclaCarregarEstado, "F8");
+        TeclaEspacoAnterior = TeclaValida(TeclaEspacoAnterior, "F6");
+        TeclaProximoEspaco = TeclaValida(TeclaProximoEspaco, "F7");
     }
+
+    private static string TeclaValida(string? tecla, string padrao) =>
+        Enum.TryParse(tecla, true, out Raylib_cs.KeyboardKey k) && k != Raylib_cs.KeyboardKey.Null ? k.ToString() : padrao;
 }
 
 public static class GerenciadorSaves

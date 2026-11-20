@@ -138,6 +138,7 @@ public static partial class PsyQ
     [Ps1(0x80075A20)]
     public static uint VSync(int modo)
     {
+        EstadosSalvos.NoVSync(); // T12.4: save states só no ponto seguro (entrada do VSync do quadro de jogo)
         InicializarVSync();
         if (modo < 0)
         {

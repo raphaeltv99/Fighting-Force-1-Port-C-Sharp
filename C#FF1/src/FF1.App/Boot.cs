@@ -22,6 +22,8 @@ public static class Boot
             bool nativo = o.Modo == "nativo";
             if (nativo)
                 ValidarOpcoesNativas(o);
+            else if (o.PedidosEstado.Count > 0)
+                throw new ArgumentException("Save states (--salvar-estado/--carregar-estado) exigem o modo nativo.");
 
             Mem.Zerar();
             Cpu.Reiniciar();
@@ -65,6 +67,7 @@ public static class Boot
             using var hashQuadros = AbrirArquivoSaida(o.HashQuadros);
             Plataforma.Janela = janela;
             Plataforma.VelocidadeMaxima = o.VelocidadeMaxima;
+            var pedidosEstado = o.PedidosEstado.Select(x => (x.Tipo, x.Quadro, x.Caminho, Feito: false)).ToList();
             Plataforma.AoCompletarQuadro = () =>
             {
                 if (o.CapturarTela != null && Plataforma.Quadros == o.CapturarNoQuadro)
@@ -80,11 +83,18 @@ public static class Boot
                         $"{Plataforma.Quadros.ToString(CultureInfo.InvariantCulture)}\t{valor}");
                 }
                 Mips.QuadroForcado = false;
+                for (int p = 0; p < pedidosEstado.Count; p++)
+                {
+                    if (pedidosEstado[p].Feito || Plataforma.Quadros != pedidosEstado[p].Quadro) continue;
+                    pedidosEstado[p] = pedidosEstado[p] with { Feito = true };
+                    EstadosSalvos.Pedir(pedidosEstado[p].Tipo, pedidosEstado[p].Caminho);
+                }
                 if (o.Quadros > 0 && Plataforma.Quadros >= o.Quadros)
                     throw new FimDaExecucaoException();
             };
 
             var info = CarregadorExe.Carregar(Path.Combine(o.PastaDados, "iso", "GAME.EXE"));
+            ConfigurarEstadosSalvos(o, nativo, janela, janelaReal);
 
             try
             {
@@ -129,6 +139,11 @@ public static class Boot
         finally
         {
             Verificador.Desinstalar();
+            EstadosSalvos.Habilitado = false;
+            EstadosSalvos.Cancelar();
+            EstadosSalvos.Notificar = null;
+            EstadosSalvos.AoCarregar = null;
+            EstadosSalvos.ImpedimentoCarregar = null;
             Plataforma.RelogioPorQuadro = false;
             Mips.LimiteInstrucoesSemVSync = Mips.InstrucoesPorQuadro;
             Plataforma.AoCompletarQuadro = null;
@@ -155,6 +170,22 @@ public static class Boot
         Cpu.R[Cpu.RA] = Mips.Sentinela;
         Cpu.Pc = 0x80015C6C;
         Mem.W32(0x80093FB0, Cpu.R[Cpu.RA]);
+    }
+
+    private static void ConfigurarEstadosSalvos(Opcoes o, bool nativo, JanelaComRoteiro janela, JanelaRaylib? janelaReal)
+    {
+        EstadosSalvos.Cancelar();
+        EstadosSalvos.Habilitado = nativo && (o.Configuracao?.Saves.EstadosAtivos == true || o.PedidosEstado.Count > 0);
+        if (!EstadosSalvos.Habilitado) return;
+        EstadosSalvos.HashJogo = System.Security.Cryptography.SHA256.HashData(
+            File.ReadAllBytes(Path.Combine(o.PastaDados, "iso", "GAME.EXE")));
+        EstadosSalvos.AoCarregar = janela.ReposicionarRoteiro;
+        EstadosSalvos.ImpedimentoCarregar = () => janela.GravandoRoteiro
+            ? "Save state: carregar fica bloqueado enquanto um roteiro de entrada é gravado." : null;
+        EstadosSalvos.Notificar = janelaReal == null ? null : janelaReal.MostrarMensagem;
+        if (janelaReal != null && o.Configuracao != null)
+            janelaReal.ConfigurarEstados(o.Configuracao.Saves);
+        Log.Info("Save states ligados (T12.4, só durante as fases).");
     }
 
     private static void ValidarOpcoesNativas(Opcoes o)

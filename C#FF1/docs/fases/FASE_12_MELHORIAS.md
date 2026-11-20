@@ -116,6 +116,45 @@ entre `main` e o `VSync` do quadro). Salvar só a RAM não basta.
 que a execução contínua a partir de N; testes de serialização; regra 2. Se nenhum ponto seguro existir sem
 alterar a estrutura das funções portadas, aplicar a regra 6.
 
+**Resultado:** `FF1.Psx/EstadosSalvos.cs`, mais o gancho na entrada de `PsyQ.VSync`, `PsyQ.Estados.cs` e
+`Gpu.Estados.cs`. Nenhuma função portada foi alterada.
+- **Cadeia medida:** a pilha foi registrada a cada 50 VSyncs na fase1 (diagnóstico temporário, já removido).
+  Durante o jogo a cadeia é `main > FUN_80014a34 > FUN_80058634` em 572 de 828 amostras. As demais são
+  título, menus, cenas e carregamento.
+- **Ponto seguro:** a entrada do `VSync(2)` de `FUN_80058634` com exatamente essa cadeia e o cartão de
+  memória ocioso.
+  - As variáveis locais de `FUN_80014a34` são todas reatribuídas antes de serem usadas na volta seguinte
+    do laço.
+  - As de `FUN_80058634` ainda não foram calculadas.
+  - As da `main` valem o mesmo em qualquer fase: `savedS1..S5` são constantes, e `savedS0`/`iVar1` recebem
+    o retorno de `FUN_80014a34` antes de serem usados.
+  - Como salvar e carregar acontecem com a mesma cadeia viva, restaurar o estado estático basta.
+  - Consequência: os estados funcionam só durante as fases. Fora delas, o pedido expira em 120 VBlanks
+    com uma mensagem.
+- **Estado salvo:**
+  - CPU, GTE, RAM e scratchpad.
+  - GPU: VRAM canônica e registradores. A VRAM ampliada é reconstruída ao carregar.
+  - SPU com as vozes, DMA4, valores do roteador de hardware.
+  - PsyQ: eventos, RCnt, marcadores de VSync e CD. Também a posição da música do CD e `Plataforma.Quadros`.
+  - Formato: versão, SHA-256 do `GAME.EXE` e conteúdo GZip com SHA-256 próprio, cerca de 1,6 MB.
+  - Cada campo estático de Runtime, Psx e Game está em `CamposSalvos` ou em `CamposIgnorados`, com o motivo.
+    Um teste garante isso; removendo um campo de propósito, o teste falha.
+- **Uso:**
+  - Opção `SAVE STATES` na tela Saves, desligada por padrão. Teclas F5 salva, F8 carrega, F6/F7 trocam o
+    espaço (1 a 9); configuráveis em `Saves.Tecla*`.
+  - Mensagem na tela ao salvar, carregar ou recusar.
+  - `--salvar-estado Q:arquivo` e `--carregar-estado Q:arquivo` para testes.
+  - Depois de carregar, o roteiro de entrada é reposicionado. Carregar fica bloqueado enquanto um roteiro
+    é gravado.
+- **Verificação:**
+  - fase1: salvo no 20000, carregado no 26000. Os 21.399 quadros seguintes têm RAM idêntica à execução
+    contínua, incluindo a volta ao título, a cena e a nova fase. O estado completo salvo no 35000 é igual
+    byte a byte ao da execução contínua.
+  - demo: salvo no 5000 durante uma fase, carregado no 7500 durante outra. Os 14.999 quadros seguintes são
+    idênticos, e o estado completo no 15000 é igual.
+  - Pedido no título (demo, quadro 9000): recusado com mensagem.
+  - Regra 2: fase1 41400, reset 29000 e demo 20000 IGUAIS.
+
 ## T12.5 — Widescreen 16:9
 
 **Abordagem:** comprimir a projeção horizontal no GTE (fator 3/4 aplicado a partir do `OFX`) e apresentar a

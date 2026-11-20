@@ -88,6 +88,7 @@ public sealed partial class JanelaRaylib
             EncerrarFiltroSaida();
 
         }
+        DesenharMensagem();
         EndDrawing();
     }
 

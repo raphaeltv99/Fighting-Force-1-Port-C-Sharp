@@ -23,6 +23,12 @@ public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRen
 
     public bool DeveFechar => _janela.DeveFechar;
 
+    /// <summary>T12.4: true enquanto um roteiro de entrada é gravado (carregar estado é recusado).</summary>
+    public bool GravandoRoteiro => _gravador != null;
+
+    /// <summary>T12.4: depois de carregar um estado o quadro volta; o roteiro é relido do início.</summary>
+    public void ReposicionarRoteiro() => _reprodutor?.Reposicionar();
+
     public void ProcessarEventos() => _janela.ProcessarEventos();
 
     public bool ControleConectado(int porta) => _janela.ControleConectado(porta);
@@ -110,6 +116,12 @@ public sealed class ReprodutorRoteiro
         if (entradas.Count == 0 || entradas[0].Quadro != 0)
             throw new FormatException("O roteiro deve começar no quadro 0.");
         _entradas = entradas.ToArray();
+    }
+
+    public void Reposicionar()
+    {
+        _indice = 0;
+        _ultimoQuadro = 0;
     }
 
     public ushort Ler(long quadro)

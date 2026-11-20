@@ -325,6 +325,42 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Save_states_sao_opcionais_persistentes_com_teclas_e_espacos_validados()
+    {
+        // T12.4: desligados por padrão; teclas F5/F8 e F6/F7; espaços 1..9; persistem.
+        string caminho = Path.Combine(_pasta, "estados.json");
+        var configuracao = new ConfiguracaoUsuario();
+        Assert.Multiple(() =>
+        {
+            Assert.That(configuracao.Saves.EstadosAtivos, Is.False);
+            Assert.That(configuracao.Saves.TeclaSalvarEstado, Is.EqualTo("F5"));
+            Assert.That(configuracao.Saves.TeclaCarregarEstado, Is.EqualTo("F8"));
+        });
+        configuracao.Saves.EstadosAtivos = true;
+        configuracao.Saves.EspacoEstado = 42;
+        configuracao.Saves.TeclaSalvarEstado = "tecla-inexistente";
+        configuracao.Saves.TeclaCarregarEstado = "f9";
+        configuracao.Normalizar();
+        Assert.Multiple(() =>
+        {
+            Assert.That(configuracao.Saves.EspacoEstado, Is.EqualTo(ConfiguracaoSaves.EspacosEstado));
+            Assert.That(configuracao.Saves.TeclaSalvarEstado, Is.EqualTo("F5"));
+            Assert.That(configuracao.Saves.TeclaCarregarEstado, Is.EqualTo("F9"));
+            Assert.That(configuracao.Saves.CaminhoEstado(3), Does.EndWith(Path.Combine("estados", "estado3.ff1estado")));
+        });
+        ArmazenamentoConfiguracao.Salvar(caminho, configuracao);
+        var lida = ArmazenamentoConfiguracao.Carregar(caminho);
+        Assert.That(lida.Saves.EstadosAtivos, Is.True);
+        Assert.That(lida.Saves.TeclaCarregarEstado, Is.EqualTo("F9"));
+
+        var opcoes = Opcoes.Ler(new[] { "--sem-janela", "--salvar-estado", "100:a.ff1estado", "--carregar-estado", @"200:C:\x\b.ff1estado" });
+        Assert.That(opcoes.PedidosEstado, Has.Count.EqualTo(2));
+        Assert.That(opcoes.PedidosEstado[1].Quadro, Is.EqualTo(200));
+        Assert.That(opcoes.PedidosEstado[1].Caminho, Is.EqualTo(@"C:\x\b.ff1estado"));
+        Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--sem-janela", "--salvar-estado", "abc" }));
+    }
+
+    [Test]
     public void Renderizador_gpu_e_opt_in_persistente_e_pode_ser_forcado_na_linha_de_comando()
     {
         string caminho = Path.Combine(_pasta, "gpu.json");

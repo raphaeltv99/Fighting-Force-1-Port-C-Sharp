@@ -81,9 +81,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
 
     public bool DeveFechar => WindowShouldClose();
 
-    public void ProcessarEventos()
-    {
-    }
+    public void ProcessarEventos() => ProcessarTeclasEstados();
 
     public bool ControleConectado(int porta)
     {
@@ -130,6 +128,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
             }
         }
 
+        DesenharMensagem();
         EndDrawing();
     }
 
@@ -160,6 +159,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
                 Vector2.Zero, 0, Color.White);
             EncerrarFiltroSaida();
         }
+        DesenharMensagem();
         EndDrawing();
     }
 
