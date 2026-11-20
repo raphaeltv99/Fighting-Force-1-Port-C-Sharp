@@ -19,13 +19,17 @@ public sealed class ConfiguracaoVideo
     public ProporcaoVideo Proporcao { get; set; } = ProporcaoVideo.Original4Por3;
     public FiltroVideo Filtro { get; set; } = FiltroVideo.Nearest;
     public int EscalaInterna { get; set; } = 1;
-    public bool RenderizadorModerno { get; set; }
+    /// <summary>T12.6: true = desenho ampliado na placa de vídeo (padrão); false = pela CPU.</summary>
+    public bool RenderizadorModerno { get; set; } = true;
     public bool TexturasHd { get; set; }
     /// <summary>T12.1: vértices com fração do GTE no rasterizador ampliado (exige escala interna ≥ 2).</summary>
     public bool GeometriaPrecisa { get; set; }
     /// <summary>T12.2: UV e cor com correção de perspectiva no rasterizador ampliado (exige geometria precisa).</summary>
     public bool TexturasPerspectiva { get; set; }
     public string PastaTexturasHd { get; set; } = string.Empty;
+    /// <summary>Só para medição (--sem-limite-fps): não é salvo.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool SemLimiteParaMedicao { get; set; }
 
     public void Normalizar()
     {

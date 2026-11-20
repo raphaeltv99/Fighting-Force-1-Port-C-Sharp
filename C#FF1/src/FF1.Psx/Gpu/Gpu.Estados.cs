@@ -8,6 +8,7 @@ public static partial class Gpu
     {
         RevisaoTransferenciasVram++;
         LimparTriangulosModernos();
+        MarcarTudoAlterado();
         SincronizarRetanguloAlta(0, 0, 1024, 512);
     }
 }

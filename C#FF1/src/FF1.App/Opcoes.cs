@@ -24,6 +24,9 @@ public sealed class Opcoes
     public ConfiguracaoUsuario Configuracao { get; private set; } = new();
     public int? EscalaInternaExplicita { get; private set; }
     public bool RenderizadorGpuExplicito { get; private set; }
+    public bool RenderizadorCpuExplicito { get; private set; }
+    /// <summary>Medição: janela sem VSync e sem limite de FPS.</summary>
+    public bool SemLimiteFps { get; private set; }
     public bool GeometriaPrecisaExplicita { get; private set; }
     public bool TexturasPerspectivaExplicita { get; private set; }
     /// <summary>T12.4: pedidos de save state por quadro (testes): salvar/carregar no quadro Q, no arquivo.</summary>
@@ -32,6 +35,8 @@ public sealed class Opcoes
     public string? CatalogarTexturas { get; private set; }
     public FiltroVideo? FiltroVideoExplicito { get; private set; }
     public string? CapturarTela { get; private set; }
+    /// <summary>T12.6: salva a imagem interna do quadro (área exibida, na escala interna), sem passar pela janela.</summary>
+    public string? CapturarInterna { get; private set; }
     public long CapturarNoQuadro { get; private set; }
 
     public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0
@@ -50,6 +55,10 @@ public sealed class Opcoes
             configuracao.Video.EscalaInterna = escala;
         if (RenderizadorGpuExplicito)
             configuracao.Video.RenderizadorModerno = true;
+        if (RenderizadorCpuExplicito)
+            configuracao.Video.RenderizadorModerno = false;
+        if (SemLimiteFps)
+            configuracao.Video.SemLimiteParaMedicao = true;
         if (TexturasPerspectivaExplicita)
             configuracao.Video.TexturasPerspectiva = true;
         if (GeometriaPrecisaExplicita || TexturasPerspectivaExplicita)
@@ -103,6 +112,12 @@ public sealed class Opcoes
                 case "--renderizador-gpu":
                     opcoes.RenderizadorGpuExplicito = true;
                     break;
+                case "--sem-limite-fps":
+                    opcoes.SemLimiteFps = true;
+                    break;
+                case "--renderizador-cpu":
+                    opcoes.RenderizadorCpuExplicito = true;
+                    break;
                 case "--geometria-precisa":
                     opcoes.GeometriaPrecisaExplicita = true;
                     break;
@@ -135,6 +150,9 @@ public sealed class Opcoes
                         "fxaa" => FiltroVideo.Fxaa,
                         _ => throw new ArgumentException($"Filtro de vídeo inválido: {filtro}.")
                     };
+                    break;
+                case "--capturar-interna":
+                    opcoes.CapturarInterna = Path.GetFullPath(ObterValor(args, ref i, argumento));
                     break;
                 case "--capturar-tela":
                     opcoes.CapturarTela = Path.GetFullPath(ObterValor(args, ref i, argumento));
@@ -194,7 +212,9 @@ public sealed class Opcoes
             throw new ArgumentException("--capturar-tela requer uma janela.");
         if (opcoes.CatalogarTexturas != null && opcoes.SemJanela)
             throw new ArgumentException("--catalogar-texturas requer uma janela.");
-        if (opcoes.CapturarTela != null && opcoes.CapturarNoQuadro == 0)
+        if (opcoes.CapturarInterna != null && opcoes.SemJanela)
+            throw new ArgumentException("--capturar-interna requer uma janela.");
+        if ((opcoes.CapturarTela != null || opcoes.CapturarInterna != null) && opcoes.CapturarNoQuadro == 0)
             opcoes.CapturarNoQuadro = opcoes.Quadros > 0 ? opcoes.Quadros : 1;
 
         return opcoes;

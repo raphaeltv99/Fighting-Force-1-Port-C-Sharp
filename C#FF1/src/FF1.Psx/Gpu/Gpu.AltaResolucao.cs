@@ -78,6 +78,8 @@ public static partial class Gpu
 
     internal static void SincronizarRetanguloAlta(int x, int y, int largura, int altura)
     {
+        MarcarAlterado(x, y, largura, altura);
+        if (Placa is { } placa) { placa.GpuSincronizarRegiao(Vram, x & 1023, y & 511, largura, altura); return; }
         if (_escalaInterna == 1) return;
         for (int dy = 0; dy < altura; dy++)
         for (int dx = 0; dx < largura; dx++)

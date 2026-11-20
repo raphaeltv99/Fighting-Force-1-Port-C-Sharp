@@ -4,7 +4,7 @@ using System.Text;
 
 namespace FF1.Psx;
 
-public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRenderizacaoModerna,
+public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRenderizacaoModerna, IRenderizadorGpu,
     IProvedorTexturasHd, IDisposable
 {
     private readonly IJanela _janela;
@@ -22,6 +22,14 @@ public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRen
     }
 
     public bool DeveFechar => _janela.DeveFechar;
+
+    public bool RenderizadorGpuAtivo => _janela is IRenderizadorGpu gpu && gpu.RenderizadorGpuAtivo;
+    public void GpuSincronizarRegiao(ushort[] vram, int x, int y, int largura, int altura) =>
+        ((IRenderizadorGpu)_janela).GpuSincronizarRegiao(vram, x, y, largura, altura);
+    public void GpuDesenharTriangulo(in TrianguloGpu triangulo, ushort[] vram) =>
+        ((IRenderizadorGpu)_janela).GpuDesenharTriangulo(triangulo, vram);
+    public void GpuApresentar(int x, int y, int largura, int altura, bool exibicaoLigada) =>
+        ((IRenderizadorGpu)_janela).GpuApresentar(x, y, largura, altura, exibicaoLigada);
 
     /// <summary>T12.4: true enquanto um roteiro de entrada é gravado (carregar estado é recusado).</summary>
     public bool GravandoRoteiro => _gravador != null;

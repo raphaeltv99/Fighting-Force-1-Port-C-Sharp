@@ -188,6 +188,42 @@ qualquer escala interna, com geometria precisa e texturas em perspectiva, sem a 
 mesmas cenas (fase1, título, menus, cena) com diferença medida; testes dirigidos por tipo de primitiva;
 FPS em 2x/4x antes e depois; captura. Só então tirar "experimental" e tornar a GPU o padrão para escala ≥ 2.
 
+**Resultado:**
+- **Emulação:** `FF1.Psx/Gpu/Gpu.Placa.cs`, a interface `IRenderizadorGpu` e o desvio em `Gpu.cs`. A VRAM
+  canônica continua igual. Cada escrita marca blocos de 64×64 para reenvio à placa, e com a placa ativa o
+  ampliado em CPU não roda.
+- **Janela:** `FF1.App/JanelaRaylib.Gpu.cs`.
+  - A textura de renderização ocupa 1024s×512s.
+  - A cópia da VRAM canônica é enviada à placa por blocos alterados, e só quando uma textura usa o bloco.
+  - Um shader reproduz `LerTexel`/`Modular`/`Misturar`, com semitransparência em dois passes.
+  - Os vértices vão num buffer próprio, desenhado em lotes. A posição tem fração, e W = SZ quando há
+    perspectiva.
+  - A apresentação sai direto da textura, com os filtros atuais.
+- **Medição antes, em CPU, fase1 19000 quadros sem janela:** 1x 62 s, 2x 284 s, 4x 983 s.
+- **Medição depois, com janela, 3000 quadros, sem limite:**
+
+| Escala | CPU | Placa de vídeo |
+|---|---|---|
+| 2x | 68 quadros/s | 377 quadros/s |
+| 4x | 20 quadros/s | 347 quadros/s |
+
+- **Imagem GPU × CPU:** comparação da imagem interna do mesmo quadro (`--capturar-interna`).
+
+| Quadro | Pixels diferentes | Diferença acima de 24/255 |
+|---|---|---|
+| 300 (título) | 0% | 0% |
+| 2200 (demonstração na fase) | 0,17% | 0,01% |
+| 18000 (fase1) | 0,13% | 0,01% |
+| 18000 com geometria precisa e perspectiva | 0,13% | 0,01% |
+
+  Capturas: `capturas/t12-6-*.png`.
+- **Achado:** a configuração do usuário tinha TEXTURAS HD ligada com a pasta vazia, o que deixava tudo no
+  caminho antigo. O caminho antigo agora só é usado se houver arquivos no pacote HD (ou no modo de catálogo).
+- **Mudanças de uso:**
+  - A placa é o padrão (configuração versão 3, com migração), e a tela Vídeo mostra RENDERIZADOR GPU/CPU,
+    sem "EXPERIMENTAL".
+  - Novas opções: `--renderizador-cpu`, `--capturar-interna` e `--sem-limite-fps` (medição).
+
 ## T12.7 — Widescreen 16:9
 
 **Abordagem:** comprimir a projeção horizontal no GTE (fator 3/4 aplicado a partir do `OFX`) e apresentar a

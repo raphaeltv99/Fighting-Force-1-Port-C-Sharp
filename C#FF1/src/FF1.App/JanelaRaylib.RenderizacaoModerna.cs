@@ -27,9 +27,17 @@ public sealed partial class JanelaRaylib
     public bool RenderizacaoModernaAtiva => _video.RenderizadorModerno
         && _video.EscalaInterna is 2 or 3 && _pixelsVramNativa != null;
 
+    /// <summary>TEXTURAS HD ligada e com algum arquivo na pasta de substituições.</summary>
+    internal static bool PacoteHdInstalado(ConfiguracaoVideo video) =>
+        video.TexturasHd && Directory.Exists(video.PastaTexturasHd)
+        && Directory.EnumerateFiles(video.PastaTexturasHd, "*", SearchOption.AllDirectories).Any();
+
     private void InicializarRenderizacaoModerna(string? pastaCatalogoTexturas)
     {
-        if (!_video.RenderizadorModerno || _video.EscalaInterna is not (2 or 3)) return;
+        // T12.6: este caminho antigo (recomposição + catálogo) fica só para as texturas HD; o desenho normal na
+        // placa de vídeo é o de JanelaRaylib.Gpu.cs.
+        if (!_video.RenderizadorModerno || _video.EscalaInterna is not (2 or 3)
+            || (!PacoteHdInstalado(_video) && pastaCatalogoTexturas == null)) return;
 
         _pixelsVramNativa = new Color[1024 * 512];
         Image imagemVram = GenImageColor(1024, 512, Color.Black);

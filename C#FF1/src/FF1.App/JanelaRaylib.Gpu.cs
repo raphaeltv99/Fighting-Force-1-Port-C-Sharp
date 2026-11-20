@@ -1,0 +1,428 @@
+#nullable enable
+// T12.6 — Renderizador da VRAM ampliada na GPU do PC (OpenGL 3.3 via rlgl).
+//
+// A VRAM canônica 1024×512 continua sendo desenhada pela CPU (é a do jogo). Aqui a GPU desenha a cópia
+// ampliada (1024s×512s) numa textura de renderização, no lugar do rasterizador ampliado em CPU:
+//   - texturas são lidas de uma cópia da VRAM canônica na placa (enviada por blocos de 64×64 só quando
+//     um bloco alterado é usado), exatamente como o rasterizador ampliado em CPU lê a canônica;
+//   - envio CPU→VRAM, preenchimento, cópia VRAM→VRAM, linhas e primitivas com bit de máscara chegam como
+//     "sincronizar região", que copia a canônica ampliada (igual a SincronizarRetanguloAlta em CPU);
+//   - semitransparência: os 4 modos do PS1 por mistura da GPU; texturas semitransparentes em dois passes
+//     (texels opacos sem mistura, texels com bit 15 com mistura);
+//   - geometria precisa e perspectiva: posição com fração e W = profundidade (a GPU corrige a perspectiva).
+// Os triângulos vão para um buffer de vértices próprio e são desenhados em lotes; um lote termina quando
+// muda a mistura ou o recorte, quando falta espaço, ou antes de reenviar um bloco que o lote amostra.
+using FF1.Psx;
+using Raylib_cs;
+using static Raylib_cs.Raylib;
+using Vector2 = System.Numerics.Vector2;
+
+namespace FF1.App;
+
+public sealed partial class JanelaRaylib : IRenderizadorGpu
+{
+    private const int FloatsPorVertice = 12;
+    private const int VerticesPorLote = 3 * 8192;
+    private const int GlFloat = 0x1406;
+    private const int GlOne = 1, GlSrcAlpha = 0x0302, GlOneMinusSrcAlpha = 0x0303;
+    private const int GlFuncAdd = 0x8006, GlFuncReverseSubtract = 0x800B;
+    private const int BitTexturizado = 1 << 9, BitCrua = 1 << 10, BitSemi = 1 << 13, BitSincronizar = 1 << 16;
+
+    private bool _gpuAtiva;
+    private int _escalaGpu;
+    private RenderTexture2D _alvo;
+    private uint _canonica;
+    private Shader _shaderGpu;
+    private int _locEscalaGpu;
+    private uint _vao, _vbo;
+    private readonly float[] _lote = new float[VerticesPorLote * FloatsPorVertice];
+    private int _verticesNoLote;
+    private int _misturaLote;
+    private (int X, int Y, int L, int A)? _recorteLote;
+    private readonly bool[] _blocosEmUso = new bool[Gpu.BlocosX * Gpu.BlocosY];
+    private readonly ushort[] _blocoTemporario = new ushort[Gpu.LadoBloco * Gpu.LadoBloco];
+
+    public bool RenderizadorGpuAtivo => _gpuAtiva;
+    private (int X, int Y, int L, int A) _fonteGpu;
+    private (int L, int A) _fonteCpu;
+
+    /// <summary>Salva a imagem interna do último quadro (área exibida, na escala interna), sem a janela:
+    /// serve para comparar o desenho da placa com o da CPU no mesmo quadro.</summary>
+    public unsafe void CapturarInterna(string caminho)
+    {
+        string completo = Path.GetFullPath(caminho);
+        Directory.CreateDirectory(Path.GetDirectoryName(completo)!);
+        if (_gpuAtiva)
+        {
+            Image imagem = LoadImageFromTexture(_alvo.Texture);
+            ImageCrop(ref imagem, new Rectangle(_fonteGpu.X, _fonteGpu.Y, _fonteGpu.L, _fonteGpu.A));
+            ImageFormat(ref imagem, PixelFormat.UncompressedR8G8B8);
+            ExportImage(imagem, completo);
+            UnloadImage(imagem);
+            return;
+        }
+        var (l, a) = _fonteCpu;
+        if (l <= 0 || a <= 0) return;
+        var recorte = new Color[l * a];
+        for (int linha = 0; linha < a; linha++)
+            Array.Copy(_pixels, linha * _larguraTextura, recorte, linha * l, l);
+        fixed (Color* dados = recorte)
+        {
+            var imagem = new Image { Data = dados, Width = l, Height = a, Mipmaps = 1, Format = PixelFormat.UncompressedR8G8B8A8 };
+            Image copia = ImageCopy(imagem);
+            ImageFormat(ref copia, PixelFormat.UncompressedR8G8B8);
+            ExportImage(copia, completo);
+            UnloadImage(copia);
+        }
+    }
+
+    /// <summary>Desenhos enviados à GPU desde o início (diagnóstico).</summary>
+    public long LotesGpu { get; private set; }
+
+    private unsafe void InicializarGpu()
+    {
+        _escalaGpu = _video.EscalaInterna;
+        _alvo = LoadRenderTexture(1024 * _escalaGpu, 512 * _escalaGpu);
+        if (!IsRenderTextureValid(_alvo))
+            throw new InvalidOperationException("Não foi possível criar a VRAM ampliada na placa de vídeo.");
+        SetTextureFilter(_alvo.Texture, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
+            ? TextureFilter.Bilinear : TextureFilter.Point);
+
+        fixed (ushort* zeros = new ushort[1024 * 512])
+            _canonica = Rlgl.LoadTexture(zeros, 1024, 512, PixelFormat.UncompressedGrayAlpha, 1);
+        if (_canonica == 0)
+            throw new InvalidOperationException("Não foi possível enviar a VRAM do PS1 para a placa de vídeo.");
+
+        _shaderGpu = LoadShaderFromMemory(VerticeGpuPs1, FragmentoGpuPs1);
+        if (!IsShaderValid(_shaderGpu))
+            throw new InvalidOperationException("Não foi possível compilar o renderizador da placa de vídeo.");
+        _locEscalaGpu = GetShaderLocation(_shaderGpu, "escala");
+        SetShaderValue(_shaderGpu, _locEscalaGpu, _escalaGpu, ShaderUniformDataType.Int);
+
+        int passo = FloatsPorVertice * sizeof(float);
+        _vao = Rlgl.LoadVertexArray();
+        Rlgl.EnableVertexArray(_vao);
+        fixed (float* dados = _lote)
+            _vbo = Rlgl.LoadVertexBuffer(dados, _lote.Length * sizeof(float), true);
+        Rlgl.SetVertexAttribute(0, 3, GlFloat, false, passo, 0);
+        Rlgl.EnableVertexAttribute(0);
+        Rlgl.SetVertexAttribute(1, 2, GlFloat, false, passo, 3 * sizeof(float));
+        Rlgl.EnableVertexAttribute(1);
+        Rlgl.SetVertexAttribute(2, 3, GlFloat, false, passo, 5 * sizeof(float));
+        Rlgl.EnableVertexAttribute(2);
+        Rlgl.SetVertexAttribute(3, 4, GlFloat, false, passo, 8 * sizeof(float));
+        Rlgl.EnableVertexAttribute(3);
+        Rlgl.DisableVertexArray();
+
+        BeginTextureMode(_alvo);
+        ClearBackground(Color.Black);
+        EndTextureMode();
+        Gpu.MarcarTudoAlteradoPublico();
+        _gpuAtiva = true;
+    }
+
+    // ------------------------------------------------------------------ IRenderizadorGpu
+
+    public void GpuSincronizarRegiao(ushort[] vram, int x, int y, int largura, int altura)
+    {
+        if (!_gpuAtiva || largura <= 0 || altura <= 0) return;
+        largura = Math.Min(largura, 1024);
+        altura = Math.Min(altura, 512);
+        GarantirBlocos(vram, x, y, largura, altura);
+        // Pedaços sem dar a volta na VRAM (a região pode passar da borda e continuar do outro lado).
+        for (int py = 0; py < altura;)
+        {
+            int yy = (y + py) & 511, alturaPedaco = Math.Min(altura - py, 512 - yy);
+            for (int px = 0; px < largura;)
+            {
+                int xx = (x + px) & 1023, larguraPedaco = Math.Min(largura - px, 1024 - xx);
+                AdicionarRetanguloSincronizar(xx, yy, larguraPedaco, alturaPedaco);
+                px += larguraPedaco;
+            }
+            py += alturaPedaco;
+        }
+    }
+
+    public void GpuDesenharTriangulo(in TrianguloGpu t, ushort[] vram)
+    {
+        if (!_gpuAtiva) return;
+        int s = _escalaGpu;
+        int larguraArea = t.AreaX2 - t.AreaX1 + 1, alturaArea = t.AreaY2 - t.AreaY1 + 1;
+        if (larguraArea <= 0 || alturaArea <= 0) return;
+        if (t.Texturizado) GarantirTextura(vram, t.Texpage, t.Clut);
+        var recorte = (t.AreaX1 * s, t.AreaY1 * s, larguraArea * s, alturaArea * s);
+        int estado = (t.Texpage & 0x1FF) | (t.Texturizado ? BitTexturizado : 0) | (t.Crua ? BitCrua : 0)
+            | ((t.ModoSemitransparencia & 3) << 11);
+        if (!t.Semitransparente)
+            Adicionar(t, 0, recorte, estado);
+        else if (!t.Texturizado)
+            Adicionar(t, t.ModoSemitransparencia + 1, recorte, estado | BitSemi);
+        else
+        {
+            Adicionar(t, 0, recorte, estado | (1 << 14));                                   // texels opacos
+            Adicionar(t, t.ModoSemitransparencia + 1, recorte, estado | BitSemi | (2 << 14)); // texels com bit 15
+        }
+    }
+
+    public void GpuApresentar(int x, int y, int largura, int altura, bool exibicaoLigada)
+    {
+        Descarregar();
+        int s = _escalaGpu;
+        _fonteGpu = (x * s, y * s, largura * s, altura * s);
+        BeginDrawing();
+        ClearBackground(Color.Black);
+        if (exibicaoLigada && largura > 0 && altura > 0)
+        {
+            Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video);
+            IniciarFiltroSaida();
+            DrawTexturePro(_alvo.Texture, new Rectangle(x * s, y * s, largura * s, altura * s),
+                destino, Vector2.Zero, 0, Color.White);
+            EncerrarFiltroSaida();
+        }
+        DesenharMensagem();
+        EndDrawing();
+    }
+
+    // ------------------------------------------------------------------ lote
+
+    private void Adicionar(in TrianguloGpu t, int mistura, (int, int, int, int)? recorte, int estado)
+    {
+        if (mistura != _misturaLote || recorte != _recorteLote || _verticesNoLote + 3 > VerticesPorLote)
+        {
+            Descarregar();
+            _misturaLote = mistura;
+            _recorteLote = recorte;
+        }
+        float janela = t.JanelaTextura;
+        EscreverVertice(t.V0, estado, t.Clut, janela);
+        EscreverVertice(t.V1, estado, t.Clut, janela);
+        EscreverVertice(t.V2, estado, t.Clut, janela);
+    }
+
+    private void EscreverVertice(in VerticeGpuPc v, int estado, int clut, float janela)
+    {
+        int i = _verticesNoLote++ * FloatsPorVertice;
+        float[] d = _lote;
+        d[i] = v.X; d[i + 1] = v.Y; d[i + 2] = v.W;
+        d[i + 3] = v.U; d[i + 4] = v.V;
+        d[i + 5] = estado; d[i + 6] = clut; d[i + 7] = janela;
+        d[i + 8] = v.R; d[i + 9] = v.G; d[i + 10] = v.B; d[i + 11] = 0;
+    }
+
+    private void AdicionarRetanguloSincronizar(int x, int y, int largura, int altura)
+    {
+        if (_misturaLote != 0 || _recorteLote != null || _verticesNoLote + 6 > VerticesPorLote)
+        {
+            Descarregar();
+            _misturaLote = 0;
+            _recorteLote = null;
+        }
+        var a = new VerticeGpuPc(x, y, 1, 0, 0, 0, 0, 0);
+        var b = new VerticeGpuPc(x + largura, y, 1, 0, 0, 0, 0, 0);
+        var c = new VerticeGpuPc(x + largura, y + altura, 1, 0, 0, 0, 0, 0);
+        var d = new VerticeGpuPc(x, y + altura, 1, 0, 0, 0, 0, 0);
+        EscreverVertice(a, BitSincronizar, 0, 0); EscreverVertice(b, BitSincronizar, 0, 0); EscreverVertice(c, BitSincronizar, 0, 0);
+        EscreverVertice(a, BitSincronizar, 0, 0); EscreverVertice(c, BitSincronizar, 0, 0); EscreverVertice(d, BitSincronizar, 0, 0);
+        MarcarEmUso(x, y, largura, altura);
+    }
+
+    private unsafe void Descarregar()
+    {
+        if (_verticesNoLote == 0) return;
+        Rlgl.DrawRenderBatchActive();
+        Rlgl.EnableFramebuffer(_alvo.Id);
+        Rlgl.Viewport(0, 0, 1024 * _escalaGpu, 512 * _escalaGpu);
+        if (_recorteLote is var (rx, ry, rl, ra))
+        {
+            Rlgl.EnableScissorTest();
+            Rlgl.Scissor(rx, ry, rl, ra);
+        }
+        if (_misturaLote == 0)
+            Rlgl.DisableColorBlend();
+        else
+        {
+            Rlgl.EnableColorBlend();
+            (int origem, int destino, int equacao) = (_misturaLote - 1) switch
+            {
+                0 => (GlSrcAlpha, GlOneMinusSrcAlpha, GlFuncAdd), // (B + F) / 2
+                1 => (GlOne, GlOne, GlFuncAdd),                   // B + F
+                2 => (GlOne, GlOne, GlFuncReverseSubtract),       // B − F
+                _ => (GlOne, GlOne, GlFuncAdd),                   // B + F/4 (o shader já divide F)
+            };
+            Rlgl.SetBlendFactors(origem, destino, equacao);
+            Rlgl.SetBlendMode(BlendMode.Custom);
+        }
+
+        Rlgl.EnableShader(_shaderGpu.Id);
+        Rlgl.ActiveTextureSlot(0);
+        Rlgl.EnableTexture(_canonica);
+        Rlgl.EnableVertexArray(_vao);
+        fixed (float* dados = _lote)
+            Rlgl.UpdateVertexBuffer(_vbo, dados, _verticesNoLote * FloatsPorVertice * sizeof(float), 0);
+        Rlgl.DrawVertexArray(0, _verticesNoLote);
+        Rlgl.DisableVertexArray();
+        Rlgl.DisableTexture();
+        Rlgl.DisableShader();
+
+        Rlgl.EnableColorBlend();
+        Rlgl.SetBlendMode(BlendMode.Alpha);
+        Rlgl.DisableScissorTest();
+        Rlgl.DisableFramebuffer();
+        Rlgl.Viewport(0, 0, GetRenderWidth(), GetRenderHeight());
+        _verticesNoLote = 0;
+        Array.Clear(_blocosEmUso);
+        LotesGpu++;
+    }
+
+    // ------------------------------------------------------------------ cópia da VRAM canônica na placa
+
+    private void GarantirTextura(ushort[] vram, int texpage, int clut)
+    {
+        int profundidade = (texpage >> 7) & 3;
+        int baseX = (texpage & 0xF) * 64, baseY = ((texpage >> 4) & 1) * 256;
+        int largura = profundidade == 0 ? 64 : profundidade == 1 ? 128 : 256;
+        GarantirBlocos(vram, baseX, baseY, largura, 256);
+        MarcarEmUso(baseX, baseY, largura, 256);
+        if (profundidade < 2)
+        {
+            int clutX = (clut & 0x3F) * 16, clutY = (clut >> 6) & 0x1FF;
+            int larguraClut = profundidade == 0 ? 16 : 256;
+            GarantirBlocos(vram, clutX, clutY, larguraClut, 1);
+            MarcarEmUso(clutX, clutY, larguraClut, 1);
+        }
+    }
+
+    /// <summary>Envia à placa os blocos alterados da região; antes, desenha o lote se ele amostra algum deles.</summary>
+    private void GarantirBlocos(ushort[] vram, int x, int y, int largura, int altura)
+    {
+        bool[] alterados = Gpu.BlocosAlterados;
+        PercorrerBlocos(x, y, largura, altura, indice =>
+        {
+            if (!alterados[indice]) return;
+            if (_blocosEmUso[indice]) Descarregar();
+            EnviarBloco(vram, indice);
+            alterados[indice] = false;
+        });
+    }
+
+    private void MarcarEmUso(int x, int y, int largura, int altura) =>
+        PercorrerBlocos(x, y, largura, altura, indice => _blocosEmUso[indice] = true);
+
+    private static void PercorrerBlocos(int x, int y, int largura, int altura, Action<int> acao)
+    {
+        int l = Gpu.LadoBloco;
+        int bx0 = (x & 1023) / l, by0 = (y & 511) / l;
+        int nx = Math.Min(Gpu.BlocosX, ((x & 1023) + largura - 1) / l - bx0 + 1);
+        int ny = Math.Min(Gpu.BlocosY, ((y & 511) + altura - 1) / l - by0 + 1);
+        for (int j = 0; j < ny; j++)
+        for (int i = 0; i < nx; i++)
+            acao(((by0 + j) % Gpu.BlocosY) * Gpu.BlocosX + (bx0 + i) % Gpu.BlocosX);
+    }
+
+    private unsafe void EnviarBloco(ushort[] vram, int indice)
+    {
+        int l = Gpu.LadoBloco;
+        int x0 = indice % Gpu.BlocosX * l, y0 = indice / Gpu.BlocosX * l;
+        for (int linha = 0; linha < l; linha++)
+            Array.Copy(vram, (y0 + linha) * 1024 + x0, _blocoTemporario, linha * l, l);
+        fixed (ushort* dados = _blocoTemporario)
+            Rlgl.UpdateTexture(_canonica, x0, y0, l, l, PixelFormat.UncompressedGrayAlpha, dados);
+    }
+
+    private void DescartarGpu()
+    {
+        if (!_gpuAtiva) return;
+        _gpuAtiva = false;
+        Rlgl.UnloadVertexArray(_vao);
+        Rlgl.UnloadVertexBuffer(_vbo);
+        Rlgl.UnloadTexture(_canonica);
+        UnloadShader(_shaderGpu);
+        UnloadRenderTexture(_alvo);
+    }
+
+    // ------------------------------------------------------------------ shaders
+
+    private const string VerticeGpuPs1 = """
+        #version 330
+        in vec3 vertexPosition;   // x, y na VRAM 1x (com fração), w = profundidade (1 = linear)
+        in vec2 vertexTexCoord;   // u, v do PS1
+        in vec3 vertexNormal;     // estado: texpage/bits, CLUT, janela de textura
+        in vec4 vertexColor;      // r, g, b em 0..255
+        out vec2 fragUv;
+        out vec3 fragCor;
+        flat out ivec3 fragEstado;
+        void main() {
+            float w = vertexPosition.z;
+            vec2 ndc = vertexPosition.xy / vec2(1024.0, 512.0) * 2.0 - 1.0;
+            gl_Position = vec4(ndc * w, 0.0, w);
+            fragUv = vertexTexCoord;
+            fragCor = vertexColor.rgb;
+            fragEstado = ivec3(vertexNormal + 0.5);
+        }
+        """;
+
+    private const string FragmentoGpuPs1 = """
+        #version 330
+        in vec2 fragUv;
+        in vec3 fragCor;
+        flat in ivec3 fragEstado;
+        uniform sampler2D vram;
+        uniform int escala;
+        out vec4 finalColor;
+
+        int palavra(ivec2 p) {
+            vec4 t = texelFetch(vram, ivec2(p.x & 1023, p.y & 511), 0);
+            return int(t.r * 255.0 + 0.5) | (int(t.a * 255.0 + 0.5) << 8);
+        }
+
+        vec3 cor15(ivec3 c) { return vec3(c) * (8.0 / 255.0); }
+
+        void main() {
+            int e = fragEstado.x;
+            if ((e & 65536) != 0) {          // sincronizar: copia a canônica ampliada
+                int t = palavra(ivec2(gl_FragCoord.xy) / escala);
+                finalColor = vec4(cor15(ivec3(t & 31, (t >> 5) & 31, (t >> 10) & 31)), (t & 32768) != 0 ? 1.0 : 0.0);
+                return;
+            }
+            bool texturizado = (e & 512) != 0;
+            bool crua = (e & 1024) != 0;
+            int modo = (e >> 11) & 3;
+            bool semi = (e & 8192) != 0;
+            int passe = (e >> 14) & 3;
+            ivec3 m = ivec3(clamp(floor(fragCor + 0.0001), 0.0, 255.0));
+            ivec3 canal;
+            if (!texturizado) {
+                canal = m >> 3;
+            } else {
+                int u = int(floor(fragUv.x)) & 255;
+                int v = int(floor(fragUv.y)) & 255;
+                int j = fragEstado.z;
+                int mx = j & 31, my = (j >> 5) & 31, dx = (j >> 10) & 31, dy = (j >> 15) & 31;
+                u = (u & ~(mx * 8)) | ((dx & mx) * 8);
+                v = (v & ~(my * 8)) | ((dy & my) * 8);
+                int tp = e & 511;
+                int baseX = (tp & 15) * 64, baseY = ((tp >> 4) & 1) * 256, prof = (tp >> 7) & 3;
+                int clut = fragEstado.y;
+                int cx = (clut & 63) * 16, cy = (clut >> 6) & 511;
+                int texel;
+                if (prof == 0) {
+                    int w = palavra(ivec2(baseX + u / 4, baseY + v));
+                    texel = palavra(ivec2(cx + ((w >> ((u & 3) * 4)) & 15), cy));
+                } else if (prof == 1) {
+                    int w = palavra(ivec2(baseX + u / 2, baseY + v));
+                    texel = palavra(ivec2(cx + ((w >> ((u & 1) * 8)) & 255), cy));
+                } else {
+                    texel = palavra(ivec2(baseX + u, baseY + v));
+                }
+                if (texel == 0) discard;
+                bool texelSemi = (texel & 32768) != 0;
+                if (passe == 1 && texelSemi) discard;
+                if (passe == 2 && !texelSemi) discard;
+                canal = ivec3(texel & 31, (texel >> 5) & 31, (texel >> 10) & 31);
+                if (!crua) canal = min(ivec3(31), (canal * m) >> 7);
+            }
+            if (semi && modo == 3) canal = canal >> 2;
+            finalColor = vec4(cor15(canal), semi && modo == 0 ? 0.5 : 1.0);
+        }
+        """;
+}

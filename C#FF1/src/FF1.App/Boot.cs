@@ -72,6 +72,8 @@ public static class Boot
             {
                 if (o.CapturarTela != null && Plataforma.Quadros == o.CapturarNoQuadro)
                     janelaReal?.CapturarTela(o.CapturarTela);
+                if (o.CapturarInterna != null && Plataforma.Quadros == o.CapturarNoQuadro)
+                    janelaReal?.CapturarInterna(o.CapturarInterna);
                 if (hashQuadros != null)
                 {
                     // Num VBlank forçado (trabalho longo sem VSync, ex.: carregamento da fase) a RAM está no

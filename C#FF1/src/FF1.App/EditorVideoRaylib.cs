@@ -58,8 +58,8 @@ public static class EditorVideoRaylib
 
     private static void Desenhar(ConfiguracaoVideo v, int item)
     {
-        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "RENDERIZADOR GPU", "TEXTURAS HD", "GEOMETRIA PRECISA", "TEXTURAS EM PERSPECTIVA", "FILTRO", "VOLTAR" };
-        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x EXPERIMENTAL", v.RenderizadorModerno ? "EXPERIMENTAL" : "DESLIGADO", v.TexturasHd ? "LIGADAS" : "DESLIGADAS", v.GeometriaPrecisa ? "LIGADA" : "DESLIGADA", v.TexturasPerspectiva ? "LIGADAS" : "DESLIGADAS", v.Filtro.ToString(), "ESC" };
+        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "RENDERIZADOR", "TEXTURAS HD", "GEOMETRIA PRECISA", "TEXTURAS EM PERSPECTIVA", "FILTRO", "VOLTAR" };
+        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x", v.RenderizadorModerno ? "GPU (PLACA DE VIDEO)" : "CPU", v.TexturasHd ? "LIGADAS" : "DESLIGADAS", v.GeometriaPrecisa ? "LIGADA" : "DESLIGADA", v.TexturasPerspectiva ? "LIGADAS" : "DESLIGADAS", v.Filtro.ToString(), "ESC" };
         BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
         DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
         DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
@@ -87,8 +87,8 @@ public static class EditorVideoRaylib
         "Amplia so por multiplos inteiros: pixels todos iguais,\npode sobrar borda preta.",
         "ORIGINAL 4:3 mantem a proporcao do PS1 com bordas laterais.\nESTICAR preenche a tela e distorce a imagem.",
         "Desenha o jogo em 2x, 3x ou 4x a resolucao do PS1:\nbordas e modelos mais nitidos, com mais custo.",
-        "Desenha na placa de video do PC. Hoje serve as TEXTURAS HD;\na imagem ainda e desenhada pelo processador.",
-        "Troca texturas do jogo por imagens em alta resolucao da pasta\nde texturas HD. Liga o RENDERIZADOR GPU.",
+        "GPU: a placa de video desenha o jogo ampliado (rapido, recomendado).\nCPU: desenho pelo processador. Com TEXTURAS HD o desenho e pela CPU.",
+        "Troca texturas do jogo por imagens em alta resolucao da pasta\nde texturas HD. Nesse modo o desenho ampliado e feito pela CPU.",
         "Usa a posicao exata dos vertices: tira o tremido dos poligonos\ndo PS1. Exige resolucao interna 2x ou mais.",
         "Corrige a distorcao das texturas de chao e paredes vistas\nde lado. Liga a GEOMETRIA PRECISA.",
         "Suavizacao da imagem final: NEAREST (pixels nitidos), BILINEAR,\nBICUBICO (melhor em 1080p e 4K) ou FXAA (serrilhado).",

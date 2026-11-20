@@ -86,6 +86,7 @@ public static class EstadosSalvos
         ["FF1.Psx.Gpu._escalaInterna"] = "configuração de vídeo do PC",
         ["FF1.Psx.Gpu._vramAlta"] = "apresentação; reconstruída da VRAM canônica ao carregar",
         ["FF1.Psx.Gpu._triangulosModernos"] = "apresentação; esvaziada ao carregar",
+        ["FF1.Psx.Gpu._blocosAlterados"] = "controle de envio à placa de vídeo; tudo é reenviado ao carregar",
         ["FF1.Psx.Gpu.<RevisaoTransferenciasVram>k__BackingField"] = "contador de cache de texturas; avança ao carregar",
         ["FF1.Psx.Plataforma.Janela"] = "janela do PC",
         ["FF1.Psx.Plataforma.VelocidadeMaxima"] = "configuração da execução",

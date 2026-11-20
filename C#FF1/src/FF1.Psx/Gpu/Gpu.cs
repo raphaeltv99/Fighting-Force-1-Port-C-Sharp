@@ -87,6 +87,7 @@ public static partial class Gpu
                         throw new InvalidDataException("Dados insuficientes no pacote GP0 0xA0.");
                     int xA0 = (int)(palavras[i + 1] & 0xFFFF);
                     int yA0 = (int)(palavras[i + 1] >> 16);
+                    IRenderizadorGpu? placaA0 = Placa;
                     for (int indicePixel = 0; indicePixel < quantidadePixels; indicePixel++)
                     {
                         uint dados = palavras[i + 3 + indicePixel / 2];
@@ -94,8 +95,10 @@ public static partial class Gpu
                         int x = xA0 + indicePixel % larguraA0;
                         int y = yA0 + indicePixel / larguraA0;
                         Vram[IndiceVram(x, y)] = pixel;
-                        SincronizarPixelAlta(x, y, pixel);
+                        if (placaA0 == null) SincronizarPixelAlta(x, y, pixel);
                     }
+                    MarcarAlterado(xA0, yA0, larguraA0, alturaA0);
+                    placaA0?.GpuSincronizarRegiao(Vram, xA0 & 1023, yA0 & 511, larguraA0, alturaA0);
                     RevisaoTransferenciasVram++;
                     i += 3 + (int)quantidadePalavrasA0;
                     break;
@@ -194,6 +197,12 @@ public static partial class Gpu
 
     public static void Apresentar()
     {
+        if (!Exibicao24Bits && Placa is { } placa)
+        {
+            LimparTriangulosModernos();
+            placa.GpuApresentar(ExibicaoX, ExibicaoY, ExibicaoLargura, ExibicaoAltura, ExibicaoLigada);
+            return;
+        }
         if (_escalaInterna > 1 && !Exibicao24Bits && Plataforma.Janela is IJanelaRenderizacaoModerna moderna
             && moderna.RenderizacaoModernaAtiva)
         {
@@ -229,6 +238,8 @@ public static partial class Gpu
         {
             Array.Clear(Vram);
             if (_escalaInterna > 1) Array.Clear(_vramAlta);
+            MarcarTudoAlterado();
+            Placa?.GpuSincronizarRegiao(Vram, 0, 0, 1024, 512);
             RevisaoTransferenciasVram++;
         }
 
@@ -476,7 +487,9 @@ public static partial class Gpu
                 int b = Interpolar(inicio.B, fim.B, t);
                 ushort pixel = (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
                 EscreverPixel(x, y, pixel, semitransparente, false, false);
-                SincronizarPixelAlta(x, y, Vram[IndiceVram(x, y)]);
+                MarcarAlterado(x, y, 1, 1);
+                if (Placa is { } placaLinha) placaLinha.GpuSincronizarRegiao(Vram, x, y, 1, 1);
+                else SincronizarPixelAlta(x, y, Vram[IndiceVram(x, y)]);
             }
 
             if (x == fim.X && y == fim.Y)
@@ -604,6 +617,16 @@ public static partial class Gpu
                 EscreverPixel(x, y, pixel, semitransparente, texturizado, texelSemitransparente);
             }
         }
+        MarcarAlterado(esquerda, topo, direita - esquerda + 1, baseLinha - topo + 1);
+        if (Placa is { } placa)
+        {
+            // Bit de máscara: a placa não o reproduz; a região sai da canônica (fiel, em 1x).
+            if (ForcarBitMascara || VerificarBitMascara)
+                placa.GpuSincronizarRegiao(Vram, esquerda, topo, direita - esquerda + 1, baseLinha - topo + 1);
+            else
+                EnviarTrianguloPlaca(placa, v0, v1, v2, texturizado, crua, semitransparente, uvClut);
+            return;
+        }
         RasterizarTrianguloAlta(v0, v1, v2, texturizado, crua, semitransparente, uvClut);
         RegistrarTrianguloModerno(v0, v1, v2, texturizado, crua, semitransparente, uvClut);
     }
@@ -683,6 +706,15 @@ public static partial class Gpu
 
                 EscreverPixel(dx, dy, pixel, (comando & 2) != 0, texturizado, texelSemitransparente);
             }
+        }
+        MarcarAlterado(esquerda, topo, direita - esquerda + 1, baseLinha - topo + 1);
+        if (Placa is { } placa)
+        {
+            if (ForcarBitMascara || VerificarBitMascara)
+                placa.GpuSincronizarRegiao(Vram, esquerda, topo, direita - esquerda + 1, baseLinha - topo + 1);
+            else
+                EnviarRetanguloPlaca(placa, comando, cor, x, y, uvClut, esquerda, direita, topo, baseLinha, texturizado);
+            return;
         }
         RasterizarRetanguloAlta(comando, cor, x, y, uvClut, esquerda, direita, topo, baseLinha, texturizado);
         RegistrarRetanguloModerno(comando, cor, x, y, uvClut, esquerda, direita, topo, baseLinha, texturizado);

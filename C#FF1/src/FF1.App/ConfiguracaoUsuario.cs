@@ -4,7 +4,7 @@ namespace FF1.App;
 
 public sealed class ConfiguracaoUsuario
 {
-    public const int VersaoAtual = 2;
+    public const int VersaoAtual = 3;
 
     public int Versao { get; set; } = VersaoAtual;
     public string UltimaSecao { get; set; } = "Jogar";
@@ -18,7 +18,10 @@ public sealed class ConfiguracaoUsuario
 
     public void Normalizar()
     {
-        if (Versao <= 0 || Versao > VersaoAtual)
+        // Versão 3 (T12.6): o desenho ampliado passa a ser feito pela placa de vídeo por padrão.
+        if (Versao is > 0 and < 3 && Video != null)
+            Video.RenderizadorModerno = true;
+        if (Versao <= 0 || Versao != VersaoAtual)
             Versao = VersaoAtual;
         if (string.IsNullOrWhiteSpace(UltimaSecao))
             UltimaSecao = "Jogar";

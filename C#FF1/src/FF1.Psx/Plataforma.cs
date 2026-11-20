@@ -81,3 +81,29 @@ public static class Plataforma
     /// para que as execuções com e sem C# do jogo vejam os mesmos tempos.</summary>
     public static bool RelogioPorQuadro;
 }
+
+/// <summary>Vértice já em coordenadas da VRAM 1x (com fração, se houver geometria precisa).
+/// W = profundidade para correção de perspectiva (1 = interpolação linear, como no PS1).</summary>
+public readonly record struct VerticeGpuPc(float X, float Y, float W, byte R, byte G, byte B, float U, float V);
+
+/// <summary>T12.6: triângulo GP0 com o estado vigente, para o renderizador na GPU do PC.</summary>
+public readonly record struct TrianguloGpu(
+    VerticeGpuPc V0, VerticeGpuPc V1, VerticeGpuPc V2,
+    bool Texturizado, bool Crua, bool Semitransparente, int ModoSemitransparencia,
+    int Texpage, int Clut, int JanelaTextura,
+    int AreaX1, int AreaY1, int AreaX2, int AreaY2);
+
+/// <summary>
+/// T12.6: renderizador da VRAM ampliada na GPU do PC. A VRAM canônica (1024×512, CPU) continua sendo a do
+/// jogo; a GPU desenha a cópia ampliada, amostrando texturas da canônica (como o rasterizador ampliado em CPU).
+/// </summary>
+public interface IRenderizadorGpu
+{
+    bool RenderizadorGpuAtivo { get; }
+    /// <summary>Copia uma região da VRAM canônica para a ampliada (envio CPU→VRAM, preenchimento, cópia,
+    /// linhas e primitivas com bit de máscara).</summary>
+    void GpuSincronizarRegiao(ushort[] vram, int x, int y, int largura, int altura);
+    void GpuDesenharTriangulo(in TrianguloGpu triangulo, ushort[] vram);
+    /// <summary>Mostra a área de exibição (coordenadas da VRAM 1x).</summary>
+    void GpuApresentar(int x, int y, int largura, int altura, bool exibicaoLigada);
+}

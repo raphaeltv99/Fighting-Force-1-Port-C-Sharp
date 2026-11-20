@@ -43,7 +43,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         _pixels = new Color[_larguraTextura * _alturaTextura];
         ConfigFlags flags = ConfigFlags.ResizableWindow;
         if (_video.RenderizadorModerno && _video.EscalaInterna is 2 or 3) flags |= ConfigFlags.Msaa4xHint;
-        if (_video.VSync) flags |= ConfigFlags.VSyncHint;
+        if (_video.VSync && !_video.SemLimiteParaMedicao) flags |= ConfigFlags.VSyncHint;
         if (_video.Modo == ModoTela.TelaCheia) flags |= ConfigFlags.FullscreenMode;
         if (_video.Modo == ModoTela.SemBorda) flags |= ConfigFlags.BorderlessWindowMode;
         SetConfigFlags(flags);
@@ -52,7 +52,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         // Fechar a janela pelo X continua voltando ao launcher.
         SetExitKey(KeyboardKey.Null);
         if (_video.Monitor < GetMonitorCount()) SetWindowMonitor(_video.Monitor);
-        SetTargetFPS(_video.LimiteFps);
+        SetTargetFPS(_video.SemLimiteParaMedicao ? 0 : _video.LimiteFps);
         InitAudioDevice();
         SetAudioStreamBufferSizeDefault(QuadrosAudio);
         _audioStream = LoadAudioStream(44100, 16, 2);
@@ -80,6 +80,12 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
                 throw new InvalidOperationException("Não foi possível carregar o filtro FXAA de vídeo.");
         }
         InicializarRenderizacaoModerna(pastaCatalogoTexturas);
+        // T12.6: a placa de vídeo desenha a VRAM ampliada, exceto com um pacote de texturas HD instalado ou no
+        // modo de catálogo (esses continuam no caminho antigo, com o desenho ampliado na CPU).
+        if (_video.RenderizadorModerno && _video.EscalaInterna > 1 && !PacoteHdInstalado(_video) && pastaCatalogoTexturas == null)
+            InicializarGpu();
+        FF1.Runtime.Log.Info(_gpuAtiva ? $"Desenho ampliado {_video.EscalaInterna}x na placa de vídeo (T12.6)."
+            : _video.EscalaInterna > 1 ? $"Desenho ampliado {_video.EscalaInterna}x na CPU." : "Desenho na resolução nativa (1x).");
     }
 
     public bool DeveFechar => WindowShouldClose();
@@ -108,6 +114,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         }
 
         UpdateTexture(_textura, _pixels);
+        _fonteCpu = (larguraVisivel, alturaVisivel);
         BeginDrawing();
         ClearBackground(Color.Black);
 
@@ -153,6 +160,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         }
 
         UpdateTexture(_textura, _pixels);
+        _fonteCpu = (larguraVisivel, alturaVisivel);
         BeginDrawing(); ClearBackground(Color.Black);
         if (exibicaoLigada && larguraVisivel > 0 && alturaVisivel > 0)
         {
@@ -226,6 +234,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         UnloadAudioStream(_audioStream);
         UnloadTexture(_textura);
         DescartarRenderizacaoModerna();
+        DescartarGpu();
         if (_usarShaderBicubico) UnloadShader(_shaderBicubico);
         if (_usarShaderFxaa) UnloadShader(_shaderFxaa);
         CloseAudioDevice();

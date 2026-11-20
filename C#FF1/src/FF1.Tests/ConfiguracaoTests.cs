@@ -238,7 +238,7 @@ public sealed class ConfiguracaoTests
     {
         string caminho = Path.Combine(_pasta, "acessibilidade.json"); var c = new ConfiguracaoUsuario { AltoContraste = true, ReduzirMovimento = true, EscalaInterface = 9 };
         ArmazenamentoConfiguracao.Salvar(caminho, c); ConfiguracaoUsuario lida = ArmazenamentoConfiguracao.Carregar(caminho);
-        Assert.Multiple(() => { Assert.That(lida.AltoContraste, Is.True); Assert.That(lida.ReduzirMovimento, Is.True); Assert.That(lida.EscalaInterface, Is.EqualTo(1.5f)); Assert.That(lida.Versao, Is.EqualTo(2)); });
+        Assert.Multiple(() => { Assert.That(lida.AltoContraste, Is.True); Assert.That(lida.ReduzirMovimento, Is.True); Assert.That(lida.EscalaInterface, Is.EqualTo(1.5f)); Assert.That(lida.Versao, Is.EqualTo(ConfiguracaoUsuario.VersaoAtual)); });
     }
 
     [Test]
@@ -385,14 +385,25 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
-    public void Renderizador_gpu_e_opt_in_persistente_e_pode_ser_forcado_na_linha_de_comando()
+    public void Renderizador_gpu_e_padrao_persistente_e_pode_ser_forcado_na_linha_de_comando()
     {
+        // T12.6 (pedido do usuário): a placa de vídeo é o padrão; a CPU continua escolhível e persistente.
         string caminho = Path.Combine(_pasta, "gpu.json");
         var configuracao = new ConfiguracaoUsuario();
-        Assert.That(configuracao.Video.RenderizadorModerno, Is.False);
-        configuracao.Video.RenderizadorModerno = true;
+        Assert.That(configuracao.Video.RenderizadorModerno, Is.True);
+        configuracao.Video.RenderizadorModerno = false;
         ArmazenamentoConfiguracao.Salvar(caminho, configuracao);
-        Assert.That(ArmazenamentoConfiguracao.Carregar(caminho).Video.RenderizadorModerno, Is.True);
+        Assert.That(ArmazenamentoConfiguracao.Carregar(caminho).Video.RenderizadorModerno, Is.False);
+
+        // Configuração antiga (versão 2, CPU) migra para a placa de vídeo uma única vez.
+        var antiga = new ConfiguracaoUsuario { Versao = 2 };
+        antiga.Video.RenderizadorModerno = false;
+        antiga.Normalizar();
+        Assert.Multiple(() =>
+        {
+            Assert.That(antiga.Video.RenderizadorModerno, Is.True);
+            Assert.That(antiga.Versao, Is.EqualTo(ConfiguracaoUsuario.VersaoAtual));
+        });
 
         var limpa = new ConfiguracaoUsuario();
         Opcoes opcoes = Opcoes.Ler(new[] { "--sem-janela", "--renderizador-gpu" });

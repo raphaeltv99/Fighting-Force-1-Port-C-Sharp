@@ -94,6 +94,30 @@ geometria precisa guarda; chão e paredes deixam de entortar. Ligar a opção li
 desligar a geometria ou voltar a 1x desliga a perspectiva. Triângulos com algum vértice sem profundidade
 conhecida (por exemplo, 2D/HUD) usam a interpolação linear de sempre. Também só apresentação.
 
+**Renderizador (T12.6).** Com resolução interna de 2x ou mais, a imagem ampliada é desenhada pela placa
+de vídeo (`JanelaRaylib.Gpu.cs`, OpenGL 3.3). Esse é o padrão, e configurações antigas migram para ele na
+versão 3 do arquivo. A opção RENDERIZADOR na tela Vídeo escolhe entre GPU e CPU.
+- **Fidelidade:** a VRAM do jogo (1x) continua desenhada pela CPU. A placa lê as texturas de uma cópia dela
+  e reproduz texturas de 4, 8 e 15 bits com CLUT, janela de textura, modulação de cor e os quatro modos de
+  semitransparência (em dois passes), além da geometria precisa e da perspectiva.
+- **Desenhado a partir da cópia em 1x:** envios para a VRAM, preenchimentos, cópias, linhas e primitivas
+  com bit de máscara.
+- **Exceção:** com um pacote de texturas HD instalado, ou no modo de catálogo, o desenho ampliado continua
+  na CPU (caminho antigo).
+- **Imagem:** em 18000 quadros da fase1, a imagem da placa difere da CPU em 0,13% dos pixels.
+- **Medição:** 3000 quadros com janela, sem limite de FPS:
+
+| Escala | CPU | Placa de vídeo |
+|---|---|---|
+| 2x | 68 quadros/s | 377 quadros/s |
+| 4x | 20 quadros/s | 347 quadros/s |
+
+- **Opções de teste:** `--renderizador-gpu` e `--renderizador-cpu` escolhem o renderizador.
+  `--capturar-interna arquivo` salva a imagem interna do quadro `--capturar-em`. `--sem-limite-fps` tira o
+  VSync e o limite de FPS, para medição.
+
+A tela Vídeo mostra no topo o que faz cada opção (T12.5).
+
 ## 6. Saves
 
 Os cartões atuais ficam em `saves/bu00` e `saves/bu10` junto ao executável. O launcher passará a escolher
