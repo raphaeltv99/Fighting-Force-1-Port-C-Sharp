@@ -15,6 +15,8 @@ public sealed class ConfiguracaoUsuario
     public ConfiguracaoVideo Video { get; set; } = new();
     public ConfiguracaoSaves Saves { get; set; } = new();
     public ConfiguracaoOnline Online { get; set; } = new();
+    /// <summary>T13.3: imagem do disco do jogador.</summary>
+    public ConfiguracaoDisco Disco { get; set; } = new();
 
     public void Normalizar()
     {
@@ -34,5 +36,7 @@ public sealed class ConfiguracaoUsuario
         Saves.Normalizar();
         Online ??= new ConfiguracaoOnline();
         Online.Normalizar();
+        Disco ??= new ConfiguracaoDisco();
+        Disco.Normalizar();
     }
 }

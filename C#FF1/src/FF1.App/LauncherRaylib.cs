@@ -23,12 +23,13 @@ public static class LauncherRaylib
 {
     private static readonly string[] Secoes =
     {
-        "JOGAR", "CONTROLES", "VIDEO", "SAVES", "ONLINE  EXP.", "DIAGNOSTICO", "SAIR"
+        "JOGAR", "DISCO", "CONTROLES", "VIDEO", "SAVES", "ONLINE  EXP.", "DIAGNOSTICO", "SAIR"
     };
 
     private static readonly string[] Descricoes =
     {
         "INICIAR O JOGO NO MODO NATIVO",
+        "IMAGEM DO SEU DISCO DE PS1 (.CUE / .BIN)",
         "TECLADO E GAMEPADS DOS JOGADORES",
         "JANELA, PROPORCAO, ESCALA E FILTRO",
         "PERFIS E CARTOES DE MEMORIA VIRTUAIS",
@@ -37,8 +38,22 @@ public static class LauncherRaylib
         "FECHAR O LAUNCHER"
     };
 
-    public static ResultadoLauncher Executar(ConfiguracaoUsuario configuracao) =>
-        ExecutarInterno(configuracao, null, 1280, 720);
+    /// <param name="temDadosDesenvolvimento">Existe C#FF1/dados (desenvolvimento): dá para jogar sem escolher imagem.</param>
+    public static ResultadoLauncher Executar(ConfiguracaoUsuario configuracao, bool temDadosDesenvolvimento = false)
+    {
+        _temDadosDesenvolvimento = temDadosDesenvolvimento;
+        return ExecutarInterno(configuracao, null, 1280, 720);
+    }
+
+    private static bool _temDadosDesenvolvimento;
+
+    /// <summary>T13.3: há de onde ler o jogo? Com imagem escolhida, ela tem de ser válida.</summary>
+    internal static ResultadoDisco EstadoParaJogar(ConfiguracaoUsuario configuracao, bool temDadosDesenvolvimento)
+    {
+        if (configuracao.Disco.Caminho.Length == 0 && temDadosDesenvolvimento)
+            return new(EstadoDisco.Valido, "Pasta de desenvolvimento C#FF1/dados.");
+        return ValidadorDisco.Validar(configuracao.Disco.Caminho);
+    }
 
     public static void Capturar(ConfiguracaoUsuario configuracao, string caminho, int largura, int altura)
     {
@@ -120,6 +135,18 @@ public static class LauncherRaylib
                 if (IsKeyPressed(KeyboardKey.Equal) || IsKeyPressed(KeyboardKey.KpAdd)) configuracao.EscalaInterface = Math.Min(1.5f, configuracao.EscalaInterface + 0.1f);
                 if (IsKeyPressed(KeyboardKey.Minus) || IsKeyPressed(KeyboardKey.KpSubtract)) configuracao.EscalaInterface = Math.Max(0.75f, configuracao.EscalaInterface - 0.1f);
 
+                // T13.3: arrastar a imagem do disco para o launcher a qualquer momento.
+                if (IsFileDropped())
+                {
+                    FilePathList arquivos = LoadDroppedFiles();
+                    try
+                    {
+                        unsafe { if (arquivos.Count > 0) configuracao.Disco.Caminho = EditorDiscoRaylib.NormalizarEntrada(new string((sbyte*)arquivos.Paths[0])); }
+                    }
+                    finally { UnloadDroppedFiles(arquivos); }
+                    selecionada = 1;
+                }
+
                 bool confirmar = IsKeyPressed(KeyboardKey.Enter)
                     || IsGamepadButtonPressed(0, GamepadButton.RightFaceDown)
                     || (CheckCollisionPointRec(mouse, AreaItem(selecionada, configuracao.EscalaInterface))
@@ -128,36 +155,50 @@ public static class LauncherRaylib
                 {
                     configuracao.UltimaSecao = NomePersistente(selecionada);
                     if (selecionada == 0)
-                        return ResultadoLauncher.Jogar;
+                    {
+                        ResultadoDisco estado = EstadoParaJogar(configuracao, _temDadosDesenvolvimento);
+                        if (estado.PodeJogar)
+                            return ResultadoLauncher.Jogar;
+                        EditorDiscoRaylib.Executar(configuracao.Disco, estado.Mensagem);
+                        guardaEscape.Bloquear();
+                        continue;
+                    }
                     if (selecionada == 1)
                     {
-                        EditorControlesRaylib.Executar(configuracao.Controles);
+                        EditorDiscoRaylib.Executar(configuracao.Disco);
                         guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
                     if (selecionada == 2)
                     {
-                        EditorVideoRaylib.Executar(configuracao.Video);
+                        EditorControlesRaylib.Executar(configuracao.Controles);
                         guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
                     if (selecionada == 3)
                     {
-                        EditorSavesRaylib.Executar(configuracao.Saves);
+                        EditorVideoRaylib.Executar(configuracao.Video);
                         guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
                     if (selecionada == 4)
                     {
-                        EditorOnlineRaylib.Executar(configuracao.Online);
+                        EditorSavesRaylib.Executar(configuracao.Saves);
                         guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
                     }
                     if (selecionada == 5)
+                    {
+                        EditorOnlineRaylib.Executar(configuracao.Online);
+                        guardaEscape.Bloquear();
+                        animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
+                        continue;
+                    }
+                    if (selecionada == 6)
                     {
                         DiagnosticoRaylib.Executar(configuracao);
                         guardaEscape.Bloquear();
@@ -239,7 +280,7 @@ public static class LauncherRaylib
         DrawText(Secoes[selecionada], painelX + 28, painelY + 20, (int)(27 * escala), Color.White);
         DrawText(Descricoes[selecionada], painelX + 28, painelY + (int)(60 * escala),
             (int)(16 * escala), new Color(232, 178, 139, 255));
-        DesenharResumoSecao(selecionada, painelX + 28, painelY + (int)(91 * escala), escala);
+        DesenharResumoSecao(selecionada, painelX + 28, painelY + (int)(91 * escala), escala, configuracao);
 
         int pulso = (int)(170 + (configuracao.ReduzirMovimento ? 0 : (MathF.Sin(tempo * 3) + 1) * 28));
         DrawCircle(w - margem - 8, margem, 5, new Color(224, 78, 40, pulso));
@@ -270,16 +311,20 @@ public static class LauncherRaylib
             (int)(20 * escala), ativo && altoContraste ? Color.Black : ativo ? Color.White : new Color(177, 184, 190, 255));
     }
 
-    private static void DesenharResumoSecao(int secao, int x, int y, float escala)
+    private static void DesenharResumoSecao(int secao, int x, int y, float escala, ConfiguracaoUsuario configuracao)
     {
+        ResultadoDisco disco = EstadoParaJogar(configuracao, _temDadosDesenvolvimento);
         string[] linhas = secao switch
         {
-            0 => new[] { "MODO: NATIVO", "DADOS: GAME.EXE LOCALIZADO", "PRONTO PARA INICIAR" },
-            1 => new[] { "JOGADOR 1: TECLADO + GAMEPAD 0", "JOGADOR 2: GAMEPAD 1", "MAPEAMENTO CONFIGURAVEL" },
-            2 => new[] { "SAIDA: 1280 × 720", "PROPORCAO: 4:3 ORIGINAL", "FILTRO: NEAREST" },
-            3 => new[] { "PERFIL: PADRAO", "CARTAO 1: ATIVO", "BACKUP ANTES DE SOBRESCREVER" },
-            4 => new[] { "MODO: PONTO A PONTO", "SINCRONIZACAO: ENTRADAS", "STATUS: AINDA NAO CONECTADO" },
-            5 => new[] { "PORTE: MODO NATIVO", ".NET 8 + RAYLIB", "F8 ALTERNA MOVIMENTO REDUZIDO" },
+            0 => disco.PodeJogar
+                ? new[] { "MODO: NATIVO", "DISCO: " + (disco.Estado == EstadoDisco.ValidoSemMusica ? "OK, SEM MUSICA" : "OK"), "PRONTO PARA INICIAR" }
+                : new[] { "MODO: NATIVO", "DISCO: ESCOLHA A IMAGEM", "ENTER ABRE A SECAO DISCO" },
+            1 => new[] { disco.PodeJogar ? "IMAGEM RECONHECIDA" : "NENHUMA IMAGEM VALIDA", "ARRASTE O .CUE PARA ESTA JANELA", "OU CTRL+V NA SECAO DISCO" },
+            2 => new[] { "JOGADOR 1: TECLADO + GAMEPAD 0", "JOGADOR 2: GAMEPAD 1", "MAPEAMENTO CONFIGURAVEL" },
+            3 => new[] { "SAIDA: 1280 × 720", "PROPORCAO: 4:3 ORIGINAL", "FILTRO: NEAREST" },
+            4 => new[] { "PERFIL: PADRAO", "CARTAO 1: ATIVO", "BACKUP ANTES DE SOBRESCREVER" },
+            5 => new[] { "MODO: PONTO A PONTO", "SINCRONIZACAO: ENTRADAS", "STATUS: AINDA NAO CONECTADO" },
+            6 => new[] { "PORTE: MODO NATIVO", ".NET 8 + RAYLIB", "F8 ALTERNA MOVIMENTO REDUZIDO" },
             _ => new[] { "A CONFIGURACAO SERA SALVA", "NENHUM SAVE SERA ALTERADO" }
         };
         foreach (string linha in linhas)
@@ -301,11 +346,12 @@ public static class LauncherRaylib
     private static string NomePersistente(int indice) => indice switch
     {
         0 => "Jogar",
-        1 => "Controles",
-        2 => "Video",
-        3 => "Saves",
-        4 => "Online",
-        5 => "Diagnostico",
+        1 => "Disco",
+        2 => "Controles",
+        3 => "Video",
+        4 => "Saves",
+        5 => "Online",
+        6 => "Diagnostico",
         _ => "Sair"
     };
 }

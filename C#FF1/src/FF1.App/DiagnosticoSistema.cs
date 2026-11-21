@@ -22,6 +22,8 @@ public static class DiagnosticoSistema
                 catch (Exception ex) { itens.Add(new("GAME.EXE (no disco)", false, ex.Message)); }
             }
         }
+        ResultadoDisco imagemJogador = ValidadorDisco.Validar(config.Disco.Caminho);
+        itens.Add(new("Imagem do jogador", imagemJogador.PodeJogar, config.Disco.Caminho.Length == 0 ? imagemJogador.Mensagem : $"{config.Disco.Caminho} - {imagemJogador.Mensagem}"));
         try { Directory.CreateDirectory(config.Saves.PastaPerfilAtivo); string teste = Path.Combine(config.Saves.PastaPerfilAtivo, ".acesso"); File.WriteAllText(teste, "ok"); File.Delete(teste); itens.Add(new("Saves", true, config.Saves.PastaPerfilAtivo)); }
         catch (Exception ex) { itens.Add(new("Saves", false, "Sem acesso: " + ex.Message)); }
         itens.Add(new("Configuração", true, $"Schema {config.Versao}; perfil {config.Saves.PerfilAtivo}"));

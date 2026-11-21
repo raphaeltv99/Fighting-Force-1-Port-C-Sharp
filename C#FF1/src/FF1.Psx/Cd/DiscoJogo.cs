@@ -20,7 +20,11 @@ public static class DiscoJogo
         ArgumentNullException.ThrowIfNull(imagem);
         Iso9660 iso;
         try { iso = new Iso9660(imagem); }
-        catch (InvalidDataException ex) { throw new DiscoNaoSuportadoException($"A imagem não é um CD de PS1 legível ({ex.Message})."); }
+        catch (InvalidDataException ex)
+        {
+            FF1.Runtime.Log.Info($"Imagem sem sistema de arquivos ISO9660: {ex.Message}");
+            throw new DiscoNaoSuportadoException("Este arquivo não é a imagem de um CD de PS1 (não tem o sistema de arquivos do disco).");
+        }
         if (!iso.Arquivos.ContainsKey(CaminhoGameExe))
             throw new DiscoNaoSuportadoException("Este disco não é o Fighting Force (não há GAME.EXE).");
         byte[] exe = iso.LerArquivo(CaminhoGameExe);

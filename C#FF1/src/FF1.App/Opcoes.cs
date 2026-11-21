@@ -10,6 +10,7 @@ public sealed class Opcoes
     public int Quadros { get; private set; }
     public bool VelocidadeMaxima { get; private set; }
     public string PastaDados { get; private set; } = string.Empty;
+    private bool _pastaDadosExplicita;
     public string? ArquivoEntrada { get; private set; }
     public string? GravarEntrada { get; private set; }
     public bool LogHardware { get; private set; }
@@ -39,6 +40,7 @@ public sealed class Opcoes
     public string? CapturarInterna { get; private set; }
     /// <summary>T13.2: imagem do disco do jogador (.cue/.bin); sem ela, usa C#FF1/dados (desenvolvimento).</summary>
     public string? Disco { get; private set; }
+    private bool _discoExplicito;
     public long CapturarNoQuadro { get; private set; }
 
     public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0
@@ -83,6 +85,7 @@ public sealed class Opcoes
         if (FiltroVideoExplicito.HasValue)
             configuracao.Video.Filtro = FiltroVideoExplicito.Value;
         Configuracao = configuracao;
+        UsarDiscoDaConfiguracao(configuracao);
     }
 
     public static Opcoes Ler(string[] args)
@@ -155,6 +158,7 @@ public sealed class Opcoes
                     break;
                 case "--disco":
                     opcoes.Disco = Path.GetFullPath(ObterValor(args, ref i, argumento));
+                    opcoes._discoExplicito = true;
                     break;
                 case "--capturar-interna":
                     opcoes.CapturarInterna = Path.GetFullPath(ObterValor(args, ref i, argumento));
@@ -173,6 +177,7 @@ public sealed class Opcoes
                     break;
                 case "--dados":
                     opcoes.PastaDados = Path.GetFullPath(ObterValor(args, ref i, argumento));
+                    opcoes._pastaDadosExplicita = true;
                     break;
                 case "--entrada":
                     opcoes.ArquivoEntrada = ObterValor(args, ref i, argumento);
@@ -241,6 +246,20 @@ public sealed class Opcoes
         return resultado;
     }
 
+    /// <summary>T13.3: usa a imagem escolhida no launcher, exceto quando a linha de comando já indicou o disco ou
+    /// a pasta de dados, ou numa execução de teste (roteiro, hash, verificação) com a pasta C#FF1/dados presente.</summary>
+    public void UsarDiscoDaConfiguracao(ConfiguracaoUsuario configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        if (_discoExplicito || _pastaDadosExplicita) return;
+        string caminho = configuracao.Disco?.Caminho ?? string.Empty;
+        bool execucaoDeTeste = !DeveAbrirLauncher && PastaDados.Length > 0;
+        Disco = caminho.Length == 0 || execucaoDeTeste ? null : caminho;
+    }
+
+    /// <summary>Há de onde ler o jogo: uma imagem (--disco ou launcher) ou a pasta de desenvolvimento.</summary>
+    public bool TemFonteDoJogo => Disco != null || PastaDados.Length > 0;
+
     private static string EncontrarPastaDados()
     {
         DirectoryInfo? diretorio = new(AppContext.BaseDirectory);
@@ -252,7 +271,7 @@ public sealed class Opcoes
             diretorio = diretorio.Parent;
         }
 
-        throw new DirectoryNotFoundException(
-            "Não achei a imagem do disco (C#FF1/dados/DISC01.bin). Informe a pasta com --dados CAMINHO.");
+        // T13.3: sem a pasta de desenvolvimento, o jogo vem da imagem escolhida no launcher (ou --disco).
+        return string.Empty;
     }
 }

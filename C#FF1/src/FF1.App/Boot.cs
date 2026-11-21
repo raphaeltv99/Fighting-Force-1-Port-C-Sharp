@@ -59,6 +59,9 @@ public static class Boot
             PsyQ.ConfigurarPastaCartoes(o.Configuracao?.Saves.PastaPerfilAtivo);
 
             // T13.2: a imagem do jogador (--disco/launcher) ou, em desenvolvimento, a pasta extraída C#FF1/dados.
+            if (!o.TemFonteDoJogo)
+                throw new DiscoNaoSuportadoException(
+                    "Nenhuma imagem do disco escolhida. Abra o launcher, seção DISCO, e escolha o .cue do Fighting Force (ou use --disco).");
             using var imagem = o.Disco != null ? ImagemCd.AbrirImagem(o.Disco) : new ImagemCd(Path.Combine(o.PastaDados, "DISC01.bin"));
             if (imagem.FaixasDeAudio == 0) Log.Aviso("A imagem do disco não tem as faixas de música; o jogo vai rodar sem música.");
             // T13.1: o GAME.EXE vem de dentro da imagem (não da pasta extraída dados/iso).

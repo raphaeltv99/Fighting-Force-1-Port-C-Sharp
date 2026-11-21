@@ -23,6 +23,14 @@ public static class Program
             EditorControlesRaylib.Capturar(new ConfiguracaoControles(), args[1], largura, altura);
             return 0;
         }
+        if (args.Length is 4 or 5 && args[0] == "--capturar-disco"
+            && int.TryParse(args[2], out largura) && int.TryParse(args[3], out altura))
+        {
+            var disco = new ConfiguracaoDisco { Caminho = args.Length == 5 ? args[4] : string.Empty };
+            disco.Normalizar();
+            EditorDiscoRaylib.Capturar(disco, args[1], largura, altura);
+            return 0;
+        }
         if (args.Length == 4 && args[0] == "--capturar-video"
             && int.TryParse(args[2], out largura) && int.TryParse(args[3], out altura))
         {
@@ -69,9 +77,10 @@ public static class Program
         {
             while (true)
             {
-                ResultadoLauncher resultado = LauncherRaylib.Executar(configuracao);
+                ResultadoLauncher resultado = LauncherRaylib.Executar(configuracao, opcoes.PastaDados.Length > 0);
                 ArmazenamentoConfiguracao.Salvar(caminhoConfiguracao, configuracao);
                 if (resultado == ResultadoLauncher.Sair) return 0;
+                opcoes.UsarDiscoDaConfiguracao(configuracao);
                 _ = Boot.Rodar(opcoes);
             }
         }

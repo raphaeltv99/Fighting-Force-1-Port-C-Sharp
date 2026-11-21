@@ -118,6 +118,18 @@ versão 3 do arquivo. A opção RENDERIZADOR na tela Vídeo escolhe entre GPU e 
 
 A tela Vídeo mostra no topo o que faz cada opção (T12.5).
 
+## 5b. Disco (T13.3)
+
+O jogo roda a partir da imagem do disco do próprio jogador (Fighting Force, EUA, SLUS-00433). Nenhum arquivo
+do jogo vem com o programa.
+- **Escolher a imagem:** na seção DISCO do launcher, arraste o `.cue` (ou o `.bin`) para a janela ou cole o
+  caminho com CTRL+V. O estado aparece na hora: reconhecido, sem música ou incompatível, com o motivo.
+- **Formatos aceitos:** `.cue` com um ou vários `.bin` (Redump), e `.bin` sozinho (sem música).
+- **Formato recusado:** `.iso`, porque não guarda os setores completos do PS1 nem as faixas de música.
+- **JOGAR:** fica bloqueado até haver uma imagem válida.
+- **Linha de comando:** `--disco CAMINHO`. Em desenvolvimento, sem imagem escolhida, vale a pasta
+  `C#FF1/dados`.
+
 ## 6. Saves
 
 Os cartões atuais ficam em `saves/bu00` e `saves/bu10` junto ao executável. O launcher passará a escolher

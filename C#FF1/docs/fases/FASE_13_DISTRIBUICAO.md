@@ -122,6 +122,36 @@ Git nem no pacote.
 - Capturas das telas: sem disco, disco válido e versão errada.
 - Partida pelo launcher com a imagem em outra pasta.
 
+**Resultado:**
+- **Configuração e validação:** `ConfiguracaoDisco` (`ConfiguracaoUsuario.Disco.Caminho`; propriedade nova
+  com valor padrão, então configurações antigas continuam válidas sem migração). `ValidadorDisco` dá quatro
+  estados: não escolhido, válido, válido sem música (0 ou menos de 26 faixas de áudio) e incompatível. Usa
+  `ImagemCd.AbrirImagem` e `DiscoJogo.LerGameExe` e nunca lança exceção.
+- **Seção DISCO (`EditorDiscoRaylib`):**
+  - arrastar o `.cue`/`.bin` para a janela ou CTRL+V com o caminho;
+  - DEL limpa;
+  - um `.bin` com `.cue` ao lado vira o `.cue`;
+  - a mensagem quebra em até três linhas.
+  - O arquivo também pode ser arrastado para qualquer tela do launcher.
+- **JOGAR:** mostra o estado do disco e, sem imagem válida, abre a seção DISCO com o motivo. A pasta
+  `C#FF1/dados` vale como fonte só quando nenhuma imagem foi escolhida (desenvolvimento).
+- **Ordem de prioridade (`Opcoes.UsarDiscoDaConfiguracao`):**
+  1. `--disco` e `--dados` explícitos ganham;
+  2. pelo launcher vale a imagem escolhida;
+  3. execuções de teste (roteiro, hash) com `C#FF1/dados` presente ignoram a imagem do jogador, e as
+     comparações não mudam.
+- **Sem pasta `dados`:** o programa abre normalmente (a busca não lança mais exceção). Sem nenhuma fonte, o
+  boot recusa com a mensagem "Nenhuma imagem do disco escolhida...".
+- **Diagnóstico:** mostra a imagem do jogador.
+- **Testes (`LauncherDiscoTests`):** classificação (vazio, inexistente, `.iso`, lixo, o `DISC01.bin` real
+  sem música), persistência, normalização do caminho arrastado, prioridade das opções e bloqueio do JOGAR.
+- **Capturas:** `capturas/t13-3-disco-{sem-imagem,valido,invalido}.png` (`--capturar-disco saída L A
+  [imagem]`).
+- **Teste de jogador:** programa copiado para `D:\Games\ff1_app_teste` (fora do repositório, sem `dados`).
+  - Com `--disco` da imagem Redump e janela: placa de vídeo ativa, `GAME.EXE` lido do disco e fase1 até o
+    quadro 2300 (captura interna da fase no quadro 2200).
+  - Sem disco: sai com a mensagem clara.
+
 ## T13.4 — Instalação do Fighting Force Collection (Steam), opcional
 
 Se o jogador apontar a pasta da Steam (com `data.key` e `game/ff1_v3`), o programa decifra em C# o disco
