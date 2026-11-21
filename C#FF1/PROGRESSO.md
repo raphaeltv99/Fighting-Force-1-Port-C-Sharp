@@ -177,7 +177,7 @@ TLS, mesmo repositório, modos de sala Clássico (nada que altere a RAM) e Modif
 iguais nos dois).
 - [x] T14.1 `FF1.Rede`: protocolo, identidade, modos de sala e lockstep
 - [x] T14.2 `FF1.Servidor`: salas, repasse, conferência de hash e limites
-- [ ] T14.3 Publicação no Coolify (`ff1.signa-app.net`)
+- [ ] T14.3 Publicação no Coolify (`ff1.signa-app.net`) — imagem pronta e testada; falta o usuário publicar no painel
 - [ ] T14.4 Sessão online no jogo (lockstep nas entradas, determinismo, dessincronia)
 - [ ] T14.5 Launcher: seção ONLINE (criar e entrar por código)
 - [ ] T14.6 Teste real pela internet e ajustes

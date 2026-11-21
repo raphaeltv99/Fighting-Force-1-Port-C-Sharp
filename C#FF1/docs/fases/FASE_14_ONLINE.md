@@ -234,6 +234,47 @@ e migrado para `FF1.Rede`. O transporte UDP direto sai.
 - Depois da publicação (feita pelo usuário no painel do Coolify), `/saude` externo e criar/entrar numa sala
   pelo cliente de teste.
 
+**Preparado (2026-11-21):**
+- **Imagem:** `C#FF1/src/FF1.Servidor/Dockerfile` em duas etapas (`sdk:8.0` para `aspnet:8.0`), com `curl`
+  para o healthcheck do Docker e do Coolify (a imagem `aspnet` não traz `curl` nem `wget`), porta 8080,
+  usuário sem privilégios (`$APP_UID`) e `HEALTHCHECK` em `/saude`.
+- **`.dockerignore`:** em `C#FF1/src`, deixa de fora `FF1.App`, `FF1.Game`, `FF1.Psx`, `FF1.Runtime`,
+  `FF1.Tests`, `bin/` e `obj/`. Nada do jogo entra na imagem.
+- **Teste local (Docker Desktop):**
+  - Imagem construída (331 MB) e contêiner `healthy`.
+  - `/saude` responde `{"servico":"ff1-servidor","protocolo":1,...}`.
+  - `FF1.Servidor/testar_sala.ps1` contra o contêiner: criou a sala `Y58WD`, o segundo cliente entrou, os dois
+    receberam `pareado` (1 e 2, atraso 4, clássico) e as entradas foram repassadas.
+
+### Passo a passo no Coolify (feito pelo usuário)
+
+1. **DNS:** `ff1.signa-app.net` com registro **A** para o IP da VPS (ou CNAME para o nome dela).
+2. **Coolify → Projects → (seu projeto) → + New → Application → repositório do GitHub**
+   `raphaeltv99/Fighting-Force-1-Port-C-Sharp`, branch **`main`**. Se o repositório for privado, use a
+   GitHub App do Coolify.
+3. **Build Pack:** **Dockerfile**.
+4. **Configuration → General:**
+
+| Campo | Valor |
+|---|---|
+| Base Directory | `/C#FF1/src` |
+| Dockerfile Location | `/FF1.Servidor/Dockerfile` |
+| Ports Exposes | `8080` |
+| Domains | `https://ff1.signa-app.net` |
+| Watch Paths | `C#FF1/src/FF1.Servidor/**` e, em outra linha, `C#FF1/src/FF1.Rede/**` |
+
+   - Sem Watch Paths, o Coolify republicaria a cada push do jogo, o que é inofensivo mas desnecessário.
+   - Se o `#` de `C#FF1` der problema no build: Base Directory `/` e Dockerfile Location
+     `/C#FF1/src/FF1.Servidor/Dockerfile`. Nesse caso os `COPY` do Dockerfile precisam do prefixo
+     `C#FF1/src/` (peça o ajuste).
+5. **Healthcheck:** ligado, caminho `/saude`, porta 8080.
+6. **Variáveis de ambiente:** opcionais; os padrões servem. Por exemplo `Servidor__MaxSalas=500`,
+   `Servidor__AtrasoEntrada=4`, `Servidor__ExpiracaoSalaSemPar=00:10:00`.
+7. **Deploy.** Depois, no PC:
+   `powershell -ExecutionPolicy Bypass -File "C#FF1\src\FF1.Servidor\testar_sala.ps1" -Url wss://ff1.signa-app.net/sala`
+   deve mostrar `criada`, os dois `pareado` e `entradas`. E `https://ff1.signa-app.net/saude` deve abrir no
+   navegador.
+
 ## T14.4 — Sessão online no jogo
 
 **Passos:**

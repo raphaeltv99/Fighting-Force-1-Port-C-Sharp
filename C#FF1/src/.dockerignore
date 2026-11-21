@@ -1,0 +1,11 @@
+# T14.3 — contexto do build do servidor (C#FF1/src): só FF1.Rede, FF1.Servidor e o Directory.Build.props.
+**/bin/
+**/obj/
+FF1.App/
+FF1.Game/
+FF1.Psx/
+FF1.Runtime/
+FF1.Tests/
+*.log
+*.tsv
+*.sln
