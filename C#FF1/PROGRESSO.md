@@ -171,6 +171,17 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T12.7 Widescreen 16:9
 - [x] T12.8 60 FPS por interpolação
 
+## Fase 14 — Jogo online com salas (`docs/fases/FASE_14_ONLINE.md`)
+Pedido do usuário em 2026-11-21: servidor próprio (VPS Ubuntu com Coolify, `ff1.signa-app.net`), WebSocket com
+TLS, mesmo repositório, modos de sala Clássico (nada que altere a RAM) e Modificado (opções que alteram a RAM
+iguais nos dois).
+- [ ] T14.1 `FF1.Rede`: protocolo, identidade, modos de sala e lockstep
+- [ ] T14.2 `FF1.Servidor`: salas, repasse, conferência de hash e limites
+- [ ] T14.3 Publicação no Coolify (`ff1.signa-app.net`)
+- [ ] T14.4 Sessão online no jogo (lockstep nas entradas, determinismo, dessincronia)
+- [ ] T14.5 Launcher: seção ONLINE (criar e entrar por código)
+- [ ] T14.6 Teste real pela internet e ajustes
+
 ## Futuro — Modo nativo
 - O porte integral T9.2–T9.5 e a Fase 11 foram concluídos: o nativo é o padrão e os três roteiros longos
   são idênticos à referência. O híbrido/interpretador fica para diagnóstico; removê-lo exige pedido do usuário.

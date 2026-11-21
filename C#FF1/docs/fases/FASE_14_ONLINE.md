@@ -1,0 +1,230 @@
+# Fase 14 — Jogo online com salas (servidor próprio)
+
+Pedida pelo usuário em 2026-11-21. Objetivo: duas pessoas jogarem Fighting Force juntas pela internet, de forma
+**extremamente fácil**. Uma cria a sala e recebe um código curto; a outra digita o código; o jogo começa. Não há
+IP, porta nem configuração de roteador.
+
+## Decisões do usuário (2026-11-21)
+
+| Tema | Decisão |
+|---|---|
+| Servidor | VPS Ubuntu gerenciada pelo **Coolify**, no domínio **`ff1.signa-app.net`** |
+| Repositório | **O mesmo** deste projeto. O Coolify publica a partir da subpasta (ver T14.3) |
+| Transporte | **WebSocket com TLS** (`wss://ff1.signa-app.net/...`), pelo proxy do Coolify |
+| Modos de sala | **Clássico**: nenhuma opção que altera a RAM. **Modificado**: as opções que alteram a RAM ligadas iguais nos dois (hoje só o widescreen; outras virão) |
+| Opções de apresentação | Livres para cada jogador em qualquer modo: resolução, GPU, 60 FPS, filtros, texturas HD, geometria precisa, perspectiva. Elas não mudam a RAM (comprovado nas T12.1–T12.10) |
+
+## Por que funciona: determinismo já provado
+
+Com as mesmas entradas, o jogo produz exatamente a mesma RAM a cada quadro. É o que as comparações das fases
+9–13 verificam em dezenas de milhares de quadros. Então só os **botões** viajam pela rede: cada jogo roda a
+simulação inteira, e o servidor só repassa entradas e confere hashes. Isso usa pouquíssima banda (alguns bytes
+por quadro), então até uma VPS barata aguenta muitas salas.
+
+Modelo da versão 1: **lockstep com atraso de entrada**. O quadro N só roda quando as entradas dos dois
+jogadores para N chegaram; cada entrada local vale para N + atraso (2 a 4 quadros, ajustado pelo ping). A
+lógica do jogo roda a 30 quadros/s (`VSync(2)`), o que dá folga.
+
+## Arquitetura
+
+```text
+ Jogador 1 (FF1.App)                    VPS (Coolify + Traefik, TLS)                  Jogador 2 (FF1.App)
+ ┌──────────────────┐   wss://ff1.signa-app.net/sala   ┌─────────────────┐   wss    ┌──────────────────┐
+ │ jogo determinístico│ ───── entradas, hashes ──────▶ │  FF1.Servidor   │ ───────▶ │ jogo determinístico│
+ │ lockstep (FF1.Rede)│ ◀──── entradas do outro ────── │  salas + repasse│ ◀─────── │ lockstep (FF1.Rede)│
+ └──────────────────┘                                   └─────────────────┘          └──────────────────┘
+```
+
+**Projetos novos** (em `C#FF1/src/`):
+
+| Projeto | Conteúdo |
+|---|---|
+| `FF1.Rede` | Biblioteca sem Raylib e sem jogo: mensagens do protocolo, identidade da versão, modos de sala, códigos de sala, buffer de lockstep. É usada pelo jogo e pelo servidor, então os dois sempre falam a mesma língua |
+| `FF1.Servidor` | ASP.NET Core (.NET 8): salas em memória, repasse, conferência de hash, limites, `/saude` e Dockerfile |
+
+O protótipo de `FF1.App/Netplay.cs` (fase 10: protocolo UDP ponto a ponto e `BufferLockstep`) é aproveitado
+e migrado para `FF1.Rede`. O transporte UDP direto sai.
+
+## Regras da fase
+
+1. **Nada do jogo no servidor.** O servidor não recebe nem guarda RAM, imagem, `GAME.EXE` ou arquivos de
+   save: só códigos de sala, entradas (botões), hashes de 32 bits e a identidade da versão. Nada é gravado
+   em disco além de log.
+2. **Jogo local intacto.** Fora de uma sessão online, o jogo é exatamente o da Fase 13. A regra 2 da Fase 12
+   (fase1 41400, reset 29000 e demo 20000 IGUAIS) vale ao fim de cada tarefa.
+3. **Determinismo antes de tudo.** Numa sessão, os dois lados partem do mesmo estado:
+   - mesmo programa (versão do protocolo e do código);
+   - mesmo `GAME.EXE` (SHA-256);
+   - mesmo modo de sala;
+   - relógio por quadro;
+   - cartões de memória vazios e virtuais na sessão;
+   - save states desligados.
+   Qualquer diferença é recusada **antes** de começar, com mensagem clara.
+4. **Dessincronia nunca passa em silêncio.** Os hashes de RAM são trocados periodicamente. Se diferirem, a
+   sessão para e os dois veem o quadro e o motivo.
+5. **Cada opção que altera a RAM é registrada** num catálogo único (`OpcoesDaSala`). O modo Modificado as
+   liga iguais nos dois lados e o Clássico as desliga. Uma opção nova que mexa na RAM só pode existir depois
+   de entrar nesse catálogo, e um teste garante isso.
+
+---
+
+## T14.1 — `FF1.Rede`: protocolo, identidade, modos e lockstep
+
+**Passos:**
+1. Criar `FF1.Rede` (net8.0, sem dependências de jogo nem de Raylib) e incluir na solução.
+2. **Mensagens** em JSON pequeno sobre WebSocket, com campo de versão do protocolo:
+   - **Sala:** `CriarSala{modo, identidade}`, `SalaCriada{codigo}`, `EntrarSala{codigo, identidade}`,
+     `Pareado{jogador, atraso, semente}`.
+   - **Jogo:** `Entrada{quadro, botoes}`, `Hash{quadro, valor}`, `Ping`/`Pong`, `Saida`.
+   - **Erros:** `Erro{codigo, mensagem}`.
+   - As entradas viajam em lote (os quadros ainda não confirmados) para resistir a atraso.
+3. **Identidade:** versão do protocolo, versão do programa (commit), SHA-256 do `GAME.EXE` e modo.
+   `Incompatibilidade()` diz em português o que difere.
+4. **Códigos de sala:** 4 a 6 caracteres sem ambiguidade (sem 0/O, 1/I/L), aleatórios.
+5. **Modos e catálogo:** `ModoSala { Classico, Modificado }` e `OpcoesDaSala`. O catálogo lista as opções que
+   alteram a RAM (hoje: widescreen, com RAM extra e buffers) e como aplicá-las.
+6. **Lockstep:** migrar e completar o `BufferLockstep`.
+   - agenda a entrada local em N + atraso;
+   - recebe as remotas;
+   - consome o quadro N só com as duas;
+   - mantém a janela de reenvio;
+   - recalcula o atraso pelo ping.
+
+**Verificação:**
+- Testes do codec (ida e volta de todas as mensagens; versão incompatível recusada).
+- Testes da identidade, das mensagens de incompatibilidade e dos códigos (alfabeto e colisão).
+- Testes do lockstep: ordem, atraso, perda e reenvio, duplicadas, janela.
+- Teste do catálogo: todo campo de `CamadaPc` está no catálogo ou marcado como "só apresentação".
+- Regra 2.
+
+## T14.2 — `FF1.Servidor`: salas e repasse
+
+**Passos:**
+1. Criar o projeto ASP.NET Core mínimo (Kestrel na porta 8080, sem TLS próprio, porque o TLS fica no proxy
+   do Coolify) com:
+   - `GET /saude`, que devolve versão e número de salas, para o healthcheck do Coolify;
+   - WebSocket em `/sala`.
+2. **Salas em memória:**
+   - criar (o criador é o jogador 1) e entrar pelo código (o segundo é o jogador 2);
+   - conferir a identidade do segundo contra a do criador;
+   - parear e mandar `Pareado` aos dois com o mesmo atraso inicial e a mesma semente;
+   - repassar `Entrada` e `Hash` de um para o outro;
+   - medir o ping;
+   - fechar a sala quando alguém sai ou cai.
+3. **Conferência de hash:** quando os dois hashes do mesmo quadro chegam e diferem, mandar
+   `Erro{dessincronia}` aos dois e fechar a sala.
+4. **Limites, configuráveis por variável de ambiente no Coolify:**
+   - total de salas;
+   - salas abertas por IP;
+   - mensagens por segundo por conexão;
+   - tamanho máximo de mensagem;
+   - sala sem par expira em 10 min;
+   - conexão sem tráfego cai em 30 s.
+5. **Log** estruturado de criação, pareamento, encerramento e erros, sem dados pessoais além do IP já visto
+   pelo proxy.
+
+**Verificação:**
+- Testes de integração do servidor real em porta local, com dois clientes de teste:
+  - criar e entrar, repasse nos dois sentidos;
+  - código inexistente;
+  - sala cheia;
+  - versão ou modo diferente recusados;
+  - dessincronia detectada;
+  - expiração;
+  - limites.
+- Regra 2.
+
+## T14.3 — Publicação no Coolify (`ff1.signa-app.net`)
+
+**Passos:**
+1. `C#FF1/src/FF1.Servidor/Dockerfile` em múltiplas etapas: `sdk:8.0` para publicar, `aspnet:8.0` para rodar,
+   usuário sem privilégios, porta 8080 e `HEALTHCHECK` em `/saude`. `.dockerignore` deixa de fora o jogo, os
+   testes, `bin/` e `obj/`.
+2. Configuração no Coolify, que o usuário aplica no painel; aqui fica o passo a passo:
+
+| Campo | Valor |
+|---|---|
+| Recurso | Aplicação do repositório GitHub `raphaeltv99/Fighting-Force-1-Port-C-Sharp`, branch `main`, build pack **Dockerfile** |
+| Base Directory | `/C#FF1/src` (contexto com `FF1.Rede` e `FF1.Servidor`) |
+| Dockerfile Location | `FF1.Servidor/Dockerfile` |
+| Watch Paths | `C#FF1/src/FF1.Servidor/**` e `C#FF1/src/FF1.Rede/**` (só republica quando o servidor ou o protocolo mudam) |
+| Domínio | `https://ff1.signa-app.net`, porta 8080 (certificado automático pelo Coolify) |
+| Healthcheck | caminho `/saude` |
+
+   - O DNS de `ff1.signa-app.net` precisa apontar para a VPS (registro A ou CNAME).
+   - O caractere `#` no nome da pasta `C#FF1` precisa ser testado no Base Directory do Coolify. Se ele
+     atrapalhar, a alternativa é Base Directory `/` com Dockerfile em `C#FF1/src/FF1.Servidor/Dockerfile`.
+3. Teste: `https://ff1.signa-app.net/saude` responde de fora, e um cliente de teste cria uma sala por
+   `wss://ff1.signa-app.net/sala`.
+
+**Verificação:**
+- Imagem Docker construída e rodada localmente, com `/saude` OK.
+- Depois da publicação (feita pelo usuário no painel do Coolify), `/saude` externo e criar/entrar numa sala
+  pelo cliente de teste.
+
+## T14.4 — Sessão online no jogo
+
+**Passos:**
+1. **Sessão (`SessaoOnline` em `FF1.App`):**
+   - conecta, cria ou entra na sala, recebe `Pareado`;
+   - aplica o modo (catálogo da T14.1);
+   - prepara o determinismo: relógio por quadro, cartões de memória vazios e virtuais, save states
+     desligados, mesmo boot.
+2. **Entradas:**
+   - o jogador 1 é o controle da porta 0 e o jogador 2 o da porta 1, em cada máquina (a entrada local é lida
+     do teclado ou gamepad do próprio PC);
+   - a cada VBlank, `JanelaComRoteiro.LerBotoes` passa a vir do lockstep;
+   - o quadro só avança com as duas entradas;
+   - enquanto espera, a janela continua viva e mostra "Aguardando o outro jogador... (ping X ms)";
+   - depois de 10 s sem resposta, a sessão encerra com mensagem.
+3. **Hash da RAM a cada 30 quadros** (o mesmo de `--hash-quadros`), enviado ao servidor.
+4. **Encerramento limpo:** ESC/START continuam sendo o menu do jogo. Fechar a janela avisa o outro, e quem
+   fica volta ao launcher com a mensagem.
+
+**Verificação:**
+- Teste de ponta a ponta sem janela: servidor local e duas instâncias do jogo.
+  - Cada uma recebe um roteiro de entrada diferente para o seu jogador (dois jogadores locais simulados).
+  - Os hashes de RAM das duas instâncias devem ser idênticos em todos os quadros, por 20000 quadros.
+- Teste com atraso e perda artificiais no cliente de teste.
+- Mesma verificação nos modos Clássico e Modificado (widescreen ligado nos dois).
+- Regra 2.
+
+## T14.5 — Launcher: seção ONLINE
+
+**Passos:**
+1. Telas e fluxo:
+   - **CRIAR SALA:** escolher Clássico ou Modificado; mostra o código grande, com botão de copiar, e
+     "Aguardando o segundo jogador".
+   - **ENTRAR NA SALA:** digitar ou colar o código.
+   - **Estado:** conectando, pareado, ping, ou o erro em português (versão diferente, disco diferente,
+     sala não existe, servidor fora do ar).
+2. **Endereço do servidor:** `wss://ff1.signa-app.net/sala` vem como padrão, configurável em
+   `ConfiguracaoOnline`, com teste de conexão (`/saude`) na tela.
+3. Tirar o "EXP." da seção quando a T14.6 passar.
+
+**Verificação:**
+- Testes de configuração e do fluxo, com servidor local.
+- Capturas das telas: criar, código, aguardando, pareado e erro.
+- Regra 2.
+
+## T14.6 — Teste real pela internet
+
+**Passos:**
+1. Duas máquinas em redes diferentes (por exemplo, o PC do usuário e o notebook em outra rede ou no 4G),
+   usando o pacote do jogador (T13.5) e o servidor publicado.
+2. Jogar uma fase inteira em cada modo, registrando ping, atraso usado, quadros de espera e se houve
+   dessincronia.
+3. Ajustar o atraso padrão e os tempos limite com os números medidos.
+
+**Verificação:**
+- Relatório do teste em `docs/` (ping, atraso, esperas, dessincronias: zero esperado).
+- Ajustes aplicados.
+- Pacote do jogador regenerado.
+
+## Futuro (fora da Fase 14)
+
+- **Rollback** (prever a entrada do outro e corrigir), para sensação de jogo local mesmo com ping alto. A base
+  são os save states da T12.4, mas hoje eles só funcionam no ponto seguro do quadro de jogo e precisariam
+  salvar e carregar a cada quadro.
+- **Lista pública de salas** ("procurar partida"), além do código.
+- **Transporte UDP** como alternativa ao WebSocket, se o ping justificar.
