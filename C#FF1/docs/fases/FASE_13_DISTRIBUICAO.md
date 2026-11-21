@@ -175,3 +175,32 @@ gerada.
 **Verificação:**
 - O pacote roda numa pasta limpa, apontando a imagem.
 - A lista de arquivos do pacote não tem nada do jogo.
+
+**Resultado:**
+- **Script:** `C#FF1/distribuicao/gerar_pacote.ps1`.
+  - Faz `dotnet publish` Release win-x64 com o .NET embutido e sem arquivos de depuração.
+  - Copia o `LEIA-ME_JOGADOR.txt` (como `LEIA-ME.txt`) e grava `VERSAO.txt` com o commit.
+  - Confere todos os arquivos, por extensão de arquivo de disco, nome conhecido e MD5 contra os 214 MD5 do
+    `dados/MANIFESTO.tsv` mais o do `GAME.EXE`.
+  - Exige os arquivos essenciais e compacta em `distribuicao/saida/FightingForce1-PC-win-x64.zip`, fora do
+    Git (`.gitignore`).
+  - `-ApenasConferir` refaz só a conferência.
+- **Pacote:** 194 arquivos, 75,4 MB descompactado e 34,8 MB em `.zip`.
+- **Prova da conferência:** uma cópia renomeada do `GAME.EXE` (`inocente.dat`) colocada no pacote foi
+  recusada pelo MD5, e nada foi compactado. Sem ela, o pacote passa.
+- **Pasta limpa:** o `.zip` descompactado em `D:\Games\ff1_pacote_teste`, sem o `dotnet` no PATH e com
+  `DOTNET_ROOT` inválido, abriu o launcher (captura `capturas/t13-5-launcher-do-pacote.png`, com a seção
+  DISCO e "ESCOLHA A IMAGEM") e rodou a fase1 até o quadro 2300 pela imagem Redump, com a placa de vídeo.
+- **Fundo do launcher (`Assets/launcher-fundo.png`):** gerado por IA, sem arte do jogo (registrado em
+  `Assets/README.md`).
+- **Código:** a T13.5 não mudou o código do jogo nem da plataforma (só script, texto e `.gitignore`), então
+  a regra 3 da T13.3 continua valendo.
+
+**Pontos para o usuário avaliar antes de publicar (registro, não é parecer jurídico):**
+1. O pacote não tem nenhum arquivo do jogo, mas o `FF1.Game.dll` é a tradução para C# do código do
+   `GAME.EXE` obtido por decompilação, ou seja, um derivado do programa original.
+2. Os direitos de Fighting Force pertencem a terceiros. Nome, marca e a descrição do projeto devem deixar
+   claro que é um projeto de fãs, sem vínculo, e que exige a cópia do próprio jogador.
+3. A T13.4 (opcional, não feita) decifraria o disco da versão Steam. Isso é diferente de ler uma imagem
+   que o jogador já tem.
+4. A publicação (por exemplo, GitHub Releases) é decisão do usuário. Nada foi publicado.

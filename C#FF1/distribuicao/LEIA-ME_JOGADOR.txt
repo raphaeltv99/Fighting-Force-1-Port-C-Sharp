@@ -1,0 +1,55 @@
+FIGHTING FORCE 1 — PORTE PARA PC (C#)
+=====================================
+
+O que é
+-------
+Um porte do Fighting Force (PlayStation, Core Design, 1997) para Windows, com a lógica do jogo
+reescrita em C#. Ele roda a partir da imagem do SEU disco do jogo, com melhorias opcionais
+para PC. Nenhum arquivo do jogo vem neste pacote.
+
+Do que você precisa
+-------------------
+- Windows 10 ou 11, 64 bits. Não é preciso instalar o .NET: ele já vem junto.
+- Uma placa de vídeo com OpenGL 3.3 (praticamente qualquer uma dos últimos 10 anos).
+- A imagem do seu disco do Fighting Force, versão americana (SLUS-00433), em .cue + .bin.
+  O formato Redump (um .bin por faixa) e o de .bin único funcionam.
+  Uma imagem .iso não serve: ela não guarda os setores completos do PlayStation nem as faixas
+  de música.
+
+Como jogar
+----------
+1. Descompacte esta pasta em qualquer lugar e abra o FF1.App.exe.
+2. No launcher, entre em DISCO e arraste o arquivo .cue do jogo para a janela (ou copie o
+   caminho do arquivo e aperte CTRL+V nessa tela). A tela confirma se a imagem foi reconhecida.
+3. Volte (ESC) e escolha JOGAR.
+
+Teclas no jogo (padrão)
+-----------------------
+- Setas: mover. Enter ou ESC: START (abre o menu do jogo).
+- Os demais botões e os gamepads se configuram em CONTROLES.
+- Save states (se ligados em SAVES): F5 salva, F8 carrega, F6/F7 trocam o espaço (1 a 9).
+  Eles funcionam durante as fases, não nos menus nem nas cenas.
+- Fechar a janela volta ao launcher.
+
+Opções de vídeo (seção VIDEO)
+-----------------------------
+Cada opção mostra no topo da tela o que faz. As principais:
+- RESOLUCAO INTERNA: desenha o jogo em 2x, 3x ou 4x a resolução do PlayStation.
+- RENDERIZADOR: GPU (placa de vídeo, recomendado e muito mais rápido) ou CPU.
+- GEOMETRIA PRECISA: tira o "tremido" dos polígonos.
+- TEXTURAS EM PERSPECTIVA: corrige a distorção das texturas de chão e paredes.
+- FILTRO: suavização da imagem final (Bicúbico é o melhor em 1080p e 4K).
+
+Onde ficam as configurações e os saves
+--------------------------------------
+%LOCALAPPDATA%\FightingForce1\
+  configuracao.json     opções do launcher
+  saves\<perfil>\       cartões de memória virtuais e save states
+
+Problemas
+---------
+- "Versão do disco não suportada": a imagem é de outra região/versão. O porte usa a americana
+  (SLUS-00433).
+- "Sem as faixas de música": a imagem não tem as faixas de áudio (por exemplo, só o .bin de
+  dados). O jogo roda, sem música.
+- O arquivo ff1.log, na pasta onde o programa foi aberto, registra o que aconteceu.
