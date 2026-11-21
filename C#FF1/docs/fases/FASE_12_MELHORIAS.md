@@ -387,3 +387,39 @@ então a comparação de quadros vale só com a opção desligada.
 **Verificação:** regra 2; com a opção ligada, os hashes de RAM dos quadros de lógica iguais à referência
 (a interpolação não grava na RAM); capturas de quadros intermediários; FPS medido. Se a interpolação
 exigir alterar funções de forma não comprovável, aplicar a regra 6.
+
+**Resultado:**
+- **Medição:** o jogo roda a lógica com `VSync(2)` (30 quadros/s) na fase (`FUN_80058634`), nas cenas
+  (`do_cutscene`) e nos menus. Os 60 FPS ficam só na apresentação, na placa de vídeo. A lógica, a RAM e a VRAM
+  canônica não mudam.
+- **Gravação:** cada quadro desenhado é gravado como lista de comandos (triângulo com a textura HD do momento,
+  preenchimento com cor e cópia da canônica). A limpeza do fundo (`ClearImage` e GP0 0x02) passou a chegar à
+  placa com a cor (`IRenderizadorGpu.GpuPreencher`, com implementação padrão).
+- **Quadro intermediário:** quando o quadro novo chega dois VBlanks depois do anterior, esse VBlank mostra um
+  intermediário. A lista nova é redesenhada numa textura à parte (uniforms `origem` e `tamanhoAlvo`). Cada
+  vértice 3D fica na média entre ele e o mesmo vértice do quadro anterior (posição, profundidade e cor). O
+  VBlank seguinte mostra o quadro novo.
+- **Como casar os vértices:** pela entrada do RTPT (VX, VY, VZ do modelo, guardada por `GeometriaPrecisa` e
+  passada em `VerticeGpuPc.Id`). Entre instâncias repetidas, vale a mais perto, até 120 px. Testado nesta
+  ordem:
+  1. casar triângulos pela ordem dava pares errados, porque os pacotes vêm ordenados por profundidade;
+  2. casar pelo triângulo mais perto ainda rasgava as pernas, porque peças espelhadas têm a mesma textura;
+  3. casar por triângulo deixava frestas entre vizinhos.
+  - A forma por vértice resolve os três.
+- **HUD e 2D:** ficam como no quadro novo.
+- **Corte de câmera:** um deslocamento médio acima de 48 px deixa o quadro sem interpolação.
+- **Menus a 60 quadros/s:** não são interpolados.
+- **Opção:** 60 FPS (INTERPOLADO) na tela Vídeo, `ConfiguracaoVideo.Interpolar60` e `--60fps`. Liga o
+  renderizador GPU e a geometria precisa.
+- **Verificação:**
+  - Com a opção ligada (2x, janela), a demo 20000 deu hashes de RAM idênticos ao nativo de referência, com
+    9947 intermediários em 20000 VBlanks.
+  - Custo dentro da variação da medição: fase1 3000 quadros a 2x, sem limite, 296 → 307 quadros/s.
+  - `Interpolacao60Tests`: identidade do RTPT (espelhados distintos), placa recebe 3D com identidade e o HUD
+    sem marca, limpeza com a cor, opção e linha de comando.
+  - Captura de 4 VBlanks seguidos (intermediário, novo, intermediário, novo):
+    `capturas/t12-8-quatro-vblanks-intermediario-novo.png`.
+- **Limitações:**
+  - Um ou outro triângulo pode ficar levemente deformado no intermediário quando duas instâncias iguais se
+    cruzam.
+  - Cópias da canônica (linhas, envios no meio do quadro) aparecem como no quadro novo.

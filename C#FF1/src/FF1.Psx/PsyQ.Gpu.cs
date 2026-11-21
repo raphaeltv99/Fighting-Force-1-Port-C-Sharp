@@ -82,7 +82,7 @@ public static partial class PsyQ
             for (int dx = 0; dx < largura; dx++)
                 Gpu.Vram[Gpu.IndiceVram(x + dx, y + dy)] = cor;
         }
-        Gpu.SincronizarRetanguloAlta(x, y, largura, altura);
+        Gpu.PreencherAlta(x, y, largura, altura, cor);
 
         return 0;
     }

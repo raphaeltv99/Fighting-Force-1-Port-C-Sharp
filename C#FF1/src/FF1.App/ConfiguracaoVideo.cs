@@ -29,6 +29,9 @@ public sealed class ConfiguracaoVideo
     /// <summary>T12.7: widescreen 16:9 (Hor+): mais cena nas laterais, HUD em 4:3. Exige o renderizador GPU e liga
     /// a geometria precisa (usada para separar o 3D do HUD).</summary>
     public bool Widescreen { get; set; }
+    /// <summary>T12.8: 60 quadros por segundo por interpolação (a lógica continua a 30/s). Exige o renderizador GPU e
+    /// liga a geometria precisa (usada para reconhecer os triângulos 3D).</summary>
+    public bool Interpolar60 { get; set; }
     public string PastaTexturasHd { get; set; } = string.Empty;
     /// <summary>Só para medição (--sem-limite-fps): não é salvo.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -48,8 +51,8 @@ public sealed class ConfiguracaoVideo
         LimiteFps = LimiteFps is 30 or 60 or 120 or 144 or 240 ? LimiteFps : 60;
         // T12.9: até 8x com a placa de vídeo; na CPU, 4x já fica abaixo de 60 quadros/s.
         EscalaInterna = Math.Clamp(EscalaInterna, 1, EscalaMaxima(RenderizadorModerno));
-        if (TexturasPerspectiva || Widescreen) GeometriaPrecisa = true;
-        if (Widescreen) RenderizadorModerno = true;
+        if (TexturasPerspectiva || Widescreen || Interpolar60) GeometriaPrecisa = true;
+        if (Widescreen || Interpolar60) RenderizadorModerno = true;
         if (GeometriaPrecisa && EscalaInterna == 1) EscalaInterna = 2;
         if (string.IsNullOrWhiteSpace(PastaTexturasHd))
         {

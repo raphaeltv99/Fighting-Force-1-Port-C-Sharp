@@ -25,9 +25,13 @@ public static class CamadaPc
     /// <summary>Fator aplicado ao X projetado (relativo ao centro OFX) com o widescreen.</summary>
     public const double FatorWidescreen = 0.75;
 
+    /// <summary>T12.8: a placa desenha um quadro intermediário entre dois quadros de lógica (só apresentação).</summary>
+    public static bool Interpolar60 { get; set; }
+
     public static void Desligar()
     {
         Widescreen = false;
+        Interpolar60 = false;
         BuffersPacotesNaRamExtra = false;
         Mem.RamExtraAtiva = false;
     }

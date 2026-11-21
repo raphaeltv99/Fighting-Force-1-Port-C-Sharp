@@ -33,7 +33,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     private RenderTexture2D _alvo;
     private uint _canonica;
     private Shader _shaderGpu;
-    private int _locEscalaGpu, _locUsarHdGpu;
+    private int _locEscalaGpu, _locUsarHdGpu, _locOrigemGpu, _locTamanhoAlvoGpu, _locOrigemFragGpu;
     private uint _hdLote;
     private uint _vao, _vbo;
     private readonly float[] _lote = new float[VerticesPorLote * FloatsPorVertice];
@@ -55,7 +55,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         Directory.CreateDirectory(Path.GetDirectoryName(completo)!);
         if (_gpuAtiva)
         {
-            Image imagem = LoadImageFromTexture(_alvo.Texture);
+            Image imagem = LoadImageFromTexture(_fonteIntermediaria ? _alvoInterp.Texture : _alvo.Texture);
             ImageCrop(ref imagem, new Rectangle(_fonteGpu.X, _fonteGpu.Y, _fonteGpu.L, _fonteGpu.A));
             ImageFormat(ref imagem, PixelFormat.UncompressedR8G8B8);
             ExportImage(imagem, completo);
@@ -100,6 +100,9 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         _locEscalaGpu = GetShaderLocation(_shaderGpu, "escala");
         SetShaderValue(_shaderGpu, _locEscalaGpu, _escalaGpu, ShaderUniformDataType.Int);
         _locUsarHdGpu = GetShaderLocation(_shaderGpu, "usarHd");
+        _locOrigemGpu = GetShaderLocation(_shaderGpu, "origem");
+        _locTamanhoAlvoGpu = GetShaderLocation(_shaderGpu, "tamanhoAlvo");
+        _locOrigemFragGpu = GetShaderLocation(_shaderGpu, "origemFrag");
         SetShaderValue(_shaderGpu, GetShaderLocation(_shaderGpu, "texturaHd"), 1, ShaderUniformDataType.Int);
 
         int passo = FloatsPorVertice * sizeof(float);
@@ -129,6 +132,14 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     public void GpuSincronizarRegiao(ushort[] vram, int x, int y, int largura, int altura)
     {
         if (!_gpuAtiva || largura <= 0 || altura <= 0) return;
+        if (FF1.Runtime.CamadaPc.Interpolar60) _quadroGravando.Add(ComandoQuadro.Copia(x, y, largura, altura));
+        GpuSincronizarRegiaoInterno(vram, x, y, largura, altura);
+    }
+
+    private void GpuSincronizarRegiaoInterno(ushort[] vram, int x, int y, int largura, int altura)
+    {
+        if (largura <= 0 || altura <= 0) return;
+        _vramReferencia = vram;
         largura = Math.Min(largura, 1024);
         altura = Math.Min(altura, 512);
         GarantirBlocos(vram, x, y, largura, altura);
@@ -149,13 +160,28 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     public void GpuDesenharTriangulo(in TrianguloGpu t, ushort[] vram)
     {
         if (!_gpuAtiva) return;
+        if (t.AreaX2 < t.AreaX1 || t.AreaY2 < t.AreaY1) return;
+        _vramReferencia = vram;
+        // T12.10: substituta HD da textura (página e CLUT na VRAM canônica), como no ampliado em CPU.
+        uint hd = t.Texturizado && _catalogoTexturas != null
+            ? _catalogoTexturas.ObterTexturaGpu(vram, t.Texpage, t.Clut)?.Id ?? 0u : 0u;
+        if (FF1.Runtime.CamadaPc.Interpolar60) _quadroGravando.Add(ComandoQuadro.Triangulo(t, hd));
+        DesenharTrianguloInterno(t, hd, vram);
+    }
+
+    public void GpuPreencher(ushort[] vram, int x, int y, int largura, int altura, ushort cor)
+    {
+        if (!_gpuAtiva) return;
+        if (FF1.Runtime.CamadaPc.Interpolar60) _quadroGravando.Add(ComandoQuadro.Preenchimento(x, y, largura, altura, cor));
+        GpuSincronizarRegiaoInterno(vram, x, y, largura, altura);
+    }
+
+    private void DesenharTrianguloInterno(in TrianguloGpu t, uint hd, ushort[] vram)
+    {
         int s = _escalaGpu;
         int larguraArea = t.AreaX2 - t.AreaX1 + 1, alturaArea = t.AreaY2 - t.AreaY1 + 1;
         if (larguraArea <= 0 || alturaArea <= 0) return;
         if (t.Texturizado) GarantirTextura(vram, t.Texpage, t.Clut);
-        // T12.10: substituta HD da textura (página e CLUT na VRAM canônica), como no ampliado em CPU.
-        uint hd = t.Texturizado && _catalogoTexturas != null
-            ? _catalogoTexturas.ObterTexturaGpu(vram, t.Texpage, t.Clut)?.Id ?? 0u : 0u;
         var recorte = (t.AreaX1 * s, t.AreaY1 * s, larguraArea * s, alturaArea * s);
         int estado = (t.Texpage & 0x1FF) | (t.Texturizado ? BitTexturizado : 0) | (t.Crua ? BitCrua : 0)
             | ((t.ModoSemitransparencia & 3) << 11);
@@ -173,22 +199,239 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     public void GpuApresentar(int x, int y, int largura, int altura, bool exibicaoLigada)
     {
         Descarregar();
+        _vblankGpu++;
+        if (FF1.Runtime.CamadaPc.Interpolar60)
+        {
+            if (_quadroGravando.Count > 0)
+            {
+                // Um quadro novo foi desenhado desde o VBlank anterior.
+                long intervalo = _vblankGpu - _vblankUltimoQuadro;
+                _vblankUltimoQuadro = _vblankGpu;
+                var origemNovo = OrigemDoQuadro(_quadroGravando);
+                var origemAnterior = OrigemDoQuadro(_quadroAnterior);
+                // Troca: _quadroAnterior passa a ser o quadro novo; _quadroGravando guarda o anterior até o fim deste
+                // VBlank e então é esvaziado para gravar o próximo.
+                (_quadroAnterior, _quadroGravando) = (_quadroGravando, _quadroAnterior);
+                if (intervalo == 2 && exibicaoLigada && largura > 0 && altura > 0
+                    && origemNovo is { } novo && origemAnterior is { } anterior && _vramReferencia != null)
+                {
+                    // Lógica a 30/s: mostra agora o intermediário e, no próximo VBlank, o quadro novo.
+                    DesenharIntermediario(_quadroGravando, anterior, _quadroAnterior, novo, largura, altura);
+                    ApresentarTextura(_alvoInterp.Texture, new Rectangle(0, 0, largura * _escalaGpu, altura * _escalaGpu),
+                        largura, altura, true, intermediario: true);
+                    _pendenteGpu = (novo.X, novo.Y, largura, altura);
+                    IntermediariosGpu++;
+                    _quadroGravando.Clear();
+                    return;
+                }
+                _quadroGravando.Clear();
+                _pendenteGpu = null;
+            }
+            else if (_pendenteGpu is { } pendente)
+            {
+                _pendenteGpu = null;
+                int sp = _escalaGpu;
+                ApresentarTextura(_alvo.Texture, new Rectangle(pendente.X * sp, pendente.Y * sp, pendente.L * sp, pendente.A * sp),
+                    pendente.L, pendente.A, exibicaoLigada, intermediario: false);
+                return;
+            }
+        }
+        else
+            _quadroGravando.Clear();
         int s = _escalaGpu;
-        _fonteGpu = (x * s, y * s, largura * s, altura * s);
+        ApresentarTextura(_alvo.Texture, new Rectangle(x * s, y * s, largura * s, altura * s), largura, altura,
+            exibicaoLigada, intermediario: false);
+    }
+
+    private void ApresentarTextura(Texture2D textura, Rectangle fonte, int largura, int altura, bool exibicaoLigada, bool intermediario)
+    {
+        _fonteGpu = ((int)fonte.X, (int)fonte.Y, (int)fonte.Width, (int)fonte.Height);
+        _fonteIntermediaria = intermediario;
         BeginDrawing();
         ClearBackground(Color.Black);
         if (exibicaoLigada && largura > 0 && altura > 0)
         {
             Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video,
                 FF1.Runtime.CamadaPc.Widescreen);
-            AjustarFiltroReducao(largura * s > destino.Width * 1.25f || altura * s > destino.Height * 1.25f);
+            bool reduzir = fonte.Width > destino.Width * 1.25f || fonte.Height > destino.Height * 1.25f;
+            if (intermediario)
+            {
+                if (reduzir) { GenTextureMipmaps(ref _alvoInterp.Texture); SetTextureFilter(_alvoInterp.Texture, TextureFilter.Trilinear); }
+                else SetTextureFilter(_alvoInterp.Texture, FiltroNormal());
+                textura = _alvoInterp.Texture;
+            }
+            else
+                AjustarFiltroReducao(reduzir);
             IniciarFiltroSaida();
-            DrawTexturePro(_alvo.Texture, new Rectangle(x * s, y * s, largura * s, altura * s),
-                destino, Vector2.Zero, 0, Color.White);
+            DrawTexturePro(intermediario ? textura : _alvo.Texture, fonte, destino, Vector2.Zero, 0, Color.White);
             EncerrarFiltroSaida();
         }
         DesenharMensagem();
         EndDrawing();
+    }
+
+    private TextureFilter FiltroNormal() =>
+        _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa ? TextureFilter.Bilinear : TextureFilter.Point;
+
+    // ------------------------------------------------------------------ T12.8: 60 FPS por interpolação
+    //
+    // Cada quadro desenhado é gravado como lista de comandos (triângulos, preenchimentos e cópias). Quando a lógica
+    // roda a 30/s (um quadro novo a cada 2 VBlanks), o VBlank em que o quadro novo chega mostra um quadro
+    // intermediário: a lista nova redesenhada numa textura à parte, com cada vértice 3D (vindo do GTE) na posição
+    // média entre ele e o mesmo vértice do quadro anterior. O "mesmo" é a mesma entrada do RTPT (VX, VY, VZ do
+    // modelo) mais perto; vértices compartilhados ficam iguais, sem frestas entre triângulos vizinhos. HUD e 2D ficam
+    // como no quadro novo. Corte de câmera (deslocamento médio grande) não é interpolado. Nada disso toca a RAM nem
+    // a VRAM canônica do jogo.
+
+    private enum TipoComando : byte { Triangulo, Preenchimento, Copia }
+
+    private readonly record struct ComandoQuadro(TipoComando Tipo, TrianguloGpu T, uint Hd, int X, int Y, int L, int A, ushort Cor)
+    {
+        public static ComandoQuadro Triangulo(in TrianguloGpu t, uint hd) => new(TipoComando.Triangulo, t, hd, 0, 0, 0, 0, 0);
+        public static ComandoQuadro Preenchimento(int x, int y, int l, int a, ushort cor) =>
+            new(TipoComando.Preenchimento, default, 0, x, y, l, a, cor);
+        public static ComandoQuadro Copia(int x, int y, int l, int a) => new(TipoComando.Copia, default, 0, x, y, l, a, 0);
+    }
+
+    /// <summary>Maior deslocamento de um vértice (pixels do PS1) entre dois quadros de lógica ainda interpolado.
+    /// Golpes rápidos movem membros bem mais que 40 px; abaixo disso a perna ficava meio interpolada (rachada).</summary>
+    private const float SaltoMaximoInterpolado = 120f;
+    /// <summary>Deslocamento médio dos triângulos casados acima do qual o quadro é tratado como corte de câmera.</summary>
+    private const float CorteDeCamera = 48f;
+
+    private List<ComandoQuadro> _quadroGravando = new(8192);
+    private List<ComandoQuadro> _quadroAnterior = new(8192);
+    private long _vblankGpu, _vblankUltimoQuadro;
+    private (int X, int Y, int L, int A)? _pendenteGpu;
+    private RenderTexture2D _alvoInterp;
+    private bool _destinoInterp;
+    private (int X, int Y) _origemInterp;
+    private bool _fonteIntermediaria;
+    private ushort[]? _vramReferencia;
+
+    /// <summary>Quadros intermediários desenhados (diagnóstico).</summary>
+    public long IntermediariosGpu { get; private set; }
+
+    private static (int X, int Y)? OrigemDoQuadro(List<ComandoQuadro> quadro)
+    {
+        foreach (ComandoQuadro c in quadro)
+        {
+            if (c.Tipo == TipoComando.Preenchimento) return (c.X, c.Y);
+            if (c.Tipo == TipoComando.Triangulo) return (c.T.AreaX1, c.T.AreaY1);
+        }
+        return null;
+    }
+
+    private void DesenharIntermediario(List<ComandoQuadro> anterior, (int X, int Y) origemAnterior,
+        List<ComandoQuadro> novo, (int X, int Y) origemNovo, int largura, int altura)
+    {
+        int s = _escalaGpu;
+        if (_alvoInterp.Id == 0 || _alvoInterp.Texture.Width < largura * s || _alvoInterp.Texture.Height < altura * s)
+        {
+            if (_alvoInterp.Id != 0) UnloadRenderTexture(_alvoInterp);
+            _alvoInterp = LoadRenderTexture(Math.Max(largura, 320) * s, Math.Max(altura, 256) * s);
+        }
+        Descarregar();
+        BeginTextureMode(_alvoInterp);
+        ClearBackground(Color.Black);
+        EndTextureMode();
+
+        // Vértices 3D do quadro anterior por identidade no modelo (VX, VY, VZ), relativos à origem do framebuffer.
+        foreach (var lista in _verticesAnteriores.Values) lista.Clear();
+        foreach (ComandoQuadro c in anterior)
+        {
+            if (c.Tipo != TipoComando.Triangulo || !c.T.TresD) continue;
+            GuardarVertice(c.T.V0, origemAnterior);
+            GuardarVertice(c.T.V1, origemAnterior);
+            GuardarVertice(c.T.V2, origemAnterior);
+        }
+
+        // Mede o deslocamento médio para reconhecer corte de câmera.
+        double soma = 0;
+        int casados = 0;
+        foreach (ComandoQuadro c in novo)
+        {
+            if (c.Tipo != TipoComando.Triangulo || !c.T.TresD) continue;
+            if (Par(c.T.V0, origemNovo, out _, out float d)) { soma += d; casados++; }
+        }
+        bool corte = casados == 0 || soma / casados > CorteDeCamera;
+
+        _destinoInterp = true;
+        _origemInterp = origemNovo;
+        ushort[] vram = _vramReferencia!;
+        foreach (ComandoQuadro c in novo)
+        {
+            switch (c.Tipo)
+            {
+                case TipoComando.Preenchimento:
+                    DesenharPreenchimento(c.X, c.Y, c.L, c.A, c.Cor);
+                    break;
+                case TipoComando.Copia:
+                    GpuSincronizarRegiaoInterno(vram, c.X, c.Y, c.L, c.A);
+                    break;
+                default:
+                    TrianguloGpu t = c.T;
+                    if (t.TresD && !corte)
+                        t = t with { V0 = Medio(t.V0, origemNovo, origemAnterior), V1 = Medio(t.V1, origemNovo, origemAnterior),
+                                     V2 = Medio(t.V2, origemNovo, origemAnterior) };
+                    DesenharTrianguloInterno(t, c.Hd, vram);
+                    break;
+            }
+        }
+        Descarregar();
+        _destinoInterp = false;
+    }
+
+    private readonly Dictionary<ulong, List<VerticeGpuPc>> _verticesAnteriores = new();
+
+    private void GuardarVertice(in VerticeGpuPc v, (int X, int Y) origem)
+    {
+        if (v.Id == 0) return;
+        if (!_verticesAnteriores.TryGetValue(v.Id, out var lista)) _verticesAnteriores[v.Id] = lista = new List<VerticeGpuPc>(2);
+        var relativo = v with { X = v.X - origem.X, Y = v.Y - origem.Y };
+        foreach (VerticeGpuPc existente in lista)
+            if (existente.X == relativo.X && existente.Y == relativo.Y) return;   // vértice compartilhado
+        lista.Add(relativo);
+    }
+
+    /// <summary>O vértice do quadro anterior com a mesma identidade no modelo mais perto (instâncias repetidas do
+    /// mesmo modelo, como pisos e inimigos iguais, ficam separadas pela distância).</summary>
+    private bool Par(in VerticeGpuPc v, (int X, int Y) origem, out VerticeGpuPc par, out float distancia)
+    {
+        par = default;
+        distancia = float.MaxValue;
+        if (v.Id == 0 || !_verticesAnteriores.TryGetValue(v.Id, out var lista)) return false;
+        float x = v.X - origem.X, y = v.Y - origem.Y;
+        foreach (VerticeGpuPc candidato in lista)
+        {
+            float d = MathF.Sqrt((candidato.X - x) * (candidato.X - x) + (candidato.Y - y) * (candidato.Y - y));
+            if (d < distancia) { distancia = d; par = candidato; }
+        }
+        return distancia <= SaltoMaximoInterpolado;
+    }
+
+    /// <summary>Posição média entre o vértice novo e o seu par no quadro anterior (cor e profundidade também).</summary>
+    private VerticeGpuPc Medio(in VerticeGpuPc v, (int X, int Y) origemNovo, (int X, int Y) origemAnterior)
+    {
+        if (!Par(v, origemNovo, out VerticeGpuPc a, out _)) return v;
+        return v with
+        {
+            X = origemNovo.X + (a.X + (v.X - origemNovo.X)) * 0.5f,
+            Y = origemNovo.Y + (a.Y + (v.Y - origemNovo.Y)) * 0.5f,
+            W = (a.W + v.W) * 0.5f,
+            R = (byte)((a.R + v.R) / 2), G = (byte)((a.G + v.G) / 2), B = (byte)((a.B + v.B) / 2),
+        };
+    }
+
+    private void DesenharPreenchimento(int x, int y, int largura, int altura, ushort cor)
+    {
+        byte r = (byte)((cor & 31) << 3), g = (byte)(((cor >> 5) & 31) << 3), b = (byte)(((cor >> 10) & 31) << 3);
+        var a0 = new VerticeGpuPc(x, y, 1, r, g, b, 0, 0);
+        var a1 = new VerticeGpuPc(x + largura, y, 1, r, g, b, 0, 0);
+        var a2 = new VerticeGpuPc(x + largura, y + altura, 1, r, g, b, 0, 0);
+        var a3 = new VerticeGpuPc(x, y + altura, 1, r, g, b, 0, 0);
+        Adicionar(new TrianguloGpu(a0, a1, a2, false, false, false, 0, 0, 0, 0, 0, 0, 1023, 511), 0, null, 0, 0);
+        Adicionar(new TrianguloGpu(a0, a2, a3, false, false, false, 0, 0, 0, 0, 0, 0, 1023, 511), 0, null, 0, 0);
     }
 
     private bool _reducaoComMipmaps;
@@ -259,12 +502,20 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     {
         if (_verticesNoLote == 0) return;
         Rlgl.DrawRenderBatchActive();
-        Rlgl.EnableFramebuffer(_alvo.Id);
-        Rlgl.Viewport(0, 0, 1024 * _escalaGpu, 512 * _escalaGpu);
+        // T12.8: o lote vai para a VRAM ampliada ou para a textura do quadro intermediário (área do framebuffer).
+        int s = _escalaGpu;
+        int larguraAlvo = _destinoInterp ? _alvoInterp.Texture.Width : 1024 * s;
+        int alturaAlvo = _destinoInterp ? _alvoInterp.Texture.Height : 512 * s;
+        var origemAlvo = _destinoInterp ? _origemInterp : (0, 0);
+        SetShaderValue(_shaderGpu, _locOrigemGpu, new System.Numerics.Vector2(origemAlvo.Item1, origemAlvo.Item2), ShaderUniformDataType.Vec2);
+        SetShaderValue(_shaderGpu, _locTamanhoAlvoGpu, new System.Numerics.Vector2((float)larguraAlvo / s, (float)alturaAlvo / s), ShaderUniformDataType.Vec2);
+        SetShaderValue(_shaderGpu, _locOrigemFragGpu, new[] { origemAlvo.Item1, origemAlvo.Item2 }, ShaderUniformDataType.IVec2);
+        Rlgl.EnableFramebuffer(_destinoInterp ? _alvoInterp.Id : _alvo.Id);
+        Rlgl.Viewport(0, 0, larguraAlvo, alturaAlvo);
         if (_recorteLote is var (rx, ry, rl, ra))
         {
             Rlgl.EnableScissorTest();
-            Rlgl.Scissor(rx, ry, rl, ra);
+            Rlgl.Scissor(rx - origemAlvo.Item1 * s, ry - origemAlvo.Item2 * s, rl, ra);
         }
         if (_misturaLote == 0)
             Rlgl.DisableColorBlend();
@@ -379,17 +630,21 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         if (_canonica != 0) { Rlgl.UnloadTexture(_canonica); _canonica = 0; }
         if (_shaderGpu.Id != 0) { UnloadShader(_shaderGpu); _shaderGpu = default; }
         if (_alvo.Id != 0) { UnloadRenderTexture(_alvo); _alvo = default; }
+        if (_alvoInterp.Id != 0) { UnloadRenderTexture(_alvoInterp); _alvoInterp = default; }
     }
 
     private void DescartarGpu()
     {
         if (!_gpuAtiva) return;
+        if (FF1.Runtime.CamadaPc.Interpolar60 || IntermediariosGpu > 0)
+            FF1.Runtime.Log.Info($"60 FPS: {IntermediariosGpu} quadros intermediários desenhados em {_vblankGpu} VBlanks.");
         _gpuAtiva = false;
         Rlgl.UnloadVertexArray(_vao);
         Rlgl.UnloadVertexBuffer(_vbo);
         Rlgl.UnloadTexture(_canonica);
         UnloadShader(_shaderGpu);
         UnloadRenderTexture(_alvo);
+        if (_alvoInterp.Id != 0) UnloadRenderTexture(_alvoInterp);
     }
 
     // ------------------------------------------------------------------ shaders
@@ -403,9 +658,11 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         out vec2 fragUv;
         out vec3 fragCor;
         flat out ivec3 fragEstado;
+        uniform vec2 origem;       // T12.8: canto do alvo em pixels da VRAM 1x (0,0 na VRAM ampliada)
+        uniform vec2 tamanhoAlvo;  // tamanho do alvo em pixels da VRAM 1x (1024x512 na VRAM ampliada)
         void main() {
             float w = vertexPosition.z;
-            vec2 ndc = vertexPosition.xy / vec2(1024.0, 512.0) * 2.0 - 1.0;
+            vec2 ndc = (vertexPosition.xy - origem) / tamanhoAlvo * 2.0 - 1.0;
             gl_Position = vec4(ndc * w, 0.0, w);
             fragUv = vertexTexCoord;
             fragCor = vertexColor.rgb;
@@ -422,6 +679,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         uniform sampler2D texturaHd;  // T12.10: substituta HD da textura do lote (unidade 1)
         uniform int usarHd;
         uniform int escala;
+        uniform ivec2 origemFrag;     // T12.8: origem do alvo (cópia da canônica no quadro intermediário)
         out vec4 finalColor;
 
         int palavra(ivec2 p) {
@@ -434,7 +692,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         void main() {
             int e = fragEstado.x;
             if ((e & 65536) != 0) {          // sincronizar: copia a canônica ampliada
-                int t = palavra(ivec2(gl_FragCoord.xy) / escala);
+                int t = palavra(ivec2(gl_FragCoord.xy) / escala + origemFrag);
                 finalColor = vec4(cor15(ivec3(t & 31, (t >> 5) & 31, (t >> 10) & 31)), (t & 32768) != 0 ? 1.0 : 0.0);
                 return;
             }

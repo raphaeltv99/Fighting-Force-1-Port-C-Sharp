@@ -28,6 +28,8 @@ public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRen
         ((IRenderizadorGpu)_janela).GpuSincronizarRegiao(vram, x, y, largura, altura);
     public void GpuDesenharTriangulo(in TrianguloGpu triangulo, ushort[] vram) =>
         ((IRenderizadorGpu)_janela).GpuDesenharTriangulo(triangulo, vram);
+    public void GpuPreencher(ushort[] vram, int x, int y, int largura, int altura, ushort cor) =>
+        ((IRenderizadorGpu)_janela).GpuPreencher(vram, x, y, largura, altura, cor);
     public void GpuApresentar(int x, int y, int largura, int altura, bool exibicaoLigada) =>
         ((IRenderizadorGpu)_janela).GpuApresentar(x, y, largura, altura, exibicaoLigada);
 

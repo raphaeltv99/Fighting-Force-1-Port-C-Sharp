@@ -580,14 +580,17 @@ public static partial class Gte
             / (1L << deslocamento);
         double z = ((double)_trz * 0x1000 + (double)_rt[2, 0] * vx + (double)_rt[2, 1] * vy + (double)_rt[2, 2] * vz)
             / 4096.0;
+        // T12.8: o mesmo vértice do modelo tem a mesma entrada (VX, VY, VZ) em todos os quadros; vértices espelhados
+        // (perna esquerda × direita) têm entradas diferentes.
+        ulong id = (ulong)(ushort)vx | ((ulong)(ushort)vy << 16) | ((ulong)(ushort)vz << 32) | (1UL << 63);
         if (z <= 0 || Math.Abs(ir1) > 0x7FFF || Math.Abs(ir2) > 0x7FFF || _h >= z * 2)
         {
-            GeometriaPrecisa.Registrar((uint)_sxy2, double.NaN, double.NaN, 0);
+            GeometriaPrecisa.Registrar((uint)_sxy2, double.NaN, double.NaN, 0, id);
             return;
         }
         double x = _ofx / 65536.0 + _h * ir1 / z * (CamadaPc.Widescreen ? CamadaPc.FatorWidescreen : 1.0);
         double y = _ofy / 65536.0 + _h * ir2 / z;
-        GeometriaPrecisa.Registrar((uint)_sxy2, x, y, z);
+        GeometriaPrecisa.Registrar((uint)_sxy2, x, y, z, id);
     }
 
     private static short LerSx(ulong sxy) => (short)(uint)sxy;

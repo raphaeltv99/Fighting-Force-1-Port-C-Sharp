@@ -31,6 +31,7 @@ public sealed class Opcoes
     public bool GeometriaPrecisaExplicita { get; private set; }
     public bool TexturasPerspectivaExplicita { get; private set; }
     public bool WidescreenExplicito { get; private set; }
+    public bool Interpolar60Explicito { get; private set; }
     /// <summary>T12.4: pedidos de save state por quadro (testes): salvar/carregar no quadro Q, no arquivo.</summary>
     public List<(FF1.Psx.TipoPedidoEstado Tipo, long Quadro, string Caminho)> PedidosEstado { get; } = new();
     public string? PastaTexturasHdExplicita { get; private set; }
@@ -66,6 +67,13 @@ public sealed class Opcoes
             configuracao.Video.SemLimiteParaMedicao = true;
         if (TexturasPerspectivaExplicita)
             configuracao.Video.TexturasPerspectiva = true;
+        if (Interpolar60Explicito)
+        {
+            configuracao.Video.Interpolar60 = true;
+            configuracao.Video.RenderizadorModerno = true;
+            configuracao.Video.GeometriaPrecisa = true;
+            if (configuracao.Video.EscalaInterna == 1) configuracao.Video.EscalaInterna = 2;
+        }
         if (WidescreenExplicito)
         {
             configuracao.Video.Widescreen = true;
@@ -143,6 +151,9 @@ public sealed class Opcoes
                         throw new ArgumentException($"{argumento} espera QUADRO:ARQUIVO.");
                     opcoes.PedidosEstado.Add((argumento == "--salvar-estado" ? FF1.Psx.TipoPedidoEstado.Salvar : FF1.Psx.TipoPedidoEstado.Carregar,
                         quadroPedido, Path.GetFullPath(pedido[(doisPontos + 1)..])));
+                    break;
+                case "--60fps":
+                    opcoes.Interpolar60Explicito = true;
                     break;
                 case "--widescreen":
                     opcoes.WidescreenExplicito = true;

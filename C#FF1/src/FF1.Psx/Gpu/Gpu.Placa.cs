@@ -33,6 +33,18 @@ public static partial class Gpu
     }
 
     internal static void MarcarTudoAlterado() => Array.Fill(_blocosAlterados, true);
+
+    /// <summary>T12.8: preenchimento com cor já feito na canônica; a placa recebe a cor (ou a CPU copia).</summary>
+    internal static void PreencherAlta(int x, int y, int largura, int altura, ushort cor)
+    {
+        if (Placa is { } placa)
+        {
+            MarcarAlterado(x, y, largura, altura);
+            placa.GpuPreencher(Vram, x & 1023, y & 511, largura, altura, cor);
+            return;
+        }
+        SincronizarRetanguloAlta(x, y, largura, altura);
+    }
     public static void MarcarTudoAlteradoPublico() => MarcarTudoAlterado();
 
     /// <summary>O renderizador na GPU do PC está desenhando a VRAM ampliada (em vez da CPU).</summary>
@@ -51,13 +63,13 @@ public static partial class Gpu
             texturizado, crua, semitransparente, ModoSemitransparencia,
             Texpage, (int)(uvClut >> 16),
             JanelaMascaraX | (JanelaMascaraY << 5) | (JanelaDesvioX << 10) | (JanelaDesvioY << 15),
-            AreaX1, AreaY1, AreaX2, AreaY2);
+            AreaX1, AreaY1, AreaX2, AreaY2, v0.DoGte && v1.DoGte && v2.DoGte);
         placa.GpuDesenharTriangulo(t, Vram);
     }
 
     private static VerticeGpuPc Converter(VerticeGpu v, bool perspectiva, float centro) => new(
         float.IsNaN(centro) ? (float)v.XR : Comprimir((float)v.XR, centro), (float)v.YR, perspectiva ? (float)v.Z : 1f,
-        (byte)v.R, (byte)v.G, (byte)v.B, v.U, v.V);
+        (byte)v.R, (byte)v.G, (byte)v.B, v.U, v.V, v.Id);
 
     /// <summary>Largura da tela do PS1 (os dois framebuffers do jogo têm 320 de largura, FUN_8005748c).</summary>
     public const int LarguraTelaWidescreen = 320;

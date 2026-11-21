@@ -122,7 +122,7 @@ public sealed class ConfiguracaoTests
     [Test]
     public void Tela_video_tem_uma_descricao_ascii_por_opcao()
     {
-        Assert.That(EditorVideoRaylib.Descricoes, Has.Length.EqualTo(15)); // T12.7: + WIDESCREEN 16:9
+        Assert.That(EditorVideoRaylib.Descricoes, Has.Length.EqualTo(16)); // T12.7 widescreen, T12.8 60 FPS
         Assert.That(EditorVideoRaylib.Descricoes, Has.All.Matches<string>(d => d.Length > 0 && d.All(c => c < 128)),
             "a fonte padrão do Raylib só desenha ASCII");
     }

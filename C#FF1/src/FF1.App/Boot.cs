@@ -186,6 +186,13 @@ public static class Boot
     private static void ConfigurarWidescreen(Opcoes o, bool nativo, JanelaRaylib? janelaReal)
     {
         CamadaPc.Desligar();
+        // T12.8: 60 FPS por interpolação — só apresentação, na placa de vídeo.
+        if (o.Configuracao?.Video.Interpolar60 == true && nativo && janelaReal?.RenderizadorGpuAtivo == true && Gpu.EscalaInterna > 1)
+        {
+            CamadaPc.Interpolar60 = true;
+            GeometriaPrecisa.Ativa = true;
+            Log.Info("60 FPS por interpolação ligado (T12.8, só apresentação).");
+        }
         if (o.Configuracao?.Video.Widescreen != true) return;
         bool placa = janelaReal?.RenderizadorGpuAtivo == true;
         if (!nativo || (!placa && !o.SemJanela))

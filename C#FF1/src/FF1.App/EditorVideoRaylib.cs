@@ -27,8 +27,8 @@ public static class EditorVideoRaylib
         {
             while (!WindowShouldClose())
             {
-                if (IsKeyPressed(KeyboardKey.Down)) item = (item + 1) % 15;
-                if (IsKeyPressed(KeyboardKey.Up)) item = (item + 14) % 15;
+                if (IsKeyPressed(KeyboardKey.Down)) item = (item + 1) % 16;
+                if (IsKeyPressed(KeyboardKey.Up)) item = (item + 15) % 16;
                 int delta = IsKeyPressed(KeyboardKey.Right) || IsKeyPressed(KeyboardKey.Enter) ? 1 : IsKeyPressed(KeyboardKey.Left) ? -1 : 0;
                 if (delta != 0) Alterar(video, item, delta);
                 if (IsKeyPressed(KeyboardKey.Escape)) break;
@@ -48,19 +48,20 @@ public static class EditorVideoRaylib
         else if (item == 4) v.VSync = !v.VSync;
         else if (item == 5) v.EscalaInteira = !v.EscalaInteira;
         else if (item == 6) v.Proporcao = v.Proporcao == ProporcaoVideo.Original4Por3 ? ProporcaoVideo.Esticar : ProporcaoVideo.Original4Por3;
-        else if (item == 7) { v.EscalaInterna = Math.Clamp(v.EscalaInterna + d, 1, ConfiguracaoVideo.EscalaMaxima(v.RenderizadorModerno)); if (v.EscalaInterna == 1) { v.GeometriaPrecisa = false; v.TexturasPerspectiva = false; v.Widescreen = false; } }
-        else if (item == 8) { v.RenderizadorModerno = !v.RenderizadorModerno; v.EscalaInterna = Math.Min(v.EscalaInterna, ConfiguracaoVideo.EscalaMaxima(v.RenderizadorModerno)); if (!v.RenderizadorModerno) v.Widescreen = false; }
+        else if (item == 7) { v.EscalaInterna = Math.Clamp(v.EscalaInterna + d, 1, ConfiguracaoVideo.EscalaMaxima(v.RenderizadorModerno)); if (v.EscalaInterna == 1) { v.GeometriaPrecisa = false; v.TexturasPerspectiva = false; v.Widescreen = false; v.Interpolar60 = false; } }
+        else if (item == 8) { v.RenderizadorModerno = !v.RenderizadorModerno; v.EscalaInterna = Math.Min(v.EscalaInterna, ConfiguracaoVideo.EscalaMaxima(v.RenderizadorModerno)); if (!v.RenderizadorModerno) { v.Widescreen = false; v.Interpolar60 = false; } }
         else if (item == 9) { v.TexturasHd = !v.TexturasHd; if (v.TexturasHd && v.EscalaInterna == 1) v.EscalaInterna = 2; }
-        else if (item == 10) { v.GeometriaPrecisa = !v.GeometriaPrecisa; if (v.GeometriaPrecisa && v.EscalaInterna == 1) v.EscalaInterna = 2; if (!v.GeometriaPrecisa) { v.TexturasPerspectiva = false; v.Widescreen = false; } }
+        else if (item == 10) { v.GeometriaPrecisa = !v.GeometriaPrecisa; if (v.GeometriaPrecisa && v.EscalaInterna == 1) v.EscalaInterna = 2; if (!v.GeometriaPrecisa) { v.TexturasPerspectiva = false; v.Widescreen = false; v.Interpolar60 = false; } }
         else if (item == 11) { v.TexturasPerspectiva = !v.TexturasPerspectiva; if (v.TexturasPerspectiva) { v.GeometriaPrecisa = true; if (v.EscalaInterna == 1) v.EscalaInterna = 2; } }
         else if (item == 12) { v.Widescreen = !v.Widescreen; if (v.Widescreen) { v.RenderizadorModerno = true; v.GeometriaPrecisa = true; if (v.EscalaInterna == 1) v.EscalaInterna = 2; } }
-        else if (item == 13) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 4) % 4);
+        else if (item == 13) { v.Interpolar60 = !v.Interpolar60; if (v.Interpolar60) { v.RenderizadorModerno = true; v.GeometriaPrecisa = true; if (v.EscalaInterna == 1) v.EscalaInterna = 2; } }
+        else if (item == 14) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 4) % 4);
     }
 
     private static void Desenhar(ConfiguracaoVideo v, int item)
     {
-        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "RENDERIZADOR", "TEXTURAS HD", "GEOMETRIA PRECISA", "TEXTURAS EM PERSPECTIVA", "WIDESCREEN 16:9", "FILTRO", "VOLTAR" };
-        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x", v.RenderizadorModerno ? "GPU (PLACA DE VIDEO)" : "CPU", v.TexturasHd ? "LIGADAS" : "DESLIGADAS", v.GeometriaPrecisa ? "LIGADA" : "DESLIGADA", v.TexturasPerspectiva ? "LIGADAS" : "DESLIGADAS", v.Widescreen ? "LIGADO" : "DESLIGADO", v.Filtro.ToString(), "ESC" };
+        string[] nomes = { "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "RENDERIZADOR", "TEXTURAS HD", "GEOMETRIA PRECISA", "TEXTURAS EM PERSPECTIVA", "WIDESCREEN 16:9", "60 FPS (INTERPOLADO)", "FILTRO", "VOLTAR" };
+        string[] valores = { v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x", v.RenderizadorModerno ? "GPU (PLACA DE VIDEO)" : "CPU", v.TexturasHd ? "LIGADAS" : "DESLIGADAS", v.GeometriaPrecisa ? "LIGADA" : "DESLIGADA", v.TexturasPerspectiva ? "LIGADAS" : "DESLIGADAS", v.Widescreen ? "LIGADO" : "DESLIGADO", v.Interpolar60 ? "LIGADO" : "DESLIGADO", v.Filtro.ToString(), "ESC" };
         BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
         DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
         DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
@@ -68,8 +69,8 @@ public static class EditorVideoRaylib
         DrawText(Descricoes[item], 440, 46, 18, new Color(185, 191, 196, 255));
         for (int i = 0; i < nomes.Length; i++)
         {
-            int y = 132 + i * 35; bool ativo = i == item;
-            if (ativo) DrawRectangle(430, y - 9, Math.Max(400, GetScreenWidth() - 480), 33, new Color(142, 36, 27, 220));
+            int y = 132 + i * 33; bool ativo = i == item;
+            if (ativo) DrawRectangle(430, y - 8, Math.Max(400, GetScreenWidth() - 480), 31, new Color(142, 36, 27, 220));
             DrawText(nomes[i], 452, y, 18, ativo ? Color.White : new Color(160, 167, 173, 255));
             DrawText(valores[i], Math.Max(760, GetScreenWidth() - 360), y, 18, ativo ? new Color(255, 194, 117, 255) : Color.LightGray);
         }
@@ -93,6 +94,7 @@ public static class EditorVideoRaylib
         "Usa a posicao exata dos vertices: tira o tremido dos poligonos\ndo PS1. Exige resolucao interna 2x ou mais.",
         "Corrige a distorcao das texturas de chao e paredes vistas\nde lado. Liga a GEOMETRIA PRECISA.",
         "Mostra mais cenario nas laterais em telas 16:9, sem esticar; o HUD fica 4:3.\nExige o renderizador GPU e liga a GEOMETRIA PRECISA.",
+        "Desenha um quadro intermediario entre os quadros do jogo (30 por segundo)\npara 60 FPS. Nao muda a logica do jogo. Exige o renderizador GPU.",
         "Suavizacao da imagem final: NEAREST (pixels nitidos), BILINEAR,\nBICUBICO (melhor em 1080p e 4K) ou FXAA (serrilhado).",
         "Volta ao launcher. As opcoes ficam salvas.",
     };

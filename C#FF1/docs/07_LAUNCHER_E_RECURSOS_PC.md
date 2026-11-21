@@ -113,6 +113,12 @@ versão 3 do arquivo. A opção RENDERIZADOR na tela Vídeo escolhe entre GPU e 
 - **Requisitos:** exige o renderizador GPU e liga a geometria precisa.
 - **Segurança:** os polígonos a mais vão para buffers de desenho numa RAM extra do PC (512 KB), então nunca
   transbordam sobre os dados da fase, seja qual for o hardware.
+
+**60 FPS por interpolação (T12.8).** Opção 60 FPS (INTERPOLADO) na tela Vídeo, ou `--60fps`.
+- **Efeito:** o jogo continua calculando a 30 quadros/s. A placa de vídeo desenha um quadro intermediário,
+  com os modelos 3D na posição média entre dois quadros do jogo, e o movimento fica a 60.
+- **Só apresentação:** a RAM do jogo fica idêntica.
+- **Requisitos:** exige o renderizador GPU e liga a geometria precisa.
 - **Imagem:** em 18000 quadros da fase1, a imagem da placa difere da CPU em 0,13% dos pixels.
 - **Medição:** 3000 quadros com janela, sem limite de FPS:
 

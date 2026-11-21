@@ -84,14 +84,15 @@ public static class Plataforma
 
 /// <summary>Vértice já em coordenadas da VRAM 1x (com fração, se houver geometria precisa).
 /// W = profundidade para correção de perspectiva (1 = interpolação linear, como no PS1).</summary>
-public readonly record struct VerticeGpuPc(float X, float Y, float W, byte R, byte G, byte B, float U, float V);
+public readonly record struct VerticeGpuPc(float X, float Y, float W, byte R, byte G, byte B, float U, float V, ulong Id = 0);
 
 /// <summary>T12.6: triângulo GP0 com o estado vigente, para o renderizador na GPU do PC.</summary>
 public readonly record struct TrianguloGpu(
     VerticeGpuPc V0, VerticeGpuPc V1, VerticeGpuPc V2,
     bool Texturizado, bool Crua, bool Semitransparente, int ModoSemitransparencia,
     int Texpage, int Clut, int JanelaTextura,
-    int AreaX1, int AreaY1, int AreaX2, int AreaY2);
+    int AreaX1, int AreaY1, int AreaX2, int AreaY2,
+    bool TresD = false);
 
 /// <summary>
 /// T12.6: renderizador da VRAM ampliada na GPU do PC. A VRAM canônica (1024×512, CPU) continua sendo a do
@@ -104,6 +105,9 @@ public interface IRenderizadorGpu
     /// linhas e primitivas com bit de máscara).</summary>
     void GpuSincronizarRegiao(ushort[] vram, int x, int y, int largura, int altura);
     void GpuDesenharTriangulo(in TrianguloGpu triangulo, ushort[] vram);
+    /// <summary>T12.8: preenchimento com cor (limpeza do fundo, ClearImage/GP0 0x02). Padrão: cópia da canônica.</summary>
+    void GpuPreencher(ushort[] vram, int x, int y, int largura, int altura, ushort cor) =>
+        GpuSincronizarRegiao(vram, x, y, largura, altura);
     /// <summary>Mostra a área de exibição (coordenadas da VRAM 1x).</summary>
     void GpuApresentar(int x, int y, int largura, int altura, bool exibicaoLigada);
 }

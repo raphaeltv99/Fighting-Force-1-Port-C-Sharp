@@ -8,7 +8,8 @@
 // cada VBlank). Cada entrada vale por até VBlanksMantidos VBlanks; para a mesma palavra vale a mais recente.
 namespace FF1.Runtime;
 
-public readonly record struct VerticePreciso(double X, double Y, double Z);
+/// <param name="Id">T12.8: identidade do vértice no modelo (VX, VY, VZ de entrada do RTPT); 0 = desconhecida.</param>
+public readonly record struct VerticePreciso(double X, double Y, double Z, ulong Id = 0);
 
 public static class GeometriaPrecisa
 {
@@ -30,7 +31,9 @@ public static class GeometriaPrecisa
     public static long Falhas { get; private set; }
 
     /// <summary>Registra o vértice preciso do SXY recém-produzido pelo RTPT.</summary>
-    public static void Registrar(uint sxy, double x, double y, double z)
+    public static void Registrar(uint sxy, double x, double y, double z) => Registrar(sxy, x, y, z, 0);
+
+    public static void Registrar(uint sxy, double x, double y, double z, ulong id)
     {
         if (!Ativa) return;
         short sx = (short)sxy, sy = (short)(sxy >> 16);
@@ -38,10 +41,10 @@ public static class GeometriaPrecisa
             || Math.Abs(x - sx) > ToleranciaPixels || Math.Abs(y - sy) > ToleranciaPixels)
         {
             // Sem posição precisa, mas veio do GTE (T12.7 usa isso para separar o 3D do HUD).
-            _vertices[sxy] = (new VerticePreciso(double.NaN, double.NaN, 0), _vblank);
+            _vertices[sxy] = (new VerticePreciso(double.NaN, double.NaN, 0, id), _vblank);
             return;
         }
-        _vertices[sxy] = (new VerticePreciso(x, y, z), _vblank);
+        _vertices[sxy] = (new VerticePreciso(x, y, z, id), _vblank);
     }
 
     /// <summary>Procura o vértice preciso de uma palavra XY de pacote GP0.</summary>
@@ -58,6 +61,10 @@ public static class GeometriaPrecisa
         if (Ativa) Falhas++;
         return false;
     }
+
+    /// <summary>T12.8: identidade do vértice no modelo que produziu a palavra XY (0 se não veio do GTE).</summary>
+    public static ulong Identidade(uint xy) =>
+        Ativa && _vertices.TryGetValue(xy, out var entrada) && _vblank - entrada.VBlank < VBlanksMantidos ? entrada.Vertice.Id : 0;
 
     /// <summary>T12.7: a palavra XY saiu do GTE (RTPT) nos últimos VBlanks (com ou sem posição precisa).</summary>
     public static bool VeioDoGte(uint xy) =>
