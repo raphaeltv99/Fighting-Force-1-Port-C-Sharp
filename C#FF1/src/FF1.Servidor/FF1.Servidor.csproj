@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- T14.2: servidor de salas do jogo online (publicado no Coolify em ff1.signa-app.net, T14.3).
+       Só depende de FF1.Rede: nada do jogo entra no servidor. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>FF1.Servidor</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FF1.Rede\FF1.Rede.csproj" />
+  </ItemGroup>
+
+</Project>

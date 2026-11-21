@@ -167,6 +167,45 @@ e migrado para `FF1.Rede`. O transporte UDP direto sai.
   - limites.
 - Regra 2.
 
+**Resultado:**
+- **Projeto:** `C#FF1/src/FF1.Servidor` (ASP.NET Core .NET 8, `Nullable` ligado, só referencia `FF1.Rede`).
+- **`Program.cs`:**
+  - `ServidorFf1.Criar(args, ajustar)` monta o app, e os testes usam o mesmo código do servidor real.
+  - `GET /saude` devolve serviço, versão, protocolo, salas e salas em jogo.
+  - `/sala` aceita só WebSocket. O IP real vem de `X-Forwarded-For`, atrás do proxy do Coolify.
+  - Na conexão: lê a mensagem inteira até o limite, aplica o limite de mensagens por segundo e trata a
+    inatividade.
+  - Máquina de estados: `Ping`→`Pong`; `CriarSala`/`EntrarSala` só fora de sala; `Entradas`/`HashQuadro` só
+    em sala pareada; `Saida`; qualquer outra coisa dá `Erro{Protocolo}` e fecha.
+- **`Salas.cs` (`GerenciadorSalas`):**
+  - Cria a sala com código único, conferindo a versão do protocolo, o total de salas e as salas por IP.
+  - Entrar normaliza o código e confere sala inexistente, cheia ou incompatível (`Identidade`).
+  - Pareia mandando `Pareado` 1 e 2 com o mesmo atraso e modo, e repassa `Entradas`.
+  - A conferência de hash encerra os dois com `Dessincronia`, citando o quadro.
+  - Quem fica recebe `OutroSaiu`, e a faxina expira as salas sem par (`FaxinaSalas`).
+- **`ConfiguracaoServidor`:** limites trocáveis por variável de ambiente no Coolify (`Servidor__MaxSalas`,
+  `Servidor__MaxSalasPorIp`, `Servidor__MensagensPorSegundo`, `Servidor__AtrasoEntrada`,
+  `Servidor__ExpiracaoSalaSemPar`, `Servidor__Inatividade`).
+
+| Limite | Padrão |
+|---|---|
+| Salas no servidor | 500 |
+| Salas por IP | 4 |
+| Mensagens por segundo | 240 |
+| Atraso de entrada | 4 quadros |
+| Sala sem par expira em | 10 min |
+| Inatividade derruba a conexão em | 30 s |
+
+- **Testes (`ServidorTests`, 7, servidor real em porta local):**
+  - `/saude`;
+  - criar, entrar (código em minúsculas), parear (mesmo atraso e modo), repasse nos dois sentidos e ping;
+  - código inexistente, sala cheia, programa diferente e protocolo diferente;
+  - dessincronia avisada aos dois com o quadro;
+  - quem sai, e o outro recebe `OutroSaiu`;
+  - expiração da sala sem par e queda por inatividade;
+  - limite por IP, inundação de mensagens, entradas antes de parear e JSON inválido.
+- **Verificação:** build Release com 0 avisos; suíte 8640/8640.
+
 ## T14.3 — Publicação no Coolify (`ff1.signa-app.net`)
 
 **Passos:**

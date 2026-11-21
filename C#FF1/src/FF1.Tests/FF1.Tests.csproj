@@ -27,6 +27,7 @@
     <ProjectReference Include="..\FF1.Game\FF1.Game.csproj" />
     <ProjectReference Include="..\FF1.App\FF1.App.csproj" />
     <ProjectReference Include="..\FF1.Rede\FF1.Rede.csproj" />
+    <ProjectReference Include="..\FF1.Servidor\FF1.Servidor.csproj" />
   </ItemGroup>
 
 </Project>
