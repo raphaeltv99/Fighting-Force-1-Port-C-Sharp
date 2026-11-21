@@ -551,7 +551,8 @@ public static partial class Gte
             _sz3 = LimD(_mac3 >> deslocamentoZ);
 
             int div = DividirRTPT(_h, _sz3);
-            long mx = (long)div * _ir1 + _ofx;
+            // T12.7: widescreen Hor+ — o X relativo ao centro (OFX) é comprimido em 3/4.
+            long mx = (CamadaPc.Widescreen ? ((long)div * _ir1 * 3) >> 2 : (long)div * _ir1) + _ofx;
             long my = (long)div * _ir2 + _ofy;
             _sxy0 = _sxy1;
             _sxy1 = _sxy2;
@@ -584,7 +585,7 @@ public static partial class Gte
             GeometriaPrecisa.Registrar((uint)_sxy2, double.NaN, double.NaN, 0);
             return;
         }
-        double x = _ofx / 65536.0 + _h * ir1 / z;
+        double x = _ofx / 65536.0 + _h * ir1 / z * (CamadaPc.Widescreen ? CamadaPc.FatorWidescreen : 1.0);
         double y = _ofy / 65536.0 + _h * ir2 / z;
         GeometriaPrecisa.Registrar((uint)_sxy2, x, y, z);
     }

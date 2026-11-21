@@ -37,7 +37,8 @@ public static class GeometriaPrecisa
         if (double.IsNaN(x) || double.IsNaN(y) || z <= 0
             || Math.Abs(x - sx) > ToleranciaPixels || Math.Abs(y - sy) > ToleranciaPixels)
         {
-            _vertices.Remove(sxy);
+            // Sem posição precisa, mas veio do GTE (T12.7 usa isso para separar o 3D do HUD).
+            _vertices[sxy] = (new VerticePreciso(double.NaN, double.NaN, 0), _vblank);
             return;
         }
         _vertices[sxy] = (new VerticePreciso(x, y, z), _vblank);
@@ -46,7 +47,8 @@ public static class GeometriaPrecisa
     /// <summary>Procura o vértice preciso de uma palavra XY de pacote GP0.</summary>
     public static bool TentarObter(uint xy, out VerticePreciso vertice)
     {
-        if (Ativa && _vertices.TryGetValue(xy, out var entrada) && _vblank - entrada.VBlank < VBlanksMantidos)
+        if (Ativa && _vertices.TryGetValue(xy, out var entrada) && _vblank - entrada.VBlank < VBlanksMantidos
+            && !double.IsNaN(entrada.Vertice.X))
         {
             vertice = entrada.Vertice;
             Acertos++;
@@ -56,6 +58,10 @@ public static class GeometriaPrecisa
         if (Ativa) Falhas++;
         return false;
     }
+
+    /// <summary>T12.7: a palavra XY saiu do GTE (RTPT) nos últimos VBlanks (com ou sem posição precisa).</summary>
+    public static bool VeioDoGte(uint xy) =>
+        Ativa && _vertices.TryGetValue(xy, out var entrada) && _vblank - entrada.VBlank < VBlanksMantidos;
 
     /// <summary>Fim de VBlank: envelhece as entradas e descarta as que passaram do limite.</summary>
     public static void NovoQuadro()

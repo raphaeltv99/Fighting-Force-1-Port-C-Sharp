@@ -38,6 +38,7 @@ Cada opção mostra no topo da tela o que faz. As principais:
 - RENDERIZADOR: GPU (placa de vídeo, recomendado e muito mais rápido) ou CPU.
 - GEOMETRIA PRECISA: tira o "tremido" dos polígonos.
 - TEXTURAS EM PERSPECTIVA: corrige a distorção das texturas de chão e paredes.
+- WIDESCREEN 16:9: mais cenário nas laterais sem esticar; o HUD continua 4:3 (exige GPU).
 - FILTRO: suavização da imagem final (Bicúbico é o melhor em 1080p e 4K).
 
 Onde ficam as configurações e os saves

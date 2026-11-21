@@ -12,6 +12,12 @@ public static class Mem
     public static readonly byte[] Ram = new byte[TamanhoRam];
     public static readonly byte[] Scratch = new byte[TamanhoScratch];
 
+    /// <summary>T12.7: RAM extra do PC em 0x80200000 (512 KB), só com o widescreen (ver CamadaPc).</summary>
+    public const int TamanhoRamExtra = 0x80000;
+    public static readonly byte[] RamExtra = new byte[TamanhoRamExtra];
+    /// <summary>Desligada: 0x200000-0x7FFFFF espelham a RAM de 2 MB, como no PS1.</summary>
+    public static bool RamExtraAtiva { get; set; }
+
     /// <summary>Chamado ao LER um endereço que não é RAM nem scratchpad (registradores de hardware).
     /// Parâmetros: endereço, tamanho em bytes (1, 2 ou 4). Retorna o valor lido.</summary>
     public static Func<uint, int, uint> LerHardware = (end, tam) =>
@@ -34,6 +40,11 @@ public static class Mem
         uint fisico = end & 0x1FFFFFFF;               // remove KUSEG/KSEG0/KSEG1
         if (fisico < 0x00800000)                       // RAM e seus espelhos
         {
+            if (RamExtraAtiva && fisico - TamanhoRam < TamanhoRamExtra)
+            {
+                indice = (int)(fisico - TamanhoRam);
+                return RamExtra;
+            }
             indice = (int)(fisico & (TamanhoRam - 1));
             return Ram;
         }
@@ -156,5 +167,6 @@ public static class Mem
     {
         Array.Clear(Ram);
         Array.Clear(Scratch);
+        Array.Clear(RamExtra);
     }
 }

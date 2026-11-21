@@ -18,10 +18,12 @@ public static partial class Jogo
         {
             W32(0x8008D4B4, 0xE7140u);
         }
-        W32(0x8008D4B0, 0xE9140u);
+        // Camada de PC (T12.7): com o widescreen, os buffers de pacotes vão para a RAM extra (CamadaPc), para
+        // que os polígonos a mais nunca transbordem sobre os dados da fase. Desligado, é o original.
+        W32(0x8008D4B0, CamadaPc.BuffersPacotesNaRamExtra ? CamadaPc.BufferPacotesA : 0xE9140u);
         if ((S32(0x8008D4C4) & 1) != 0)
         {
-            W32(0x8008D4B0, 0xFF8A0u);
+            W32(0x8008D4B0, CamadaPc.BuffersPacotesNaRamExtra ? CamadaPc.BufferPacotesB : 0xFF8A0u);
         }
         return;
     }

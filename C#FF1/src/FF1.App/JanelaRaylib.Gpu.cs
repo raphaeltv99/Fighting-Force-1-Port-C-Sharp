@@ -179,7 +179,8 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         ClearBackground(Color.Black);
         if (exibicaoLigada && largura > 0 && altura > 0)
         {
-            Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video);
+            Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video,
+                FF1.Runtime.CamadaPc.Widescreen);
             AjustarFiltroReducao(largura * s > destino.Width * 1.25f || altura * s > destino.Height * 1.25f);
             IniciarFiltroSaida();
             DrawTexturePro(_alvo.Texture, new Rectangle(x * s, y * s, largura * s, altura * s),

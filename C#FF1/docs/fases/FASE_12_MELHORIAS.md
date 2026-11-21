@@ -316,6 +316,65 @@ Investigar no C as funções de recorte (objetos fora da tela) para ampliar os l
 distorção, sem objetos surgindo nas bordas na fase 1; roteiros sem erro. A RAM muda (coordenadas de tela),
 então a comparação de quadros vale só com a opção desligada.
 
+**Investigação (2026-11-20), antes de implementar:**
+- **Projeção:** `FUN_8005748c` define `SetGeomScreen(0x100)` e `SetGeomOffset(0xa0,0x78)`. Os dois
+  framebuffers ficam lado a lado na VRAM: (0,0) e (320,0), cada um com 320×256. Não dá para desenhar além
+  dos 320 pixels na mesma VRAM, porque isso invadiria o outro buffer.
+- **Só 6 funções do jogo projetam com perspectiva (RTPT):**
+  - os renderizadores de modelo `FUN_8001060c`, `FUN_80010b18`, `FUN_8001100c`, `FUN_800112a4` e
+    `FUN_80011594`;
+  - `FUN_800120bc`, que projeta o ponto (0,0,0x7FFF) para a altura do horizonte (`0x8008D4D0`) usada pelos
+    fundos das fases.
+  - Os renderizadores só gravam pacotes, o cursor `DAT_8008d4b0` e o estado de textura. Nenhuma lógica de
+    jogo lê coordenadas de tela.
+- **Descarte por polígono:** "algum vértice com `0 ≤ x < 320`". Não há descarte por objeto antes. Comprimir
+  o X do RTPT em 3/4 alarga o que é aceito de forma automática.
+- **Buffer de pacotes (`FUN_80064684`):** os dois buffers ficam em `0x800E9140` e `0x800FF8A0`, cada um com
+  0x16760 = 92000 bytes. O segundo termina em `0x80116000`, onde ficam os dados da fase
+  (`FUN_80061448(..., 0x116000)`).
+- **Medição** do maior uso do buffer por quadro, com sonda temporária já removida (fase1 41400 e demo 20000,
+  sem janela):
+
+| Projeção | Maior uso | Do buffer |
+|---|---|---|
+| 4:3 normal | 74560 bytes | 81% |
+| Comprimida em 3/4 (widescreen) | 84640 bytes | 92% |
+
+  Os dois picos caem no mesmo quadro mais carregado (6815). Os roteiros rodaram sem erro.
+- **Conclusão:** cabe nas cenas medidas, mas com 8% de folga. Uma cena mais carregada (por exemplo, dois
+  jogadores e muitos inimigos) pode passar de 92000 bytes. O transbordo do segundo buffer grava por cima dos
+  dados da fase (corrupção). Pela regra 6, a decisão é do usuário antes de implementar.
+- **Decisão do usuário (2026-11-21):** fazer, sem risco para quem joga em qualquer hardware.
+
+**Resultado:**
+- **`FF1.Runtime/CamadaPc.cs`:** junta as chaves que tocam o jogo. Todas ficam desligadas sem a opção.
+  - **RAM extra:** `Mem.RamExtra`, 512 KB em 0x80200000, igual aos kits de desenvolvimento de 8 MB. Com ela
+    desligada, a faixa espelha a RAM de 2 MB, como no PS1.
+  - **Buffers de pacotes:** `FUN_80064684` passa a usar a RAM extra, com dois buffers de 256 KB (2,8 vezes o
+    original). É a única função portada alterada, por um ramo de camada de PC.
+  - **Projeção:** o RTPT comprime o X relativo ao OFX em 3/4 (também no vértice preciso).
+- **HUD em 4:3:** `GeometriaPrecisa` passa a marcar também os vértices do GTE sem posição precisa
+  (`VeioDoGte`). Na placa, o triângulo que não tem os três vértices vindos do GTE é 2D e é comprimido em 3/4
+  em volta do centro do framebuffer (`OffsetX + 160`). Retângulos também são comprimidos. Primitivas com 320
+  pixels ou mais (escurecimentos e fundos de tela inteira) não são.
+- **Saída:** em 16:9 (`ApresentacaoVideo.CalcularDestino(..., largo)`).
+- **Opção:** WIDESCREEN 16:9 na tela Vídeo, `ConfiguracaoVideo.Widescreen` e `--widescreen`. Liga o
+  renderizador GPU e a geometria precisa. No boot, só vale no modo nativo com a placa (ou sem janela, para
+  testes da lógica).
+- **Estados salvos:** versão 2, agora com a RAM extra.
+- **Provas (sondas temporárias, removidas):**
+  - Só a RAM extra ligada: demo 20000 idêntica ao nativo de referência. O jogo não usa os espelhos dessa
+    faixa.
+  - Widescreen nos três roteiros (fase1 41400, reset 29000, demo 20000): sem nenhum erro.
+  - O maior uso do buffer foi 84640 de 262144 bytes (32%). No espaço original seria 92%.
+- **Testes:** `WidescreenTests` cobrem mapeamento da RAM extra e espelhos, buffers com e sem opção,
+  compressão do RTPT (185 → 179,2), compressão só do 2D na placa (HUD sim, 3D e tela inteira não), saída
+  16:9 e configuração.
+- **Capturas:** `capturas/t12-7-4por3-x-16por9-q{300,18000}.png`. Na fase, a cena mostra mais nas laterais
+  com proporções corretas e HUD sem esticar; o título fica em 4:3 centralizado.
+- **Limitação:** objetos 2D desenhados com coordenadas de tela calculadas pelo jogo a partir de um ponto 3D
+  (se houver) ficariam com largura 4:3.
+
 ## T12.8 — 60 FPS por interpolação
 
 **Passos:**

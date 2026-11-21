@@ -26,6 +26,9 @@ public sealed class ConfiguracaoVideo
     public bool GeometriaPrecisa { get; set; }
     /// <summary>T12.2: UV e cor com correção de perspectiva no rasterizador ampliado (exige geometria precisa).</summary>
     public bool TexturasPerspectiva { get; set; }
+    /// <summary>T12.7: widescreen 16:9 (Hor+): mais cena nas laterais, HUD em 4:3. Exige o renderizador GPU e liga
+    /// a geometria precisa (usada para separar o 3D do HUD).</summary>
+    public bool Widescreen { get; set; }
     public string PastaTexturasHd { get; set; } = string.Empty;
     /// <summary>Só para medição (--sem-limite-fps): não é salvo.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -45,7 +48,8 @@ public sealed class ConfiguracaoVideo
         LimiteFps = LimiteFps is 30 or 60 or 120 or 144 or 240 ? LimiteFps : 60;
         // T12.9: até 8x com a placa de vídeo; na CPU, 4x já fica abaixo de 60 quadros/s.
         EscalaInterna = Math.Clamp(EscalaInterna, 1, EscalaMaxima(RenderizadorModerno));
-        if (TexturasPerspectiva) GeometriaPrecisa = true;
+        if (TexturasPerspectiva || Widescreen) GeometriaPrecisa = true;
+        if (Widescreen) RenderizadorModerno = true;
         if (GeometriaPrecisa && EscalaInterna == 1) EscalaInterna = 2;
         if (string.IsNullOrWhiteSpace(PastaTexturasHd))
         {
@@ -59,20 +63,22 @@ public sealed class ConfiguracaoVideo
 
 public static class ApresentacaoVideo
 {
-    public static Rectangle CalcularDestino(int largura, int altura, ConfiguracaoVideo video)
+    /// <param name="largo">T12.7: imagem do widescreen (16:9) em vez de 4:3.</param>
+    public static Rectangle CalcularDestino(int largura, int altura, ConfiguracaoVideo video, bool largo = false)
     {
         if (largura <= 0 || altura <= 0) return new Rectangle(0, 0, 0, 0);
         if (video.Proporcao == ProporcaoVideo.Esticar)
             return new Rectangle(0, 0, largura, altura);
 
-        float escala = Math.Min(largura / 4f, altura / 3f);
-        if (video.EscalaInteira)
+        float pw = largo ? 16f : 4f, ph = largo ? 9f : 3f;
+        float escala = Math.Min(largura / pw, altura / ph);
+        if (video.EscalaInteira && !largo)
         {
             int inteira = Math.Max(1, Math.Min(largura / 320, altura / 240));
             escala = inteira * 80f;
         }
-        float w = 4 * escala;
-        float h = 3 * escala;
+        float w = pw * escala;
+        float h = ph * escala;
         return new Rectangle((largura - w) / 2f, (altura - h) / 2f, w, h);
     }
 }

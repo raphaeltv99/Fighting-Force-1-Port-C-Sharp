@@ -29,7 +29,7 @@ public enum TipoPedidoEstado { Salvar, Carregar }
 
 public static class EstadosSalvos
 {
-    public const int Versao = 1;
+    public const int Versao = 2; // 2: RAM extra do widescreen (T12.7)
     /// <summary>Quantos VBlanks um pedido espera pelo ponto seguro antes de ser recusado.</summary>
     public const int VBlanksDeEspera = 120;
     private static readonly byte[] Magica = Encoding.ASCII.GetBytes("FF1ESTAD");
@@ -40,7 +40,7 @@ public static class EstadosSalvos
     {
         (typeof(Cpu), new[] { "R", "Hi", "Lo", "Pc" }),
         (typeof(Gte), new[] { "*" }),
-        (typeof(Mem), new[] { "Ram", "Scratch" }),
+        (typeof(Mem), new[] { "Ram", "Scratch", "RamExtra" }),
         (typeof(Mips), new[] { "Instrucoes", "InstrucoesNoQuadro", "QuadroForcado" }),
         (typeof(Controles), new[] { "*" }),
         (typeof(Gpu), new[] { "*" }),
@@ -68,6 +68,8 @@ public static class EstadosSalvos
         ["FF1.Runtime.GeometriaPrecisa.*"] = "só apresentação; o cache é limpo ao carregar",
         ["FF1.Runtime.Log.*"] = "registro em arquivo",
         ["FF1.Runtime.Mem.LerHardware"] = "ponte para o roteador de hardware",
+        ["FF1.Runtime.Mem.<RamExtraAtiva>k__BackingField"] = "configuração do widescreen (T12.7)",
+        ["FF1.Runtime.CamadaPc.*"] = "configuração da camada de PC (T12.7)",
         ["FF1.Runtime.Mem.EscreverHardware"] = "ponte para o roteador de hardware",
         ["FF1.Runtime.Mips.RastroPcs"] = "diagnóstico do interpretador",
         ["FF1.Runtime.Mips.RastroChamadas"] = "diagnóstico do interpretador",

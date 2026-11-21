@@ -43,8 +43,11 @@ public static partial class Gpu
         bool texturizado, bool crua, bool semitransparente, uint uvClut)
     {
         bool perspectiva = GeometriaPrecisa.PerspectivaAtiva && v0.Z > 0 && v1.Z > 0 && v2.Z > 0;
+        // T12.7: no widescreen o 3D já vem comprimido do GTE; o 2D (algum vértice que não saiu do GTE) é
+        // comprimido aqui, exceto primitivas da largura da tela inteira (escurecimentos, fundos).
+        float centro = CentroWidescreen(v0, v1, v2);
         var t = new TrianguloGpu(
-            Converter(v0, perspectiva), Converter(v1, perspectiva), Converter(v2, perspectiva),
+            Converter(v0, perspectiva, centro), Converter(v1, perspectiva, centro), Converter(v2, perspectiva, centro),
             texturizado, crua, semitransparente, ModoSemitransparencia,
             Texpage, (int)(uvClut >> 16),
             JanelaMascaraX | (JanelaMascaraY << 5) | (JanelaDesvioX << 10) | (JanelaDesvioY << 15),
@@ -52,9 +55,23 @@ public static partial class Gpu
         placa.GpuDesenharTriangulo(t, Vram);
     }
 
-    private static VerticeGpuPc Converter(VerticeGpu v, bool perspectiva) => new(
-        (float)v.XR, (float)v.YR, perspectiva ? (float)v.Z : 1f,
+    private static VerticeGpuPc Converter(VerticeGpu v, bool perspectiva, float centro) => new(
+        float.IsNaN(centro) ? (float)v.XR : Comprimir((float)v.XR, centro), (float)v.YR, perspectiva ? (float)v.Z : 1f,
         (byte)v.R, (byte)v.G, (byte)v.B, v.U, v.V);
+
+    /// <summary>Largura da tela do PS1 (os dois framebuffers do jogo têm 320 de largura, FUN_8005748c).</summary>
+    public const int LarguraTelaWidescreen = 320;
+
+    /// <summary>NaN = não comprimir; senão, o centro do framebuffer em X para comprimir o 2D.</summary>
+    private static float CentroWidescreen(VerticeGpu v0, VerticeGpu v1, VerticeGpu v2)
+    {
+        if (!CamadaPc.Widescreen || (v0.DoGte && v1.DoGte && v2.DoGte)) return float.NaN;
+        int minimo = Math.Min(v0.X, Math.Min(v1.X, v2.X)), maximo = Math.Max(v0.X, Math.Max(v1.X, v2.X));
+        if (maximo - minimo >= LarguraTelaWidescreen) return float.NaN;
+        return OffsetX + LarguraTelaWidescreen / 2f;
+    }
+
+    internal static float Comprimir(float x, float centro) => centro + (x - centro) * (float)CamadaPc.FatorWidescreen;
 
     /// <summary>Retângulo GP0 na placa: dois triângulos com UV nas bordas (amostra no centro do pixel
     /// ampliado = u0 + (hx+0,5)/s − x, igual ao rasterizador ampliado em CPU).</summary>
@@ -64,10 +81,18 @@ public static partial class Gpu
         byte r = (byte)cor, g = (byte)(cor >> 8), b = (byte)(cor >> 16);
         float u0 = (uvClut & 0xFF) + esquerda - x, v0 = ((uvClut >> 8) & 0xFF) + topo - y;
         float u1 = u0 + direita - esquerda + 1, v1 = v0 + baseLinha - topo + 1;
-        var a = new VerticeGpuPc(esquerda, topo, 1, r, g, b, u0, v0);
-        var c = new VerticeGpuPc(direita + 1, baseLinha + 1, 1, r, g, b, u1, v1);
-        var b0 = new VerticeGpuPc(direita + 1, topo, 1, r, g, b, u1, v0);
-        var d = new VerticeGpuPc(esquerda, baseLinha + 1, 1, r, g, b, u0, v1);
+        // T12.7: retângulos (sprites, HUD) são 2D; no widescreen são comprimidos, exceto os da tela inteira.
+        float xe = esquerda, xd = direita + 1;
+        if (CamadaPc.Widescreen && direita - esquerda + 1 < LarguraTelaWidescreen)
+        {
+            float centro = OffsetX + LarguraTelaWidescreen / 2f;
+            xe = Comprimir(xe, centro);
+            xd = Comprimir(xd, centro);
+        }
+        var a = new VerticeGpuPc(xe, topo, 1, r, g, b, u0, v0);
+        var c = new VerticeGpuPc(xd, baseLinha + 1, 1, r, g, b, u1, v1);
+        var b0 = new VerticeGpuPc(xd, topo, 1, r, g, b, u1, v0);
+        var d = new VerticeGpuPc(xe, baseLinha + 1, 1, r, g, b, u0, v1);
         bool crua = (comando & 1) != 0, semi = (comando & 2) != 0;
         int clut = (int)(uvClut >> 16);
         int janela = JanelaMascaraX | (JanelaMascaraY << 5) | (JanelaDesvioX << 10) | (JanelaDesvioY << 15);

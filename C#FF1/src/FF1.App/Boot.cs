@@ -103,6 +103,7 @@ public static class Boot
             };
 
             var info = CarregadorExe.Carregar(gameExe, "GAME.EXE");
+            ConfigurarWidescreen(o, nativo, janelaReal);
             ConfigurarEstadosSalvos(o, nativo, janela, janelaReal, gameExe);
 
             try
@@ -148,6 +149,7 @@ public static class Boot
         finally
         {
             Verificador.Desinstalar();
+            CamadaPc.Desligar();
             EstadosSalvos.Habilitado = false;
             EstadosSalvos.Cancelar();
             EstadosSalvos.Notificar = null;
@@ -179,6 +181,23 @@ public static class Boot
         Cpu.R[Cpu.RA] = Mips.Sentinela;
         Cpu.Pc = 0x80015C6C;
         Mem.W32(0x80093FB0, Cpu.R[Cpu.RA]);
+    }
+
+    private static void ConfigurarWidescreen(Opcoes o, bool nativo, JanelaRaylib? janelaReal)
+    {
+        CamadaPc.Desligar();
+        if (o.Configuracao?.Video.Widescreen != true) return;
+        bool placa = janelaReal?.RenderizadorGpuAtivo == true;
+        if (!nativo || (!placa && !o.SemJanela))
+        {
+            Log.Aviso("Widescreen desligado: exige o modo nativo e o renderizador GPU.");
+            return;
+        }
+        Mem.RamExtraAtiva = true;
+        CamadaPc.BuffersPacotesNaRamExtra = true;
+        CamadaPc.Widescreen = true;
+        GeometriaPrecisa.Ativa = Gpu.EscalaInterna > 1;
+        Log.Info("Widescreen 16:9 ligado (T12.7): projeção Hor+, HUD em 4:3, buffers de pacotes na RAM extra.");
     }
 
     private static void ConfigurarEstadosSalvos(Opcoes o, bool nativo, JanelaComRoteiro janela, JanelaRaylib? janelaReal, byte[] gameExe)

@@ -106,6 +106,13 @@ versão 3 do arquivo. A opção RENDERIZADOR na tela Vídeo escolhe entre GPU e 
   caminho antigo.
 - **Escala (T12.9):** até 8x com a placa (até 4x na CPU). Quando a imagem interna é maior que a tela, ela é
   reduzida com mipmaps.
+
+**Widescreen 16:9 (T12.7).** Opção WIDESCREEN 16:9 na tela Vídeo, ou `--widescreen`.
+- **Efeito:** a cena 3D mostra mais nas laterais sem esticar (projeção Hor+ no GTE), e HUD, textos e menus
+  ficam em 4:3, centralizados.
+- **Requisitos:** exige o renderizador GPU e liga a geometria precisa.
+- **Segurança:** os polígonos a mais vão para buffers de desenho numa RAM extra do PC (512 KB), então nunca
+  transbordam sobre os dados da fase, seja qual for o hardware.
 - **Imagem:** em 18000 quadros da fase1, a imagem da placa difere da CPU em 0,13% dos pixels.
 - **Medição:** 3000 quadros com janela, sem limite de FPS:
 

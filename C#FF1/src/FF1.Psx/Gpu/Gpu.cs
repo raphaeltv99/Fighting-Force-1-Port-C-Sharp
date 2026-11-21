@@ -5,7 +5,7 @@ public static partial class Gpu
     // PX/PY: posição precisa da geometria opcional (T12.1); NaN = sem posição precisa. Só o rasterizador
     // ampliado usa PX/PY/Z; o canônico continua só com os inteiros X/Y.
     private readonly record struct VerticeGpu(int X, int Y, int R, int G, int B, int U, int V,
-        double PX = double.NaN, double PY = double.NaN, double Z = 0)
+        double PX = double.NaN, double PY = double.NaN, double Z = 0, bool DoGte = false)
     {
         public double XR => double.IsNaN(PX) ? X : PX;
         public double YR => double.IsNaN(PY) ? Y : PY;
@@ -523,13 +523,15 @@ public static partial class Gpu
             py = y + (preciso.Y - (short)(xy >> 16));
             z = preciso.Z;
         }
+        // T12.7: no widescreen, a placa precisa saber se o vértice é 3D (saiu do GTE) ou 2D (HUD, textos).
+        bool doGte = _escalaInterna > 1 && CamadaPc.Widescreen && GeometriaPrecisa.VeioDoGte(xy);
         return new VerticeGpu(x, y,
             (int)(cor & 0xFF),
             (int)((cor >> 8) & 0xFF),
             (int)((cor >> 16) & 0xFF),
             (int)(uv & 0xFF),
             (int)((uv >> 8) & 0xFF),
-            px, py, z);
+            px, py, z, doGte);
     }
 
     private static void DesenharTriangulo(
