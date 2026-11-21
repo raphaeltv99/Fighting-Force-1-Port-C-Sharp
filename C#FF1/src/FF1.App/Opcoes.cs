@@ -37,6 +37,8 @@ public sealed class Opcoes
     public string? CapturarTela { get; private set; }
     /// <summary>T12.6: salva a imagem interna do quadro (área exibida, na escala interna), sem passar pela janela.</summary>
     public string? CapturarInterna { get; private set; }
+    /// <summary>T13.2: imagem do disco do jogador (.cue/.bin); sem ela, usa C#FF1/dados (desenvolvimento).</summary>
+    public string? Disco { get; private set; }
     public long CapturarNoQuadro { get; private set; }
 
     public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0
@@ -151,6 +153,9 @@ public sealed class Opcoes
                         _ => throw new ArgumentException($"Filtro de vídeo inválido: {filtro}.")
                     };
                     break;
+                case "--disco":
+                    opcoes.Disco = Path.GetFullPath(ObterValor(args, ref i, argumento));
+                    break;
                 case "--capturar-interna":
                     opcoes.CapturarInterna = Path.GetFullPath(ObterValor(args, ref i, argumento));
                     break;
@@ -204,7 +209,7 @@ public sealed class Opcoes
             }
         }
 
-        if (opcoes.PastaDados.Length == 0)
+        if (opcoes.PastaDados.Length == 0 && opcoes.Disco == null)
             opcoes.PastaDados = EncontrarPastaDados();
         if (opcoes.SemJanela && !args.Contains("--velocidade-maxima", StringComparer.Ordinal))
             opcoes.VelocidadeMaxima = true;

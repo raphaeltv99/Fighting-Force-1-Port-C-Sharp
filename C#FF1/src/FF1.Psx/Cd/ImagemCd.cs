@@ -2,9 +2,11 @@ using System.Globalization;
 
 namespace FF1.Psx.Cd;
 
-public sealed record TrilhaCd(int Numero, string Caminho, int LbaArquivo, int LbaInicio, int Setores);
+/// <param name="SetorNoArquivo">Setor do arquivo onde a trilha começa (diferente de 0 quando várias trilhas
+/// dividem um .bin único, T13.2).</param>
+public sealed record TrilhaCd(int Numero, string Caminho, int LbaArquivo, int LbaInicio, int Setores, int SetorNoArquivo = 0);
 
-public sealed class ImagemCd : IDisposable
+public sealed partial class ImagemCd : IDisposable
 {
     private const int BytesSetor = 2352;
     private const int BytesDados = 2048;

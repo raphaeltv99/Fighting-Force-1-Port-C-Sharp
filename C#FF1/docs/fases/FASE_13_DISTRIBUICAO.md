@@ -67,7 +67,8 @@ Git nem no pacote.
 1. `ImagemCd` abre qualquer `.cue`, com vários `FILE` (um `.bin` por faixa, padrão Redump) ou com um
    `.bin` único com várias faixas (`INDEX 00/01`).
 2. A música é lida direto dos `.bin` das faixas de áudio, sem a pasta `audio/` extraída.
-3. `.iso` (só a faixa de dados, 2048 bytes por setor): aceita, sem música, com aviso.
+3. `.iso` (só a faixa de dados, 2048 bytes por setor): ~~aceita, sem música~~ **recusada com explicação**
+   (ver Resultado). Um `.bin` sem `.cue` é aceito como só dados, sem música.
 4. Identificação do disco pelo `SYSTEM.CNF` (`BOOT = cdrom:\SLUS_004.33;1`) e pelo MD5 do `GAME.EXE`.
 
 **Verificação:**
@@ -76,6 +77,32 @@ Git nem no pacote.
 - Montar uma cópia no formato Redump a partir de `dados/` e rodar demo 20000 por ela, com o mesmo hash de
   RAM da execução normal.
 - Regra 3.
+
+**Resultado:**
+- **Código:** `FF1.Psx/Cd/ImagemCd.Jogador.cs` (`ImagemCd.AbrirImagem`).
+  - Lê o `.cue` de verdade: as linhas `FILE` com os nomes do jogador, cada FILE continuando o LBA do
+    anterior, e a trilha começando no INDEX 00 (ou 01).
+  - Aceita vários `.bin` (padrão Redump) ou um `.bin` único (`TrilhaCd.SetorNoArquivo`).
+  - Um `.bin` sem `.cue` vira só dados.
+- **Recusados com mensagem:** `PREGAP`/`POSTGAP`, faixa 1 que não seja `MODE2/2352`, arquivo faltando e
+  `.iso`.
+- **Por que a `.iso` é recusada:** ela não tem os setores brutos de 2352 bytes que o PS1 lê, nem as faixas
+  de música.
+- **Sem faixas de música:** o jogo segue em silêncio (`MusicaCd.SemFaixa`), com um aviso no log.
+- **Linha de comando:** `--disco CAMINHO`. Com ela, a pasta `C#FF1/dados` deixa de ser exigida.
+- **Imagens de teste:** montadas a partir de `dados/` (fora do repositório):
+  - Redump: 27 `.bin` por link físico, `.cue` com INDEX 00/01;
+  - `.bin` único: 745 MB, 316875 setores, com tempos relativos ao arquivo.
+  - Pelas duas, a demo de 20000 quadros teve os 20000 hashes de RAM idênticos ao modo nativo.
+  - As amostras de música das faixas 2, 9 e 27 são idênticas no formato extraído, no Redump e no `.bin`
+    único.
+- **Testes sintéticos (`ImagemJogadorTests`, sem bytes do jogo):**
+  - os dois formatos dão o mesmo layout de LBA;
+  - a música é lida do mesmo ponto nos dois;
+  - `.bin` sem `.cue` roda em silêncio;
+  - os formatos inválidos são recusados com mensagem.
+- **Fica para a T13.3:** a identificação pelo `SYSTEM.CNF`. Já basta o MD5 do `GAME.EXE` (T13.1), que vale
+  para qualquer formato.
 
 ## T13.3 — Launcher: escolher e validar a imagem
 

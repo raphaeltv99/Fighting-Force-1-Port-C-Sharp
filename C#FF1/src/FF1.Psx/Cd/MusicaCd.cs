@@ -46,6 +46,8 @@ public static class MusicaCd
 
     public static void Tocar(int lba)
     {
+        // T13.2: imagem sem as faixas de música (um .bin só de dados): o jogo segue em silêncio.
+        if (SemFaixa(lba)) { _lbaAtual = lba; _quadroNoSetor = 0; _tocando = false; _pausado = false; return; }
         TrilhaCd trilha = ObterTrilha(lba);
         if (trilha.Numero == 1)
             throw new ArgumentOutOfRangeException(nameof(lba), "A posição selecionada pertence à trilha de dados.");
@@ -58,6 +60,7 @@ public static class MusicaCd
 
     public static void Retomar()
     {
+        if (SemFaixa(_lbaAtual)) return;
         TrilhaCd trilha = ObterTrilha(_lbaAtual);
         if (trilha.Numero == 1)
             throw new InvalidOperationException("A posição selecionada pertence à trilha de dados.");
@@ -110,7 +113,7 @@ public static class MusicaCd
             AbrirTrilha(trilha);
             int quantidadeQuadros = Math.Min(quadrosRestantes, QuadrosPorSetor - _quadroNoSetor);
             byte[] bytes = new byte[quantidadeQuadros * BytesPorQuadro];
-            long deslocamento = (long)(_lbaAtual - trilha.LbaArquivo) * BytesSetor
+            long deslocamento = (long)(_lbaAtual - trilha.LbaArquivo + trilha.SetorNoArquivo) * BytesSetor
                 + (long)_quadroNoSetor * BytesPorQuadro;
             _stream.Position = deslocamento;
             _stream.ReadExactly(bytes);
@@ -130,6 +133,15 @@ public static class MusicaCd
 
         if (quadrosRestantes > 0)
             Array.Clear(destino, quadroDestino * 2, quadrosRestantes * 2);
+    }
+
+    private static bool SemFaixa(int lba)
+    {
+        if (_imagem == null || _imagem.FaixasDeAudio > 0
+            || _imagem.Trilhas.Any(t => lba >= t.LbaArquivo && lba < t.LbaArquivo + t.Setores))
+            return false;
+        FF1.Runtime.Log.AvisoUmaVez("cd-sem-musica", "A imagem do disco não tem as faixas de música; o jogo segue sem música.");
+        return true;
     }
 
     private static TrilhaCd ObterTrilha(int lba)
