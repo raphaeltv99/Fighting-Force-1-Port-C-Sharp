@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- T14.1: protocolo do jogo online, usado pelo jogo (FF1.App) e pelo servidor (FF1.Servidor).
+       Sem dependências do jogo nem do Raylib, para o servidor não carregar nada do jogo. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>FF1.Rede</RootNamespace>
+  </PropertyGroup>
+
+</Project>

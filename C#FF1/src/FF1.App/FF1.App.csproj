@@ -4,6 +4,7 @@
     <ProjectReference Include="..\FF1.Runtime\FF1.Runtime.csproj" />
     <ProjectReference Include="..\FF1.Psx\FF1.Psx.csproj" />
     <ProjectReference Include="..\FF1.Game\FF1.Game.csproj" />
+    <ProjectReference Include="..\FF1.Rede\FF1.Rede.csproj" />
   </ItemGroup>
 
   <ItemGroup>

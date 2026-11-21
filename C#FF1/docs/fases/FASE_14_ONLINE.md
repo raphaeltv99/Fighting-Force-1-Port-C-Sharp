@@ -97,6 +97,39 @@ e migrado para `FF1.Rede`. O transporte UDP direto sai.
 - Teste do catálogo: todo campo de `CamadaPc` está no catálogo ou marcado como "só apresentação".
 - Regra 2.
 
+**Resultado:**
+- **Projeto:** `C#FF1/src/FF1.Rede` (net8.0, `Nullable` ligado, sem referência ao jogo), incluído na solução e
+  referenciado pelo `FF1.App` e pelos testes.
+- **`Mensagens.cs`:**
+  - `Protocolo`: versão 1, `/sala`, `/saude`, endereço padrão `wss://ff1.signa-app.net/sala`, limites de
+    8192 bytes e 512 quadros por lote.
+  - Mensagens em JSON polimórfico (campo `tipo`).
+  - `CodecMensagens`: qualquer entrada malformada vira `InvalidDataException`.
+- **`Identidade.cs`:**
+  - `Identidade` (protocolo, programa e SHA-256 do `GAME.EXE`), com `Incompatibilidade` em português.
+  - `CodigoSala`: 5 caracteres de um alfabeto sem 0/O/1/I/L, com normalização do que foi digitado.
+  - `OpcoesDaSala`: catálogo das opções que alteram a RAM (hoje o widescreen, que cobre
+    `CamadaPc.Widescreen` e `BuffersPacotesNaRamExtra`) e das que são só apresentação (`Interpolar60`).
+- **`Lockstep.cs`:**
+  - `Lockstep`: a entrada local vale para o quadro atual + atraso. Os primeiros quadros não têm botão nos dois
+    lados. O lote é reenviado até o outro confirmar (`Recebido`). Repetidas são ignoradas, e o mesmo quadro
+    com valor trocado dá erro.
+  - `AtrasoPeloPing`, de 2 a 8 quadros de 60 Hz.
+  - `ConferenciaHash`: o primeiro quadro divergente.
+- **Protótipo antigo:** o `FF1.App/Netplay.cs` (UDP ponto a ponto) fica até a T14.5, quando o launcher
+  passa para o servidor.
+- **Testes (`RedeTests`, 11):**
+  - todas as mensagens vão e voltam pelo codec;
+  - malformadas, grandes ou com lote negativo são recusadas;
+  - incompatibilidades de identidade;
+  - códigos (alfabeto, normalização, 1000 gerados com mais de 990 distintos);
+  - lockstep de duas máquinas com atraso de rede, repetição e reordenação simulados, em quatro combinações:
+    as duas consomem a mesma sequência e cada quadro tem os botões certos com o atraso;
+  - espera pela entrada do outro e valor trocado recusado;
+  - conferência de hash;
+  - catálogo: toda propriedade de `CamadaPc` está catalogada e nenhuma inexistente é citada.
+- **Verificação:** build Release com 0 avisos; suíte 8633/8633.
+
 ## T14.2 — `FF1.Servidor`: salas e repasse
 
 **Passos:**
