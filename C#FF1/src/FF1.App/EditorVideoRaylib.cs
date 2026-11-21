@@ -48,9 +48,9 @@ public static class EditorVideoRaylib
         else if (item == 4) v.VSync = !v.VSync;
         else if (item == 5) v.EscalaInteira = !v.EscalaInteira;
         else if (item == 6) v.Proporcao = v.Proporcao == ProporcaoVideo.Original4Por3 ? ProporcaoVideo.Esticar : ProporcaoVideo.Original4Por3;
-        else if (item == 7) { v.EscalaInterna = Math.Clamp(v.EscalaInterna + d, 1, 4); if (v.EscalaInterna == 1) { v.GeometriaPrecisa = false; v.TexturasPerspectiva = false; } }
-        else if (item == 8) v.RenderizadorModerno = !v.RenderizadorModerno;
-        else if (item == 9) { v.TexturasHd = !v.TexturasHd; if (v.TexturasHd) v.RenderizadorModerno = true; }
+        else if (item == 7) { v.EscalaInterna = Math.Clamp(v.EscalaInterna + d, 1, ConfiguracaoVideo.EscalaMaxima(v.RenderizadorModerno)); if (v.EscalaInterna == 1) { v.GeometriaPrecisa = false; v.TexturasPerspectiva = false; } }
+        else if (item == 8) { v.RenderizadorModerno = !v.RenderizadorModerno; v.EscalaInterna = Math.Min(v.EscalaInterna, ConfiguracaoVideo.EscalaMaxima(v.RenderizadorModerno)); }
+        else if (item == 9) { v.TexturasHd = !v.TexturasHd; if (v.TexturasHd && v.EscalaInterna == 1) v.EscalaInterna = 2; }
         else if (item == 10) { v.GeometriaPrecisa = !v.GeometriaPrecisa; if (v.GeometriaPrecisa && v.EscalaInterna == 1) v.EscalaInterna = 2; if (!v.GeometriaPrecisa) v.TexturasPerspectiva = false; }
         else if (item == 11) { v.TexturasPerspectiva = !v.TexturasPerspectiva; if (v.TexturasPerspectiva) { v.GeometriaPrecisa = true; if (v.EscalaInterna == 1) v.EscalaInterna = 2; } }
         else if (item == 12) v.Filtro = (FiltroVideo)(((int)v.Filtro + d + 4) % 4);
@@ -86,9 +86,9 @@ public static class EditorVideoRaylib
         "Sincroniza com o monitor para evitar cortes na imagem (tearing).",
         "Amplia so por multiplos inteiros: pixels todos iguais,\npode sobrar borda preta.",
         "ORIGINAL 4:3 mantem a proporcao do PS1 com bordas laterais.\nESTICAR preenche a tela e distorce a imagem.",
-        "Desenha o jogo em 2x, 3x ou 4x a resolucao do PS1:\nbordas e modelos mais nitidos, com mais custo.",
-        "GPU: a placa de video desenha o jogo ampliado (rapido, recomendado).\nCPU: desenho pelo processador. Com TEXTURAS HD o desenho e pela CPU.",
-        "Troca texturas do jogo por imagens em alta resolucao da pasta\nde texturas HD. Nesse modo o desenho ampliado e feito pela CPU.",
+        "Desenha o jogo de 2x a 8x a resolucao do PS1 (acima de 4x so com a GPU):\nbordas e modelos mais nitidos. Acima da tela, a imagem e reduzida sem serrilhar.",
+        "GPU: a placa de video desenha o jogo ampliado (rapido, recomendado, ate 8x).\nCPU: desenho pelo processador (ate 4x).",
+        "Troca texturas do jogo por imagens em alta resolucao da pasta\nde texturas HD (com GPU ou CPU, a partir de 2x).",
         "Usa a posicao exata dos vertices: tira o tremido dos poligonos\ndo PS1. Exige resolucao interna 2x ou mais.",
         "Corrige a distorcao das texturas de chao e paredes vistas\nde lado. Liga a GEOMETRIA PRECISA.",
         "Suavizacao da imagem final: NEAREST (pixels nitidos), BILINEAR,\nBICUBICO (melhor em 1080p e 4K) ou FXAA (serrilhado).",

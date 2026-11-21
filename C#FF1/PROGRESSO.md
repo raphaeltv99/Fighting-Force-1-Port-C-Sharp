@@ -166,8 +166,10 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T12.4 Save states
 - [x] T12.5 ESC abre o menu do jogo e descrições na tela Vídeo (pedido do usuário)
 - [x] T12.6 Renderizador na GPU como caminho principal (pedido do usuário)
-- [ ] T12.7 Widescreen 16:9 — **depois da Fase 13** (decisão do usuário, 2026-11-20)
-- [ ] T12.8 60 FPS por interpolação — **depois da Fase 13**
+- [x] T12.9 Resolução interna até 8x com a placa de vídeo (pedido do usuário; antes de T12.7)
+- [x] T12.10 Texturas HD desenhadas pela placa de vídeo (pedido do usuário; antes de T12.7)
+- [ ] T12.7 Widescreen 16:9 — depois de T12.9/T12.10 (decisão do usuário, 2026-11-20)
+- [ ] T12.8 60 FPS por interpolação
 
 ## Futuro — Modo nativo
 - O porte integral T9.2–T9.5 e a Fase 11 foram concluídos: o nativo é o padrão e os três roteiros longos
@@ -179,7 +181,7 @@ estava adiado, virou esta fase).
 - [x] T13.1 `GAME.EXE` lido de dentro da imagem do disco
 - [x] T13.2 Abrir a imagem do jogador (`.cue`/`.bin`; `.iso` recusada com explicação)
 - [x] T13.3 Launcher: escolher e validar a imagem
-- [ ] T13.4 Instalação da Steam (opcional)
+- ~~T13.4 Instalação da Steam (opcional)~~ — **removida do plano pelo usuário (2026-11-20)**
 - [x] T13.5 Pacote para o jogador (.NET embutido)
 
 ---
@@ -348,3 +350,5 @@ estava adiado, virou esta fase).
 2026-11-20 | T13.2 | `ImagemCd.AbrirImagem`: `.cue` com vários `.bin` (Redump) ou `.bin` único (`TrilhaCd.SetorNoArquivo`), `.bin` sem `.cue` como só dados; `.iso`/PREGAP/faixa 1 errada/arquivo faltando recusados com mensagem; sem faixas de música o jogo segue em silêncio; `--disco CAMINHO` dispensa `C#FF1/dados`. | Build Release 0 avisos; suíte 8610/8610 (`ImagemJogadorTests` sintéticos); demo 20000 por imagem Redump e por .bin único (montadas de `dados/`, fora do repositório): hashes de RAM idênticos ao nativo; amostras de música das faixas 2, 9 e 27 idênticas nos três formatos; regra 3: fase1 41400, reset 29000 e demo 20000 IGUAIS.
 2026-11-20 | T13.3 | Seção DISCO no launcher (arrastar o .cue/.bin ou CTRL+V; validação na hora: reconhecido, sem música, incompatível), `ConfiguracaoDisco` salva, JOGAR bloqueado sem imagem válida, diagnóstico com a imagem do jogador; o programa abre sem `C#FF1/dados` e, sem nenhuma fonte, recusa com mensagem clara; prioridade `--disco`/`--dados` > imagem do launcher > pasta de desenvolvimento em execuções de teste. | Build Release 0 avisos; suíte 8614/8614 (`LauncherDiscoTests`); capturas `docs/capturas/t13-3-disco-*.png`; programa copiado para fora do repositório rodou a fase1 pela imagem Redump com a placa de vídeo, e sem disco saiu com a mensagem; regra 3: fase1 41400, reset 29000 e demo 20000 IGUAIS.
 2026-11-20 | T13.5 | Pacote do jogador: `distribuicao/gerar_pacote.ps1` (publish win-x64 com .NET embutido, LEIA-ME do jogador, VERSAO.txt, conferência por extensão/nome/MD5 do CD e zip fora do Git) e `distribuicao/LEIA-ME_JOGADOR.txt`; pontos para o usuário avaliar antes de publicar registrados na fase. Nada foi publicado. | Pacote 194 arquivos, 75,4 MB (zip 34,8 MB), nenhum arquivo do jogo; um GAME.EXE renomeado foi recusado pelo MD5; o zip descompactado numa pasta limpa, sem dotnet no PATH, abriu o launcher e rodou a fase1 pela imagem Redump com a placa de vídeo; sem mudança de código (regra 3 da T13.3 vale).
+2026-11-20 | T12.9 | Pedido do usuário (junto com a remoção da T13.4/Steam do plano): resolução interna até 8x com a placa de vídeo (CPU até 4x), saída da CPU no tamanho nativo quando a placa desenha, volta para a CPU se a placa falhar e redução com mipmaps/trilinear quando a imagem interna é maior que a tela. | Suíte 8614/8614 (teste dos limites atualizado a pedido do usuário); FPS fase1 3000 quadros com janela sem limite: 4x 391, 6x 379, 8x 381; 8x reduzido × 2x difere 4,45/255 em média (detalhe); captura `t12-9-recorte-2x-x-8x.png`; regra 2 junto da T12.10.
+2026-11-20 | T12.10 | Texturas HD na placa de vídeo: `CatalogoTexturasHd.ObterTexturaGpu`, textura HD como estado do lote e shader com a semântica do ampliado em CPU; catálogo HD criado para GPU e CPU; caminho antigo só no modo de catálogo. | Build Release 0 avisos; suíte 8614/8614; pacote HD sintético (364 texturas com cores trocadas, fora do repositório): GPU × CPU 0,17% (0,01% acima de 24), com × sem pacote 92,86%; regra 2: fase1 41400, reset 29000 e demo 20000 IGUAIS (código final das duas tarefas).

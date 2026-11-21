@@ -33,7 +33,8 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     private RenderTexture2D _alvo;
     private uint _canonica;
     private Shader _shaderGpu;
-    private int _locEscalaGpu;
+    private int _locEscalaGpu, _locUsarHdGpu;
+    private uint _hdLote;
     private uint _vao, _vbo;
     private readonly float[] _lote = new float[VerticesPorLote * FloatsPorVertice];
     private int _verticesNoLote;
@@ -84,7 +85,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         _escalaGpu = _video.EscalaInterna;
         _alvo = LoadRenderTexture(1024 * _escalaGpu, 512 * _escalaGpu);
         if (!IsRenderTextureValid(_alvo))
-            throw new InvalidOperationException("Não foi possível criar a VRAM ampliada na placa de vídeo.");
+            throw new InvalidOperationException($"não foi possível criar a VRAM ampliada {1024 * _escalaGpu}x{512 * _escalaGpu} na placa de vídeo");
         SetTextureFilter(_alvo.Texture, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
             ? TextureFilter.Bilinear : TextureFilter.Point);
 
@@ -98,6 +99,8 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
             throw new InvalidOperationException("Não foi possível compilar o renderizador da placa de vídeo.");
         _locEscalaGpu = GetShaderLocation(_shaderGpu, "escala");
         SetShaderValue(_shaderGpu, _locEscalaGpu, _escalaGpu, ShaderUniformDataType.Int);
+        _locUsarHdGpu = GetShaderLocation(_shaderGpu, "usarHd");
+        SetShaderValue(_shaderGpu, GetShaderLocation(_shaderGpu, "texturaHd"), 1, ShaderUniformDataType.Int);
 
         int passo = FloatsPorVertice * sizeof(float);
         _vao = Rlgl.LoadVertexArray();
@@ -150,17 +153,20 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         int larguraArea = t.AreaX2 - t.AreaX1 + 1, alturaArea = t.AreaY2 - t.AreaY1 + 1;
         if (larguraArea <= 0 || alturaArea <= 0) return;
         if (t.Texturizado) GarantirTextura(vram, t.Texpage, t.Clut);
+        // T12.10: substituta HD da textura (página e CLUT na VRAM canônica), como no ampliado em CPU.
+        uint hd = t.Texturizado && _catalogoTexturas != null
+            ? _catalogoTexturas.ObterTexturaGpu(vram, t.Texpage, t.Clut)?.Id ?? 0u : 0u;
         var recorte = (t.AreaX1 * s, t.AreaY1 * s, larguraArea * s, alturaArea * s);
         int estado = (t.Texpage & 0x1FF) | (t.Texturizado ? BitTexturizado : 0) | (t.Crua ? BitCrua : 0)
             | ((t.ModoSemitransparencia & 3) << 11);
         if (!t.Semitransparente)
-            Adicionar(t, 0, recorte, estado);
+            Adicionar(t, 0, recorte, estado, hd);
         else if (!t.Texturizado)
-            Adicionar(t, t.ModoSemitransparencia + 1, recorte, estado | BitSemi);
+            Adicionar(t, t.ModoSemitransparencia + 1, recorte, estado | BitSemi, hd);
         else
         {
-            Adicionar(t, 0, recorte, estado | (1 << 14));                                   // texels opacos
-            Adicionar(t, t.ModoSemitransparencia + 1, recorte, estado | BitSemi | (2 << 14)); // texels com bit 15
+            Adicionar(t, 0, recorte, estado | (1 << 14), hd);                                   // texels opacos
+            Adicionar(t, t.ModoSemitransparencia + 1, recorte, estado | BitSemi | (2 << 14), hd); // texels com bit 15
         }
     }
 
@@ -174,6 +180,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         if (exibicaoLigada && largura > 0 && altura > 0)
         {
             Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video);
+            AjustarFiltroReducao(largura * s > destino.Width * 1.25f || altura * s > destino.Height * 1.25f);
             IniciarFiltroSaida();
             DrawTexturePro(_alvo.Texture, new Rectangle(x * s, y * s, largura * s, altura * s),
                 destino, Vector2.Zero, 0, Color.White);
@@ -183,15 +190,35 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         EndDrawing();
     }
 
+    private bool _reducaoComMipmaps;
+
+    /// <summary>T12.9: imagem interna bem maior que a tela (ex.: 8x em 1080p): gera os mipmaps da VRAM ampliada a
+    /// cada quadro e usa filtro trilinear, em vez de pular texels (serrilhado e cintilação).</summary>
+    private void AjustarFiltroReducao(bool reduzir)
+    {
+        if (reduzir)
+        {
+            Texture2D textura = _alvo.Texture;
+            GenTextureMipmaps(ref textura);
+            _alvo.Texture = textura;
+            if (!_reducaoComMipmaps) SetTextureFilter(_alvo.Texture, TextureFilter.Trilinear);
+        }
+        else if (_reducaoComMipmaps)
+            SetTextureFilter(_alvo.Texture, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
+                ? TextureFilter.Bilinear : TextureFilter.Point);
+        _reducaoComMipmaps = reduzir;
+    }
+
     // ------------------------------------------------------------------ lote
 
-    private void Adicionar(in TrianguloGpu t, int mistura, (int, int, int, int)? recorte, int estado)
+    private void Adicionar(in TrianguloGpu t, int mistura, (int, int, int, int)? recorte, int estado, uint hd)
     {
-        if (mistura != _misturaLote || recorte != _recorteLote || _verticesNoLote + 3 > VerticesPorLote)
+        if (mistura != _misturaLote || recorte != _recorteLote || hd != _hdLote || _verticesNoLote + 3 > VerticesPorLote)
         {
             Descarregar();
             _misturaLote = mistura;
             _recorteLote = recorte;
+            _hdLote = hd;
         }
         float janela = t.JanelaTextura;
         EscreverVertice(t.V0, estado, t.Clut, janela);
@@ -211,11 +238,12 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
 
     private void AdicionarRetanguloSincronizar(int x, int y, int largura, int altura)
     {
-        if (_misturaLote != 0 || _recorteLote != null || _verticesNoLote + 6 > VerticesPorLote)
+        if (_misturaLote != 0 || _recorteLote != null || _hdLote != 0 || _verticesNoLote + 6 > VerticesPorLote)
         {
             Descarregar();
             _misturaLote = 0;
             _recorteLote = null;
+            _hdLote = 0;
         }
         var a = new VerticeGpuPc(x, y, 1, 0, 0, 0, 0, 0);
         var b = new VerticeGpuPc(x + largura, y, 1, 0, 0, 0, 0, 0);
@@ -253,7 +281,13 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
             Rlgl.SetBlendMode(BlendMode.Custom);
         }
 
+        SetShaderValue(_shaderGpu, _locUsarHdGpu, _hdLote != 0 ? 1 : 0, ShaderUniformDataType.Int);
         Rlgl.EnableShader(_shaderGpu.Id);
+        if (_hdLote != 0)
+        {
+            Rlgl.ActiveTextureSlot(1);
+            Rlgl.EnableTexture(_hdLote);
+        }
         Rlgl.ActiveTextureSlot(0);
         Rlgl.EnableTexture(_canonica);
         Rlgl.EnableVertexArray(_vao);
@@ -262,6 +296,12 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         Rlgl.DrawVertexArray(0, _verticesNoLote);
         Rlgl.DisableVertexArray();
         Rlgl.DisableTexture();
+        if (_hdLote != 0)
+        {
+            Rlgl.ActiveTextureSlot(1);
+            Rlgl.DisableTexture();
+            Rlgl.ActiveTextureSlot(0);
+        }
         Rlgl.DisableShader();
 
         Rlgl.EnableColorBlend();
@@ -329,6 +369,17 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
             Rlgl.UpdateTexture(_canonica, x0, y0, l, l, PixelFormat.UncompressedGrayAlpha, dados);
     }
 
+    /// <summary>Libera o que InicializarGpu chegou a criar antes de falhar.</summary>
+    private void LiberarGpuParcial()
+    {
+        _gpuAtiva = false;
+        if (_vao != 0) { Rlgl.UnloadVertexArray(_vao); _vao = 0; }
+        if (_vbo != 0) { Rlgl.UnloadVertexBuffer(_vbo); _vbo = 0; }
+        if (_canonica != 0) { Rlgl.UnloadTexture(_canonica); _canonica = 0; }
+        if (_shaderGpu.Id != 0) { UnloadShader(_shaderGpu); _shaderGpu = default; }
+        if (_alvo.Id != 0) { UnloadRenderTexture(_alvo); _alvo = default; }
+    }
+
     private void DescartarGpu()
     {
         if (!_gpuAtiva) return;
@@ -367,6 +418,8 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         in vec3 fragCor;
         flat in ivec3 fragEstado;
         uniform sampler2D vram;
+        uniform sampler2D texturaHd;  // T12.10: substituta HD da textura do lote (unidade 1)
+        uniform int usarHd;
         uniform int escala;
         out vec4 finalColor;
 
@@ -418,7 +471,17 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
                 bool texelSemi = (texel & 32768) != 0;
                 if (passe == 1 && texelSemi) discard;
                 if (passe == 2 && !texelSemi) discard;
-                canal = ivec3(texel & 31, (texel >> 5) & 31, (texel >> 10) & 31);
+                if (usarHd != 0) {
+                    // Igual a TexturaHdCpu.Amostrar: u, v sem a janela, módulo 256, vizinho mais próximo; alfa 0 some.
+                    ivec2 tam = textureSize(texturaHd, 0);
+                    vec2 uvHd = fragUv - floor(fragUv / 256.0) * 256.0;
+                    ivec2 p = clamp(ivec2(uvHd * vec2(tam) / 256.0), ivec2(0), tam - 1);
+                    vec4 hd = texelFetch(texturaHd, p, 0);
+                    if (hd.a == 0.0) discard;
+                    canal = ivec3(hd.rgb * 255.0 + 0.5) >> 3;
+                } else {
+                    canal = ivec3(texel & 31, (texel >> 5) & 31, (texel >> 10) & 31);
+                }
                 if (!crua) canal = min(ivec3(31), (canal * m) >> 7);
             }
             if (semi && modo == 3) canal = canal >> 2;

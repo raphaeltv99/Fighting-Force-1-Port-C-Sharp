@@ -34,7 +34,7 @@ Teclas no jogo (padrão)
 Opções de vídeo (seção VIDEO)
 -----------------------------
 Cada opção mostra no topo da tela o que faz. As principais:
-- RESOLUCAO INTERNA: desenha o jogo em 2x, 3x ou 4x a resolução do PlayStation.
+- RESOLUCAO INTERNA: desenha o jogo de 2x a 8x a resolução do PlayStation (acima de 4x, só com GPU).
 - RENDERIZADOR: GPU (placa de vídeo, recomendado e muito mais rápido) ou CPU.
 - GEOMETRIA PRECISA: tira o "tremido" dos polígonos.
 - TEXTURAS EM PERSPECTIVA: corrige a distorção das texturas de chão e paredes.

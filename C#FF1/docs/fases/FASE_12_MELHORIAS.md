@@ -224,6 +224,87 @@ FPS em 2x/4x antes e depois; captura. Só então tirar "experimental" e tornar a
     sem "EXPERIMENTAL".
   - Novas opções: `--renderizador-cpu`, `--capturar-interna` e `--sem-limite-fps` (medição).
 
+## T12.9 — Resolução interna até 8x com a placa de vídeo (pedido do usuário, 2026-11-20)
+
+**Limitação:** a resolução interna ia até 4x. Na CPU, 4x já fica abaixo de 60 quadros/s (T12.6). Na placa,
+4x roda a 347 quadros/s.
+
+**Passos:**
+1. RESOLUCAO INTERNA de 1x a 8x com o renderizador GPU. Com o renderizador CPU, continua até 4x.
+2. `--escala-interna` aceita até 8.
+3. Com a placa ativa, a janela não reserva a textura ampliada da CPU (em 8x seriam 84 MB à toa).
+4. Se a placa não conseguir criar a textura grande, o desenho volta para a CPU, sem travar.
+5. Quando a imagem interna for maior que a tela (por exemplo 8x numa saída 1080p), a redução usa
+   mipmaps com filtro trilinear, para não serrilhar nem cintilar.
+
+**Verificação:**
+- Configuração e linha de comando (limites por renderizador).
+- Imagem interna 8x × 2x do mesmo quadro (8x reduzido deve ficar próximo do 2x).
+- FPS em 6x e 8x.
+- Regra 2.
+
+**Resultado:**
+- **Limites:** `Gpu.EscalaInternaMaxima = 8`. `ConfiguracaoVideo.EscalaMaxima(placa)` dá 8 com a GPU e 4 com a
+  CPU. Na tela Vídeo, trocar para CPU baixa para 4x. `--escala-interna` aceita até 8.
+- **Memória:** com a placa ativa, a textura de saída da CPU fica no tamanho nativo (antes, 84 MB em 8x).
+- **Placa sem suporte:** se ela não conseguir criar a VRAM ampliada, `LiberarGpuParcial` desfaz o que foi
+  criado e o desenho volta para a CPU, até 4x.
+- **Redução sem serrilhar:** quando a imagem interna passa 1,25× o destino, a VRAM ampliada ganha mipmaps a
+  cada quadro, com filtro trilinear (`AjustarFiltroReducao`).
+- **Medição** (fase1, 3000 quadros, janela, sem limite):
+
+| Escala | Quadros/s |
+|---|---|
+| 4x | 391 |
+| 6x | 379 |
+| 8x | 381 |
+
+- **Imagem:** a interna 8x (2560×2048) reduzida para 2x difere da 2x em média 4,45/255 por canal (só o
+  detalhe a mais). Recorte: `capturas/t12-9-recorte-2x-x-8x.png`.
+- **Teste:** `Escala_interna_e_limitada...` atualizado para os limites novos (8 com GPU, 4 com CPU, 9
+  recusado). O limite mudou a pedido do usuário.
+
+## T12.10 — Texturas HD desenhadas pela placa de vídeo (pedido do usuário, 2026-11-20)
+
+**Limitação:** com um pacote de texturas HD instalado, o desenho ampliado voltava para a CPU (caminho antigo).
+
+**Passos:**
+1. O renderizador GPU consulta o catálogo de texturas HD (`CatalogoTexturasHd`) por textura (página e CLUT
+   na VRAM canônica), como o ampliado em CPU faz.
+2. Com substituto, o lote passa a usar a textura HD na unidade 1. O shader mantém a mesma semântica da
+   CPU:
+   - texel original 0 é transparente;
+   - o bit 15 do texel original decide a semitransparência;
+   - a cor HD é reduzida a 5 bits e modulada como `Modular`;
+   - alfa 0 no HD é transparente.
+3. TEXTURAS HD passa a funcionar com o renderizador GPU e com o CPU. O caminho antigo fica só para o modo de
+   catálogo (`--catalogar-texturas`).
+
+**Verificação:**
+- Pacote HD sintético gerado na hora, a partir das texturas catalogadas de um quadro, com cores trocadas
+  (nada do jogo no repositório).
+- Imagem interna GPU × CPU com o pacote, no mesmo quadro.
+- Regra 2.
+
+**Resultado:**
+- **Catálogo:** `CatalogoTexturasHd.ObterTexturaGpu`. Na placa, cada textura HD é um estado do lote
+  (`_hdLote`, unidade 1). O shader segue `RasterizarTrianguloAlta`:
+  - texel original 0 descartado;
+  - semitransparência pelo bit 15 do original;
+  - HD por vizinho mais próximo em u, v módulo 256;
+  - alfa 0 descartado;
+  - cor reduzida a 5 bits e modulada.
+- **Uso:** o catálogo HD é criado para GPU e CPU sempre que TEXTURAS HD está ligada (2x ou mais). O caminho
+  antigo (`JanelaRaylib.RenderizacaoModerna`) fica só para `--catalogar-texturas`. Ligar TEXTURAS HD não
+  força mais o renderizador.
+- **Teste com pacote sintético (pasta temporária, nada no repositório):**
+  - 364 texturas catalogadas até o quadro 2200 da fase1, ampliadas para 512×512 com vermelho e azul
+    trocados.
+  - GPU × CPU com o pacote: 0,17% de pixels diferentes (0,01% acima de 24), a mesma margem dos dois
+    renderizadores sem HD.
+  - GPU com × sem o pacote: 92,86% diferentes, ou seja, a substituição foi aplicada.
+  - Captura: `capturas/t12-10-placa-sem-e-com-pacote-hd-sintetico.png`.
+
 ## T12.7 — Widescreen 16:9
 
 **Abordagem:** comprimir a projeção horizontal no GTE (fator 3/4 aplicado a partir do `OFX`) e apresentar a

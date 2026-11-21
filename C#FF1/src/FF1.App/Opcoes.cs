@@ -74,8 +74,8 @@ public sealed class Opcoes
         {
             configuracao.Video.TexturasHd = true;
             configuracao.Video.PastaTexturasHd = PastaTexturasHdExplicita;
-            configuracao.Video.RenderizadorModerno = true;
-            if (configuracao.Video.EscalaInterna is not (2 or 3)) configuracao.Video.EscalaInterna = 2;
+            // T12.10: as texturas HD valem com a placa de vídeo e com a CPU, em qualquer escala a partir de 2x.
+            if (configuracao.Video.EscalaInterna == 1) configuracao.Video.EscalaInterna = 2;
         }
         if (CatalogarTexturas != null)
         {
@@ -111,8 +111,8 @@ public sealed class Opcoes
                     break;
                 case "--escala-interna":
                     opcoes.EscalaInternaExplicita = LerInteiro(args, ref i, argumento, minimo: 1);
-                    if (opcoes.EscalaInternaExplicita > 4)
-                        throw new ArgumentException("--escala-interna aceita valores de 1 a 4.");
+                    if (opcoes.EscalaInternaExplicita > FF1.Psx.Gpu.EscalaInternaMaxima)
+                        throw new ArgumentException($"--escala-interna aceita valores de 1 a {FF1.Psx.Gpu.EscalaInternaMaxima} (acima de 4 só com o renderizador GPU).");
                     break;
                 case "--renderizador-gpu":
                     opcoes.RenderizadorGpuExplicito = true;

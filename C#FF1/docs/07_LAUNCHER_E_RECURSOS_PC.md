@@ -102,8 +102,10 @@ versão 3 do arquivo. A opção RENDERIZADOR na tela Vídeo escolhe entre GPU e 
   semitransparência (em dois passes), além da geometria precisa e da perspectiva.
 - **Desenhado a partir da cópia em 1x:** envios para a VRAM, preenchimentos, cópias, linhas e primitivas
   com bit de máscara.
-- **Exceção:** com um pacote de texturas HD instalado, ou no modo de catálogo, o desenho ampliado continua
-  na CPU (caminho antigo).
+- **Texturas HD (T12.10):** valem também na placa. Só o modo de catálogo (`--catalogar-texturas`) usa o
+  caminho antigo.
+- **Escala (T12.9):** até 8x com a placa (até 4x na CPU). Quando a imagem interna é maior que a tela, ela é
+  reduzida com mipmaps.
 - **Imagem:** em 18000 quadros da fase1, a imagem da placa difere da CPU em 0,13% dos pixels.
 - **Medição:** 3000 quadros com janela, sem limite de FPS:
 

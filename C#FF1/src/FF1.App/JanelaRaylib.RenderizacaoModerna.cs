@@ -36,8 +36,9 @@ public sealed partial class JanelaRaylib
     {
         // T12.6: este caminho antigo (recomposição + catálogo) fica só para as texturas HD; o desenho normal na
         // placa de vídeo é o de JanelaRaylib.Gpu.cs.
-        if (!_video.RenderizadorModerno || _video.EscalaInterna is not (2 or 3)
-            || (!PacoteHdInstalado(_video) && pastaCatalogoTexturas == null)) return;
+        // T12.10: as texturas HD agora vão pela placa de vídeo (ou pela CPU); este caminho fica só para o modo
+        // de catálogo (--catalogar-texturas).
+        if (!_video.RenderizadorModerno || _video.EscalaInterna is not (2 or 3) || pastaCatalogoTexturas == null) return;
 
         _pixelsVramNativa = new Color[1024 * 512];
         Image imagemVram = GenImageColor(1024, 512, Color.Black);

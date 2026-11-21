@@ -114,6 +114,30 @@ internal sealed class CatalogoTexturasHd : IDisposable
         return nova;
     }
 
+    /// <summary>T12.10: substituta HD (Texture2D) para o renderizador GPU, pela página e CLUT do triângulo.</summary>
+    public Texture2D? ObterTexturaGpu(ushort[] vram, int texpage, int clut)
+    {
+        int profundidade = (texpage >> 7) & 3;
+        if (profundidade > 2) return null;
+        TexturaPs1Decodificada textura = ObterDecodificada(vram, texpage & 0x1FF, profundidade,
+            (clut & 0x3F) * 16, (clut >> 6) & 0x1FF);
+        if (!_substituir) return null;
+        if (_texturas.TryGetValue(textura.Hash, out Texture2D carregada)) return carregada;
+        string? caminho = EncontrarSubstituicao(textura.Hash);
+        if (caminho == null) return null;
+        Texture2D nova = LoadTexture(caminho);
+        if (!IsTextureValid(nova))
+        {
+            Log.AvisoUmaVez("textura-hd-invalida-" + textura.Hash, $"Textura HD inválida: {caminho}");
+            _ausentes.Add(textura.Hash);
+            return null;
+        }
+        SetTextureFilter(nova, TextureFilter.Point); // o shader lê por texelFetch, como a CPU (vizinho mais próximo)
+        _texturas.Add(textura.Hash, nova);
+        Log.Info($"Textura HD carregada na placa de vídeo: {textura.Hash} ({nova.Width}x{nova.Height})");
+        return nova;
+    }
+
     public ITexturaHdAmostravel? ObterAmostravel(ushort[] vram, int texpage, int profundidade,
         int clutX, int clutY)
     {

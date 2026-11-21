@@ -154,6 +154,8 @@ Git nem no pacote.
 
 ## T13.4 — Instalação do Fighting Force Collection (Steam), opcional
 
+**Removida do plano pelo usuário em 2026-11-20.** O jogador fornece só a imagem do disco (T13.2/T13.3).
+
 Se o jogador apontar a pasta da Steam (com `data.key` e `game/ff1_v3`), o programa decifra em C# o disco
 dessa pasta (o mesmo algoritmo de `ferramentas/extrair_disco.py`) para uma pasta do usuário, e usa a imagem
 gerada.

@@ -31,6 +31,9 @@ public sealed class ConfiguracaoVideo
     [System.Text.Json.Serialization.JsonIgnore]
     public bool SemLimiteParaMedicao { get; set; }
 
+    public const int EscalaMaximaCpu = 4;
+    public static int EscalaMaxima(bool placaDeVideo) => placaDeVideo ? FF1.Psx.Gpu.EscalaInternaMaxima : EscalaMaximaCpu;
+
     public void Normalizar()
     {
         if (!Enum.IsDefined(Modo)) Modo = ModoTela.Janela;
@@ -40,7 +43,8 @@ public sealed class ConfiguracaoVideo
         Largura = Math.Clamp(Largura, 640, 7680);
         Altura = Math.Clamp(Altura, 480, 4320);
         LimiteFps = LimiteFps is 30 or 60 or 120 or 144 or 240 ? LimiteFps : 60;
-        EscalaInterna = Math.Clamp(EscalaInterna, 1, 4);
+        // T12.9: até 8x com a placa de vídeo; na CPU, 4x já fica abaixo de 60 quadros/s.
+        EscalaInterna = Math.Clamp(EscalaInterna, 1, EscalaMaxima(RenderizadorModerno));
         if (TexturasPerspectiva) GeometriaPrecisa = true;
         if (GeometriaPrecisa && EscalaInterna == 1) EscalaInterna = 2;
         if (string.IsNullOrWhiteSpace(PastaTexturasHd))

@@ -13,14 +13,14 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
     private const int AlturaTexturaNativa = 512;
     private const int QuadrosAudio = 735;
     private const int CapacidadeAudioQuadros = 44100 * 2;
-    private readonly Texture2D _textura;
+    private Texture2D _textura;
     private readonly Shader _shaderBicubico;
     private readonly bool _usarShaderBicubico;
     private readonly Shader _shaderFxaa;
     private readonly bool _usarShaderFxaa;
-    private readonly Color[] _pixels;
-    private readonly int _larguraTextura;
-    private readonly int _alturaTextura;
+    private Color[] _pixels = Array.Empty<Color>();
+    private int _larguraTextura;
+    private int _alturaTextura;
     private readonly AudioStream _audioStream;
     private readonly ConfiguracaoControles _controles;
     private readonly ConfiguracaoVideo _video;
@@ -38,9 +38,10 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         _video = configuracao?.Video ?? new ConfiguracaoVideo();
         _video.Normalizar();
         _pastaTrabalhoInicial = Directory.GetCurrentDirectory();
-        _larguraTextura = LarguraTexturaNativa * _video.EscalaInterna;
-        _alturaTextura = AlturaTexturaNativa * _video.EscalaInterna;
-        _pixels = new Color[_larguraTextura * _alturaTextura];
+        // T12.9: com a placa de vídeo a imagem ampliada fica na GPU; a textura de saída da CPU só precisa do
+        // tamanho nativo (telas de 24 bits). Em 8x isso evita reservar 84 MB à toa.
+        bool tentarGpu = _video.RenderizadorModerno && _video.EscalaInterna > 1 && pastaCatalogoTexturas == null;
+        DimensionarSaidaCpu(tentarGpu ? 1 : _video.EscalaInterna);
         ConfigFlags flags = ConfigFlags.ResizableWindow;
         if (_video.RenderizadorModerno && _video.EscalaInterna is 2 or 3) flags |= ConfigFlags.Msaa4xHint;
         if (_video.VSync && !_video.SemLimiteParaMedicao) flags |= ConfigFlags.VSyncHint;
@@ -60,13 +61,9 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
             throw new InvalidOperationException("Não foi possível inicializar o fluxo de áudio Raylib.");
         PlayAudioStream(_audioStream);
 
-        Image imagem = GenImageColor(_larguraTextura, _alturaTextura, Color.Black);
-        _textura = LoadTextureFromImage(imagem);
-        UnloadImage(imagem);
+        CriarTexturaSaida();
         _usarShaderBicubico = _video.Filtro == FiltroVideo.Bicubico;
         _usarShaderFxaa = _video.Filtro == FiltroVideo.Fxaa;
-        SetTextureFilter(_textura, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
-            ? TextureFilter.Bilinear : TextureFilter.Point);
         if (_usarShaderBicubico)
         {
             _shaderBicubico = LoadShaderFromMemory(null, FragmentoBicubico);
@@ -80,12 +77,44 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
                 throw new InvalidOperationException("Não foi possível carregar o filtro FXAA de vídeo.");
         }
         InicializarRenderizacaoModerna(pastaCatalogoTexturas);
+        // T12.10: substituições HD para a placa de vídeo e para o ampliado em CPU.
+        if (_catalogoTexturas == null && _video.TexturasHd && _video.EscalaInterna > 1)
+            _catalogoTexturas = new CatalogoTexturasHd(_video, null);
         // T12.6: a placa de vídeo desenha a VRAM ampliada, exceto com um pacote de texturas HD instalado ou no
         // modo de catálogo (esses continuam no caminho antigo, com o desenho ampliado na CPU).
-        if (_video.RenderizadorModerno && _video.EscalaInterna > 1 && !PacoteHdInstalado(_video) && pastaCatalogoTexturas == null)
-            InicializarGpu();
+        if (tentarGpu)
+        {
+            try { InicializarGpu(); }
+            catch (InvalidOperationException ex)
+            {
+                // T12.9: placa sem suporte (por exemplo, textura grande demais): o desenho ampliado vai para a CPU.
+                FF1.Runtime.Log.Aviso($"Placa de vídeo indisponível ({ex.Message}); desenho ampliado na CPU.");
+                LiberarGpuParcial();
+                int escalaCpu = Math.Min(_video.EscalaInterna, ConfiguracaoVideo.EscalaMaximaCpu);
+                FF1.Psx.Gpu.ConfigurarEscalaInterna(escalaCpu);
+                UnloadTexture(_textura);
+                DimensionarSaidaCpu(escalaCpu);
+                CriarTexturaSaida();
+            }
+        }
         FF1.Runtime.Log.Info(_gpuAtiva ? $"Desenho ampliado {_video.EscalaInterna}x na placa de vídeo (T12.6)."
             : _video.EscalaInterna > 1 ? $"Desenho ampliado {_video.EscalaInterna}x na CPU." : "Desenho na resolução nativa (1x).");
+    }
+
+    private void DimensionarSaidaCpu(int escala)
+    {
+        _larguraTextura = LarguraTexturaNativa * escala;
+        _alturaTextura = AlturaTexturaNativa * escala;
+        _pixels = new Color[_larguraTextura * _alturaTextura];
+    }
+
+    private void CriarTexturaSaida()
+    {
+        Image imagem = GenImageColor(_larguraTextura, _alturaTextura, Color.Black);
+        _textura = LoadTextureFromImage(imagem);
+        UnloadImage(imagem);
+        SetTextureFilter(_textura, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
+            ? TextureFilter.Bilinear : TextureFilter.Point);
     }
 
     public bool DeveFechar => WindowShouldClose();
@@ -234,6 +263,8 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         UnloadAudioStream(_audioStream);
         UnloadTexture(_textura);
         DescartarRenderizacaoModerna();
+        _catalogoTexturas?.Dispose();
+        _catalogoTexturas = null;
         DescartarGpu();
         if (_usarShaderBicubico) UnloadShader(_shaderBicubico);
         if (_usarShaderFxaa) UnloadShader(_shaderFxaa);

@@ -8,12 +8,14 @@ public static partial class Gpu
     private static readonly List<TrianguloRenderizacaoModerna> _triangulosModernos = new(4096);
 
     public static int EscalaInterna => _escalaInterna;
+    /// <summary>T12.9: até 8x com a placa de vídeo; o ampliado em CPU fica limitado a 4x pela configuração.</summary>
+    public const int EscalaInternaMaxima = 8;
     public static ReadOnlySpan<ushort> VramAltaResolucao => _vramAlta;
     public static int TriangulosModernosPendentes => _triangulosModernos.Count;
 
     public static void ConfigurarEscalaInterna(int escala)
     {
-        escala = Math.Clamp(escala, 1, 4);
+        escala = Math.Clamp(escala, 1, EscalaInternaMaxima);
         if (escala == _escalaInterna && (escala == 1 || _vramAlta.Length != 0)) return;
         _triangulosModernos.Clear();
         _escalaInterna = escala;

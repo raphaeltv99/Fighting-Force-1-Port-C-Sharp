@@ -295,12 +295,22 @@ public sealed class ConfiguracaoTests
     [Test]
     public void Escala_interna_e_limitada_e_argumento_explicito_tem_precedencia()
     {
+        // T12.9 (pedido do usuário): até 8x com a placa de vídeo (padrão); com o renderizador CPU, até 4x.
         var c = new ConfiguracaoUsuario(); c.Video.EscalaInterna = 99; c.Normalizar();
-        Assert.That(c.Video.EscalaInterna, Is.EqualTo(4));
+        Assert.That(c.Video.EscalaInterna, Is.EqualTo(8));
+        c.Video.RenderizadorModerno = false; c.Normalizar();
+        Assert.That(c.Video.EscalaInterna, Is.EqualTo(4), "a CPU fica limitada a 4x");
+        c.Video.RenderizadorModerno = true;
         Opcoes opcoes = Opcoes.Ler(new[] { "--sem-janela", "--escala-interna", "3" });
         opcoes.AplicarConfiguracao(c);
         Assert.That(c.Video.EscalaInterna, Is.EqualTo(3));
-        Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--escala-interna", "5" }));
+        Opcoes oito = Opcoes.Ler(new[] { "--sem-janela", "--escala-interna", "8" });
+        oito.AplicarConfiguracao(c);
+        Assert.That(c.Video.EscalaInterna, Is.EqualTo(8));
+        Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--escala-interna", "9" }));
+        FF1.Psx.Gpu.ConfigurarEscalaInterna(12);
+        Assert.That(FF1.Psx.Gpu.EscalaInterna, Is.EqualTo(FF1.Psx.Gpu.EscalaInternaMaxima));
+        FF1.Psx.Gpu.ConfigurarEscalaInterna(1);
     }
 
     [Test]
