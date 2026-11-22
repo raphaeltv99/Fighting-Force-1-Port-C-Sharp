@@ -12,6 +12,8 @@
 !/.continue/
 !/.github/
 !/C#FF1/
+!/.dockerignore
+!/servidor/
 
 # Dentro de C#FF1: dados e código gerados ficam de fora
 /C#FF1/dados/

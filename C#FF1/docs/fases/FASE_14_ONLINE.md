@@ -257,16 +257,16 @@ e migrado para `FF1.Rede`. O transporte UDP direto sai.
 
 | Campo | Valor |
 |---|---|
-| Base Directory | `/C#FF1/src` |
-| Dockerfile Location | `/FF1.Servidor/Dockerfile` |
+| Base Directory | `/` (o Coolify recusa `#` no Base Directory: "The base directory field format is invalid") |
+| Dockerfile Location | `/servidor/Dockerfile` |
 | Ports Exposes | `8080` |
 | Domains | `https://ff1.signa-app.net` |
 | Watch Paths | `C#FF1/src/FF1.Servidor/**` e, em outra linha, `C#FF1/src/FF1.Rede/**` |
 
    - Sem Watch Paths, o Coolify republicaria a cada push do jogo, o que é inofensivo mas desnecessário.
-   - Se o `#` de `C#FF1` der problema no build: Base Directory `/` e Dockerfile Location
-     `/C#FF1/src/FF1.Servidor/Dockerfile`. Nesse caso os `COPY` do Dockerfile precisam do prefixo
-     `C#FF1/src/` (peça o ajuste).
+   - `servidor/Dockerfile` (na raiz) usa a raiz do repositório como contexto e o `.dockerignore` da raiz deixa
+     entrar só `FF1.Rede`, `FF1.Servidor` e o `Directory.Build.props`. O `C#FF1/src/FF1.Servidor/Dockerfile`
+     continua servindo para o build local com contexto em `C#FF1/src`.
 5. **Healthcheck:** ligado, caminho `/saude`, porta 8080.
 6. **Variáveis de ambiente:** opcionais; os padrões servem. Por exemplo `Servidor__MaxSalas=500`,
    `Servidor__AtrasoEntrada=4`, `Servidor__ExpiracaoSalaSemPar=00:10:00`.

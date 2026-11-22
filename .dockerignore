@@ -1,0 +1,9 @@
+# Contexto do build do servidor (servidor/Dockerfile) é a raiz do repositório.
+# Exclui tudo e libera só o que o servidor precisa: nada do jogo entra na imagem.
+*
+!servidor/Dockerfile
+!C#FF1/src/Directory.Build.props
+!C#FF1/src/FF1.Rede/
+!C#FF1/src/FF1.Servidor/
+**/bin/
+**/obj/
