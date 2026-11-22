@@ -8,7 +8,9 @@ namespace FF1.App;
 public enum ResultadoLauncher
 {
     Jogar,
-    Sair
+    Sair,
+    /// <summary>T14.5: sala pareada; a sessão está em LauncherRaylib.TomarSessaoOnline().</summary>
+    JogarOnline
 }
 
 public sealed class GuardaEscapeLauncher
@@ -33,7 +35,7 @@ public static class LauncherRaylib
         "TECLADO E GAMEPADS DOS JOGADORES",
         "JANELA, PROPORCAO, ESCALA E FILTRO",
         "PERFIS E CARTOES DE MEMORIA VIRTUAIS",
-        "PARTIDA PARA DOIS JOGADORES — EXPERIMENTAL",
+        "DOIS JOGADORES PELA INTERNET, COM CODIGO DE SALA",
         "VERSAO, DADOS DO JOGO E ESTADO DA PLATAFORMA",
         "FECHAR O LAUNCHER"
     };
@@ -46,6 +48,29 @@ public static class LauncherRaylib
     }
 
     private static bool _temDadosDesenvolvimento;
+    private static SessaoOnline? _sessaoOnline;
+
+    /// <summary>T14.5: pasta C#FF1/dados (desenvolvimento), para ler o GAME.EXE quando não há imagem escolhida.</summary>
+    public static string PastaDados { get; set; } = string.Empty;
+
+    /// <summary>T14.5: aviso da última partida online (ex.: "O outro jogador saiu"); a seção ONLINE abre com ele.</summary>
+    public static string? AvisoOnline { get; set; }
+
+    /// <summary>A sessão pareada na seção ONLINE (depois de ResultadoLauncher.JogarOnline).</summary>
+    public static SessaoOnline? TomarSessaoOnline()
+    {
+        SessaoOnline? sessao = _sessaoOnline;
+        _sessaoOnline = null;
+        return sessao;
+    }
+
+    private static FF1.Rede.Identidade IdentidadeParaOnline(ConfiguracaoUsuario configuracao)
+    {
+        ResultadoDisco estado = EstadoParaJogar(configuracao, _temDadosDesenvolvimento);
+        if (!estado.PodeJogar)
+            throw new FF1.Psx.Cd.DiscoNaoSuportadoException("Escolha a imagem do disco na seção DISCO antes de jogar online.");
+        return IdentidadeLocal.Calcular(configuracao.Disco.Caminho.Length > 0 ? configuracao.Disco.Caminho : null, PastaDados);
+    }
 
     /// <summary>T13.3: há de onde ler o jogo? Com imagem escolhida, ela tem de ser válida.</summary>
     internal static ResultadoDisco EstadoParaJogar(ConfiguracaoUsuario configuracao, bool temDadosDesenvolvimento)
@@ -101,6 +126,16 @@ public static class LauncherRaylib
 
             int selecionada = Math.Max(0, Array.FindIndex(Secoes,
                 s => s.StartsWith(configuracao.UltimaSecao, StringComparison.OrdinalIgnoreCase)));
+            // T14.5: voltando de uma partida online, a seção ONLINE abre direto com o motivo do fim.
+            if (AvisoOnline != null && captura == null)
+            {
+                string aviso = AvisoOnline;
+                AvisoOnline = null;
+                selecionada = 5;
+                _sessaoOnline = EditorOnlineRaylib.Executar(configuracao.Online, () => IdentidadeParaOnline(configuracao), aviso);
+                if (_sessaoOnline != null)
+                    return ResultadoLauncher.JogarOnline;
+            }
             float animacaoPainel = 0;
             float tempo = 0;
             int quadrosDesenhados = 0;
@@ -193,7 +228,9 @@ public static class LauncherRaylib
                     }
                     if (selecionada == 5)
                     {
-                        EditorOnlineRaylib.Executar(configuracao.Online);
+                        _sessaoOnline = EditorOnlineRaylib.Executar(configuracao.Online, () => IdentidadeParaOnline(configuracao));
+                        if (_sessaoOnline != null)
+                            return ResultadoLauncher.JogarOnline;
                         guardaEscape.Bloquear();
                         animacaoPainel = configuracao.ReduzirMovimento ? 0 : 1;
                         continue;
@@ -323,7 +360,7 @@ public static class LauncherRaylib
             2 => new[] { "JOGADOR 1: TECLADO + GAMEPAD 0", "JOGADOR 2: GAMEPAD 1", "MAPEAMENTO CONFIGURAVEL" },
             3 => new[] { "SAIDA: 1280 × 720", "PROPORCAO: 4:3 ORIGINAL", "FILTRO: NEAREST" },
             4 => new[] { "PERFIL: PADRAO", "CARTAO 1: ATIVO", "BACKUP ANTES DE SOBRESCREVER" },
-            5 => new[] { "MODO: PONTO A PONTO", "SINCRONIZACAO: ENTRADAS", "STATUS: AINDA NAO CONECTADO" },
+            5 => new[] { "CRIAR SALA OU ENTRAR COM O CODIGO", "MODOS: CLASSICO E MODIFICADO", "SERVIDOR: " + ServidorCurto(configuracao.Online.Servidor) },
             6 => new[] { "PORTE: MODO NATIVO", ".NET 8 + RAYLIB", "F8 ALTERNA MOVIMENTO REDUZIDO" },
             _ => new[] { "A CONFIGURACAO SERA SALVA", "NENHUM SAVE SERA ALTERADO" }
         };
@@ -333,6 +370,9 @@ public static class LauncherRaylib
             y += (int)(25 * escala);
         }
     }
+
+    private static string ServidorCurto(string endereco) =>
+        Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri) ? uri.Host.ToUpperInvariant() : "PADRAO";
 
     private static Rectangle AreaItem(int indice, float escalaUsuario)
     {

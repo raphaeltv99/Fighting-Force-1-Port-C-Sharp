@@ -302,6 +302,39 @@ e migrado para `FF1.Rede`. O transporte UDP direto sai.
 - Mesma verificação nos modos Clássico e Modificado (widescreen ligado nos dois).
 - Regra 2.
 
+**Feito (2026-11-22), falta a verificação com o disco:**
+- **`FF1.Rede/ClienteSala.cs`:**
+  - `ClienteSala`: WebSocket com uma tarefa que lê para um canal e outra que envia o que o jogo enfileira, então o
+    laço do jogo nunca espera a rede para enviar. Falhas viram mensagens em português.
+  - `EnderecoServidor`: valida `ws://`/`wss://`, deriva o `/saude` (`wss://.../sala` → `https://.../saude`) e testa.
+- **`FF1.App/SessaoOnline.cs`:**
+  - `PreparacaoOnline`: em segundo plano, lê o `GAME.EXE` do disco escolhido para a identidade, conecta, cria ou
+    entra, manda `Ping` a cada 5 s enquanto espera e entrega a `SessaoOnline` no `Pareado`.
+  - `SessaoOnline` (implementa `IEntradasSincronizadas`, nova em `FF1.Psx`): a cada VBlank agenda os botões
+    locais, envia o lote (no mínimo 6 ms entre lotes, para a velocidade máxima sem janela não estourar o limite
+    de mensagens do servidor) e espera as duas entradas. Depois de 300 ms de espera a janela mostra "Aguardando
+    o outro jogador... (ping X ms)". Sem resposta por 10 s (30 s antes da primeira entrada do outro), encerra.
+  - `OutroSaiu` só encerra quando falta uma entrada: os quadros que o outro já tinha mandado são usados.
+  - Hash da RAM (o mesmo de `--hash-quadros`) a cada 30 quadros, menos nos quadros forçados.
+- **`JanelaComRoteiro.Sincronizadas`:** no jogo online, `ProcessarEventos` chama o lockstep e `LerBotoes(0/1)` vem
+  dele; as duas portas contam como conectadas nos dois PCs. A entrada local é a porta 0 deste PC (ou o roteiro).
+- **Boot com sessão:** exige o modo nativo e recusa save states; relógio por quadro; cartões numa pasta
+  temporária vazia (apagada no fim); save states desligados; widescreen pelo modo da sala. Numa sala
+  Modificada sem a GPU, o widescreen fica ligado na RAM (para igualar ao outro) e a imagem sai esticada, com
+  aviso no log. Fechar a janela manda `Saida`; quem fica recebe o motivo.
+- **Linha de comando:** `--online-criar classico|modificado`, `--online-entrar CODIGO`, `--online-servidor URL`,
+  `--online-codigo-arquivo ARQ` (grava o código, para o roteiro de teste).
+- **`ferramentas/testar_online.ps1`:** sobe o servidor local, roda duas instâncias sem janela (jogador 1 com
+  `fase1.txt`, jogador 2 com `roteiros/online_jogador2.txt`) e compara os hashes de RAM quadro a quadro.
+- **Protótipo da fase 10 removido:** `Netplay.cs`, `NetplayTests` e o teste de TCP do `ConfiguracaoTests`.
+- **Testes (`OnlineTests`, com o servidor real em porta local):**
+  - lockstep de 900 quadros: os dois veem as mesmas entradas, com o atraso certo;
+  - dessincronia avisada aos dois com o quadro; saída do outro; tempo limite;
+  - erros em português (sala inexistente, código inválido, disco ou versão diferentes, sem disco, servidor fora);
+  - a janela lê as duas portas do lockstep.
+- **Falta (precisa do disco, que este ambiente não tem):** `testar_online.ps1` com 20000 quadros nos dois modos
+  e a regra 2.
+
 ## T14.5 — Launcher: seção ONLINE
 
 **Passos:**
@@ -319,6 +352,25 @@ e migrado para `FF1.Rede`. O transporte UDP direto sai.
 - Testes de configuração e do fluxo, com servidor local.
 - Capturas das telas: criar, código, aguardando, pareado e erro.
 - Regra 2.
+
+**Feito (2026-11-22):**
+- **`EditorOnlineRaylib.cs`** (substitui a tela EXPERIMENTAL de IP e porta):
+  - **CRIAR SALA:** esquerda/direita escolhe Clássico ou Modificado; ENTER cria. A tela mostra o código grande,
+    "C copia o código", o modo e o ping, com ESC para cancelar (a sala fecha no servidor).
+  - **ENTRAR NA SALA:** digitar ou colar (CTRL+V) o código; letras fora do alfabeto são ignoradas.
+  - **SERVIDOR:** padrão `wss://ff1.signa-app.net/sala`; digitar ou colar outro, DELETE volta ao padrão e ENTER
+    testa pelo `/saude`.
+  - **ESTADO:** conectando, aguardando, pareado ou o erro do servidor em português.
+  - Tudo escala com a janela (de 960×540 a 4K).
+- **`FluxoOnline`:** o estado da tela sem Raylib, testado sem janela.
+- **Launcher:** ao parear, devolve `JogarOnline` e o jogo abre com a sessão. Quando a partida acaba, a seção ONLINE
+  reabre com o motivo (o outro saiu, dessincronia, tempo esgotado).
+- **`ConfiguracaoOnline`:** `Servidor`, `UltimoModo` e `UltimoCodigo`. Uma configuração antiga do protótipo carrega
+  sem erro.
+- **Capturas:** `FF1.App --capturar-online menu|entrar|codigo|pareado|erro|fim ARQUIVO LARGURA ALTURA`.
+- **Testes:** fluxo da tela (código digitado e colado, modo, servidor inválido e padrão), criar, entrar e cancelar com
+  o servidor local, configuração antiga.
+- O "EXP." do menu continua até a T14.6.
 
 ## T14.6 — Teste real pela internet
 

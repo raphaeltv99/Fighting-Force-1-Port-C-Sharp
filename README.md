@@ -33,7 +33,7 @@ texturas HD e controles configuráveis).
 | Modo nativo, sem interpretador (padrão) | Concluído (fase 11) |
 | Melhorias visuais (GPU, 8x, widescreen, 60 FPS, texturas HD) | Concluído (fase 12) |
 | Distribuição: o jogador só fornece a imagem do disco | Concluído (fase 13) |
-| Jogo online com salas | Em andamento (fase 14): o [servidor](C%23FF1/src/FF1.Servidor/README.md) está pronto e publicado em `ff1.signa-app.net`; a sessão online dentro do jogo e a tela ONLINE do launcher ainda faltam |
+| Jogo online com salas | Em andamento (fase 14): o [servidor](C%23FF1/src/FF1.Servidor/README.md) está publicado em `ff1.signa-app.net`, e o jogo e a tela ONLINE do launcher já criam e entram nas salas; falta o teste real entre duas redes (T14.6) |
 
 O andamento tarefa por tarefa fica em [`C#FF1/PROGRESSO.md`](C%23FF1/PROGRESSO.md).
 
@@ -220,6 +220,13 @@ curto (5 letras), a outra digita o código e o jogo começa.
   dois; hoje só o widescreen). Opções de apresentação são livres para cada um.
 - **Dessincronia nunca passa em silêncio:** se os hashes do mesmo quadro diferirem, a partida para e os dois veem o
   quadro.
+
+**Como jogar:** no launcher, seção ONLINE. Quem cria escolhe o modo em **CRIAR SALA** (esquerda/direita) e aperta
+ENTER; aparece o código grande (C copia). O outro jogador digita ou cola o código em **ENTRAR NA SALA** e aperta
+ENTER. Os dois jogos abrem juntos; cada um joga com o próprio controle (o jogador 1 da seção CONTROLES). Quem criou
+é o jogador 1 no jogo e quem entrou é o jogador 2 (aperte START na hora de entrar na partida). Os dois precisam do
+mesmo pacote do programa e do mesmo disco. Na linha de comando: `--online-criar classico|modificado` e
+`--online-entrar CODIGO` (com `--online-servidor` para outro servidor).
 
 O servidor está documentado em [`C#FF1/src/FF1.Servidor/README.md`](C%23FF1/src/FF1.Servidor/README.md) e o
 plano completo em [`C#FF1/docs/fases/FASE_14_ONLINE.md`](C%23FF1/docs/fases/FASE_14_ONLINE.md).

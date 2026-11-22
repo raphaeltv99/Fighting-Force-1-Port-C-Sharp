@@ -23,6 +23,21 @@ Como jogar
    caminho do arquivo e aperte CTRL+V nessa tela). A tela confirma se a imagem foi reconhecida.
 3. Volte (ESC) e escolha JOGAR.
 
+Jogar online (dois jogadores pela internet)
+-------------------------------------------
+Não precisa configurar IP, porta nem roteador. Os dois precisam deste mesmo pacote e do mesmo disco.
+1. Quem cria: launcher, ONLINE, CRIAR SALA. Escolha o modo com ESQUERDA/DIREITA e aperte ENTER.
+   - CLASSICO: o jogo como no PlayStation.
+   - MODIFICADO: widescreen 16:9 ligado nos dois.
+   Aparece um código de 5 letras (C copia). Passe o código para o outro jogador.
+2. Quem entra: launcher, ONLINE, ENTRAR NA SALA. Digite (ou cole com CTRL+V) o código e aperte ENTER.
+3. O jogo abre nos dois PCs. Quem criou é o jogador 1 e quem entrou é o jogador 2 (aperte START para
+   entrar na partida). Cada um usa o próprio teclado ou gamepad, o do jogador 1 da seção CONTROLES.
+- Resolução, filtros, 60 FPS e texturas HD ficam à escolha de cada um.
+- Os saves e os save states ficam desligados na partida online (os dois começam com cartões vazios).
+- Se a internet de alguém travar, o jogo espera e mostra "Aguardando o outro jogador". Fechar a janela
+  encerra a partida para os dois; o launcher mostra o motivo.
+
 Teclas no jogo (padrão)
 -----------------------
 - Setas: mover. Enter ou ESC: START (abre o menu do jogo).

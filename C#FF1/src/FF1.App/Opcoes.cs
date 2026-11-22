@@ -44,8 +44,19 @@ public sealed class Opcoes
     public string? Disco { get; private set; }
     private bool _discoExplicito;
     public long CapturarNoQuadro { get; private set; }
+    /// <summary>T14.4: partida online pareada (launcher ou --online-*); null no jogo local.</summary>
+    public SessaoOnline? Online { get; set; }
+    /// <summary>T14.4: --online-criar classico|modificado (linha de comando e testes de ponta a ponta).</summary>
+    public FF1.Rede.ModoSala? OnlineCriar { get; private set; }
+    /// <summary>T14.4: --online-entrar CODIGO.</summary>
+    public string? OnlineEntrar { get; private set; }
+    /// <summary>T14.4: --online-servidor wss://.../sala (padrão: o da configuração).</summary>
+    public string? OnlineServidor { get; private set; }
+    /// <summary>T14.4: --online-codigo-arquivo: grava ali o código da sala criada (para o roteiro de teste).</summary>
+    public string? OnlineCodigoArquivo { get; private set; }
+    public bool PedeOnline => OnlineCriar != null || OnlineEntrar != null;
 
-    public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0
+    public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0 && !PedeOnline
         && ArquivoEntrada == null && GravarEntrada == null && Verificar == null
         && !VerificarFeitas && HashQuadros == null;
 
@@ -228,6 +239,28 @@ public sealed class Opcoes
                 case "--relogio-por-quadro":
                     opcoes.RelogioPorQuadro = true;
                     break;
+                case "--online-criar":
+                    string modoSala = ObterValor(args, ref i, argumento).ToLowerInvariant();
+                    opcoes.OnlineCriar = modoSala switch
+                    {
+                        "classico" => FF1.Rede.ModoSala.Classico,
+                        "modificado" => FF1.Rede.ModoSala.Modificado,
+                        _ => throw new ArgumentException($"Modo de sala inválido: {modoSala}. Use classico ou modificado.")
+                    };
+                    break;
+                case "--online-entrar":
+                    opcoes.OnlineEntrar = FF1.Rede.CodigoSala.Normalizar(ObterValor(args, ref i, argumento));
+                    if (!FF1.Rede.CodigoSala.Valido(opcoes.OnlineEntrar))
+                        throw new ArgumentException($"Código de sala inválido: {opcoes.OnlineEntrar}.");
+                    break;
+                case "--online-servidor":
+                    opcoes.OnlineServidor = ObterValor(args, ref i, argumento);
+                    if (!FF1.Rede.EnderecoServidor.Valido(opcoes.OnlineServidor))
+                        throw new ArgumentException("--online-servidor espera ws://... ou wss://.../sala.");
+                    break;
+                case "--online-codigo-arquivo":
+                    opcoes.OnlineCodigoArquivo = Path.GetFullPath(ObterValor(args, ref i, argumento));
+                    break;
                 case "--hash-quadros":
                     opcoes.HashQuadros = ObterValor(args, ref i, argumento);
                     break;
@@ -246,6 +279,10 @@ public sealed class Opcoes
             throw new ArgumentException("--catalogar-texturas requer uma janela.");
         if (opcoes.CapturarInterna != null && opcoes.SemJanela)
             throw new ArgumentException("--capturar-interna requer uma janela.");
+        if (opcoes.OnlineCriar != null && opcoes.OnlineEntrar != null)
+            throw new ArgumentException("Use --online-criar ou --online-entrar, não os dois.");
+        if (opcoes.PedeOnline && (opcoes.Modo != "nativo" || opcoes.PedidosEstado.Count > 0))
+            throw new ArgumentException("O jogo online exige o modo nativo e não aceita save states.");
         if ((opcoes.CapturarTela != null || opcoes.CapturarInterna != null) && opcoes.CapturarNoQuadro == 0)
             opcoes.CapturarNoQuadro = opcoes.Quadros > 0 ? opcoes.Quadros : 1;
 

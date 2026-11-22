@@ -1,0 +1,20 @@
+# T14.4 — entradas do jogador 2 no teste online de ponta a ponta (ferramentas/testar_online.ps1).
+# Quadro e botões em hexadecimal, como os outros roteiros. START para entrar na partida depois que o
+# jogador 1 (fase1.txt) começa a fase, depois anda e bate.
+0	0000
+15000	0008
+15010	0000
+15400	0020
+15600	0000
+15700	8000
+15710	0000
+15740	8000
+15750	0000
+15780	4000
+15790	0000
+16000	0090
+16200	0000
+16300	8000
+16310	0000
+16340	8000
+16350	0000

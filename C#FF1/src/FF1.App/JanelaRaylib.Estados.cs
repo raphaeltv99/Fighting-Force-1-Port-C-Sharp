@@ -41,6 +41,24 @@ public sealed partial class JanelaRaylib
     private static KeyboardKey Tecla(string nome) =>
         Enum.TryParse(nome, true, out KeyboardKey tecla) ? tecla : KeyboardKey.Null;
 
+    /// <summary>T14.4: enquanto o quadro espera o outro jogador, a janela segue viva com o aviso no centro.</summary>
+    public void DesenharEspera(string texto)
+    {
+        texto = SemAcentos(texto);
+        int tamanho = Math.Max(18, GetScreenHeight() / 30);
+        int largura = MeasureText(texto, tamanho);
+        BeginDrawing();
+        ClearBackground(Color.Black);
+        DrawRectangle(0, GetScreenHeight() / 2 - tamanho, GetScreenWidth(), tamanho * 2, new Color(0, 0, 0, 200));
+        DrawText(texto, (GetScreenWidth() - largura) / 2, GetScreenHeight() / 2 - tamanho / 2, tamanho, Color.White);
+        EndDrawing();
+    }
+
+    private static string SemAcentos(string texto) =>
+        new(texto.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c)
+                != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
+
     private void DesenharMensagem()
     {
         if (_mensagem == null) return;
