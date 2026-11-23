@@ -12,7 +12,8 @@ Do que você precisa
 - Windows 10 ou 11, 64 bits. Não é preciso instalar o .NET: ele já vem junto.
 - Uma placa de vídeo com OpenGL 3.3 (praticamente qualquer uma dos últimos 10 anos).
 - A imagem do seu disco do Fighting Force, versão americana (SLUS-00433), em .cue + .bin.
-  O formato Redump (um .bin por faixa) e o de .bin único funcionam.
+  O formato Redump (um .bin por faixa) e o de .bin/.img único funcionam, também compactados
+  em .ecm (por exemplo, .cue + .img.ecm).
   Uma imagem .iso não serve: ela não guarda os setores completos do PlayStation nem as faixas
   de música.
 

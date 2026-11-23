@@ -75,7 +75,7 @@ public static class DialogoArquivo
                 {
                     lStructSize = Marshal.SizeOf<OpenFileName>(),
                     hwndOwner = janelaDona,
-                    lpstrFilter = "Imagem do disco (*.cue;*.bin)\0*.cue;*.bin\0Todos os arquivos (*.*)\0*.*\0\0",
+                    lpstrFilter = "Imagem do disco (*.cue;*.bin;*.img;*.ecm)\0*.cue;*.bin;*.img;*.ecm\0Todos os arquivos (*.*)\0*.*\0\0",
                     nFilterIndex = 1,
                     lpstrFile = buffer,
                     nMaxFile = TamanhoBuffer,
@@ -105,7 +105,7 @@ public static class DialogoArquivo
             UseShellExecute = false,
         };
         foreach (string a in new[] { "--file-selection", "--title=Escolha a imagem do Fighting Force (.cue)",
-                     "--file-filter=Imagem do disco | *.cue *.bin", "--file-filter=Todos | *" })
+                     "--file-filter=Imagem do disco | *.cue *.bin *.img *.ecm", "--file-filter=Todos | *" })
             inicio.ArgumentList.Add(a);
         if (!string.IsNullOrEmpty(pastaInicial)) inicio.ArgumentList.Add($"--filename={pastaInicial.TrimEnd('/')}/");
         try

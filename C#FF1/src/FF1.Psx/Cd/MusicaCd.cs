@@ -8,7 +8,7 @@ public static class MusicaCd
     private const int QuadrosPorSetor = 588;
     private const int BytesPorQuadro = 4;
     private static ImagemCd _imagem;
-    private static FileStream _stream;
+    private static Stream _stream;
     private static TrilhaCd _trilhaAberta;
     private static int _lbaAtual;
     private static int _quadroNoSetor;
@@ -194,7 +194,7 @@ public static class MusicaCd
             return;
 
         _stream?.Dispose();
-        _stream = new FileStream(trilha.Caminho, FileMode.Open, FileAccess.Read, FileShare.Read);
+        _stream = ArquivoImagem.Abrir(trilha.Caminho);
         _trilhaAberta = trilha;
     }
 

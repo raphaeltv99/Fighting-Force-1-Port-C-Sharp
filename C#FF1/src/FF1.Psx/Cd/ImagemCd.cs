@@ -11,7 +11,7 @@ public sealed partial class ImagemCd : IDisposable
     private const int BytesSetor = 2352;
     private const int BytesDados = 2048;
     private const int DeslocamentoDados = 24;
-    private readonly FileStream _dados;
+    private readonly Stream _dados;
     private readonly int _setoresDados;
     private bool _disposed;
 

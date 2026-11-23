@@ -31,9 +31,12 @@ public static class EditorDiscoRaylib
         string caminho = texto.Trim().Trim('"').Trim();
         if (caminho.Length == 0) return string.Empty;
         caminho = Path.GetFullPath(caminho);
-        if (Path.GetExtension(caminho).Equals(".bin", StringComparison.OrdinalIgnoreCase))
+        string extensao = Path.GetExtension(caminho).ToLowerInvariant();
+        if (extensao is ".bin" or ".img" or ".ecm")
         {
-            string cue = Path.ChangeExtension(caminho, ".cue");
+            // .img.ecm / .bin.ecm: o .cue tem o nome sem o .ecm.
+            string semEcm = extensao == ".ecm" ? caminho[..^4] : caminho;
+            string cue = Path.ChangeExtension(semEcm, ".cue");
             if (File.Exists(cue)) return cue;
         }
         return caminho;
@@ -124,7 +127,7 @@ public static class EditorDiscoRaylib
                 "- clique em PROCURAR (ou CTRL+O) e escolha o arquivo .cue do disco;",
                 "- ou arraste o arquivo .cue (ou o .bin) para esta janela;",
                 "- ou copie o caminho do arquivo e aperte CTRL+V aqui.",
-                "Formatos: .cue com um ou varios .bin (como o Redump) e .bin sozinho (sem musica).",
+                "Formatos: .cue com .bin/.img (tambem .ecm) e .bin sozinho (sem musica).",
                 ".iso nao serve: nao guarda os setores completos nem as musicas do CD.",
             })
             {
