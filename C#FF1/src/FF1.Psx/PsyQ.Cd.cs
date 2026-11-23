@@ -88,7 +88,7 @@ public static partial class PsyQ
             case 0x13:
                 EscreverByteSeValido(resultado, 0, StatusCd());
                 EscreverByteSeValido(resultado, 1, ImagemCd.ParaBcd(1));
-                EscreverByteSeValido(resultado, 2, ImagemCd.ParaBcd(ObterImagem().Trilhas.Count));
+                EscreverByteSeValido(resultado, 2, ImagemCd.ParaBcd(UltimaFaixa()));
                 break;
             case 0x14:
                 EscreverPosicaoTrilha(parametro, resultado);
@@ -124,8 +124,7 @@ public static partial class PsyQ
         IReadOnlyList<TrilhaCd> trilhas = ObterImagem().Trilhas;
         // loc[0]: o original faz GetTN e depois GetTD(0) no MESMO buffer de resposta, então o que
         // fica em loc[0] é a posição do FIM do disco (lead-out), em minuto/segundo, setor 0.
-        TrilhaCd ultima = trilhas[trilhas.Count - 1];
-        var (minFim, segFim, _) = ImagemCd.LbaParaMsf(ultima.LbaArquivo + ultima.Setores);
+        var (minFim, segFim, _) = ImagemCd.LbaParaMsf(FimDoDisco());
         Mem.W8(localizacao, ImagemCd.ParaBcd(minFim));
         Mem.W8(unchecked(localizacao + 1), ImagemCd.ParaBcd(segFim));
         Mem.W8(unchecked(localizacao + 2), 0);
@@ -141,8 +140,34 @@ public static partial class PsyQ
             Mem.W8(unchecked(entrada + 2), 0);
         }
 
+        // T13.2: imagem sem música: as faixas 2..27 do original entram no sumário como faixas virtuais
+        // (silenciosas), para o jogo pedir e conferir cada música como no disco de verdade.
+        if (MusicaCd.SemMusica)
+        {
+            for (int numero = 2; numero <= MusicaCd.FaixasDeAudioDoOriginal + 1; numero++)
+            {
+                uint entrada = unchecked(localizacao + (uint)(numero * 4));
+                var (minuto, segundo, _) = ImagemCd.LbaParaMsf(MusicaCd.LbaFaixaVirtual(numero));
+                Mem.W8(entrada, ImagemCd.ParaBcd(minuto));
+                Mem.W8(unchecked(entrada + 1), ImagemCd.ParaBcd(segundo));
+                Mem.W8(unchecked(entrada + 2), 0);
+            }
+            return MusicaCd.FaixasDeAudioDoOriginal + 1;
+        }
+
         return trilhas.Count;
     }
+
+    private static int FimDoDisco()
+    {
+        if (MusicaCd.SemMusica)
+            return MusicaCd.LbaFaixaVirtual(MusicaCd.FaixasDeAudioDoOriginal + 1) + 75;
+        TrilhaCd ultima = ObterImagem().Trilhas[^1];
+        return ultima.LbaArquivo + ultima.Setores;
+    }
+
+    private static int UltimaFaixa() =>
+        MusicaCd.SemMusica ? MusicaCd.FaixasDeAudioDoOriginal + 1 : ObterImagem().Trilhas.Count;
 
     [Ps1(0x80073058)]
     public static int CdMix(uint atv)
@@ -239,9 +264,15 @@ public static partial class PsyQ
         if (parametro == 0)
             throw new ArgumentOutOfRangeException(nameof(parametro));
         int numeroTrilha = ImagemCd.DeBcd(Mem.U8(parametro));
-        TrilhaCd trilha = ObterImagem().Trilhas.FirstOrDefault(item => item.Numero == numeroTrilha)
-            ?? throw new ArgumentOutOfRangeException(nameof(parametro), $"Trilha inexistente: {numeroTrilha}.");
-        var (minuto, segundo, quadro) = ImagemCd.LbaParaMsf(trilha.LbaInicio);
+        int lbaTrilha;
+        if (numeroTrilha == 0)
+            lbaTrilha = FimDoDisco();   // GetTD(0) = fim do disco (lead-out), como usa o CdGetToc2 original
+        else if (MusicaCd.SemMusica && numeroTrilha >= 2 && numeroTrilha <= UltimaFaixa())
+            lbaTrilha = MusicaCd.LbaFaixaVirtual(numeroTrilha);
+        else
+            lbaTrilha = (ObterImagem().Trilhas.FirstOrDefault(item => item.Numero == numeroTrilha)
+                ?? throw new ArgumentOutOfRangeException(nameof(parametro), $"Trilha inexistente: {numeroTrilha}.")).LbaInicio;
+        var (minuto, segundo, quadro) = ImagemCd.LbaParaMsf(lbaTrilha);
         EscreverByteSeValido(resultado, 0, StatusCd());
         EscreverByteSeValido(resultado, 1, ImagemCd.ParaBcd(minuto));
         EscreverByteSeValido(resultado, 2, ImagemCd.ParaBcd(segundo));
@@ -251,6 +282,23 @@ public static partial class PsyQ
     private static void EscreverLocalizacaoAtual(uint parametro, uint resultado)
     {
         int lba = MusicaCd.PosicaoLba;
+        if (MusicaCd.SemMusica && !ObterImagem().Trilhas.Any(item => lba >= item.LbaArquivo && lba < item.LbaArquivo + item.Setores))
+        {
+            // T13.2: imagem sem música, tocando em silêncio: a faixa virtual onde o CD parou (0 se o
+            // jogo pediu uma posição fora do sumário). A posição não anda, então o relativo é 0.
+            int numero = MusicaCd.FaixaVirtual(lba);
+            var (m, s, f) = ImagemCd.LbaParaMsf(Math.Max(lba, 0));
+            int relativo = numero == 0 ? 0 : lba - MusicaCd.LbaFaixaVirtual(numero);
+            byte[] silencio =
+            {
+                ImagemCd.ParaBcd(numero), ImagemCd.ParaBcd(1),
+                ImagemCd.ParaBcd(relativo / 4500), ImagemCd.ParaBcd(relativo / 75 % 60), ImagemCd.ParaBcd(relativo % 75),
+                ImagemCd.ParaBcd(m), ImagemCd.ParaBcd(s), ImagemCd.ParaBcd(f)
+            };
+            for (int i = 0; i < silencio.Length; i++)
+                Mem.W8(unchecked(resultado + (uint)i), silencio[i]);
+            return;
+        }
         TrilhaCd trilha = ObterImagem().Trilhas
             .LastOrDefault(item => lba >= item.LbaArquivo && lba < item.LbaArquivo + item.Setores)
             ?? throw new InvalidOperationException($"A posição atual não pertence a uma trilha: LBA {lba}.");

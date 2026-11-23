@@ -44,10 +44,45 @@ public static class MusicaCd
         _quadroNoSetor = 0;
     }
 
+    /// <summary>
+    /// T13.2: faixas de música do disco original (o .cue da fase 1 tem 27 faixas: dados + 26 de áudio).
+    /// Numa imagem só de dados, essas faixas existem só no sumário (TOC) e "tocam" em silêncio.
+    /// </summary>
+    public const int FaixasDeAudioDoOriginal = 26;
+
+    /// <summary>A imagem não tem faixas de música (um .bin só de dados).</summary>
+    public static bool SemMusica => _imagem != null && _imagem.FaixasDeAudio == 0;
+
+    /// <summary>
+    /// Imagem sem música: posição da faixa virtual 2..27. O GetTD do CD só devolve minuto e segundo,
+    /// então cada faixa virtual começa num segundo inteiro, depois do fim da trilha de dados.
+    /// </summary>
+    public static int LbaFaixaVirtual(int numero)
+    {
+        if (numero < 2 || numero > FaixasDeAudioDoOriginal + 1)
+            throw new ArgumentOutOfRangeException(nameof(numero));
+        return (PrimeiroSegundoVirtual() + numero - 2) * 75 - 150;
+    }
+
+    /// <summary>Imagem sem música: número da faixa virtual que contém o LBA, ou 0 se nenhuma.</summary>
+    public static int FaixaVirtual(int lba)
+    {
+        if (!SemMusica || lba < 0) return 0;
+        int numero = (lba + 150) / 75 - PrimeiroSegundoVirtual() + 2;
+        return numero >= 2 && numero <= FaixasDeAudioDoOriginal + 1 ? numero : 0;
+    }
+
+    private static int PrimeiroSegundoVirtual()
+    {
+        TrilhaCd dados = _imagem.Trilhas[0];
+        return (dados.LbaArquivo + dados.Setores + 150 + 74) / 75;
+    }
+
     public static void Tocar(int lba)
     {
-        // T13.2: imagem sem as faixas de música (um .bin só de dados): o jogo segue em silêncio.
-        if (SemFaixa(lba)) { _lbaAtual = lba; _quadroNoSetor = 0; _tocando = false; _pausado = false; return; }
+        // T13.2: imagem sem as faixas de música (um .bin só de dados): o CD "toca" em silêncio, sem sair
+        // do lugar. O estado de tocando importa: o jogo espera o bit de Play no Getstat (FUN_80067670).
+        if (SemFaixa(lba)) { _lbaAtual = lba; _quadroNoSetor = 0; _tocando = true; _pausado = false; return; }
         TrilhaCd trilha = ObterTrilha(lba);
         if (trilha.Numero == 1)
             throw new ArgumentOutOfRangeException(nameof(lba), "A posição selecionada pertence à trilha de dados.");
@@ -60,7 +95,7 @@ public static class MusicaCd
 
     public static void Retomar()
     {
-        if (SemFaixa(_lbaAtual)) return;
+        if (SemFaixa(_lbaAtual)) { _tocando = true; _pausado = false; return; }
         TrilhaCd trilha = ObterTrilha(_lbaAtual);
         if (trilha.Numero == 1)
             throw new InvalidOperationException("A posição selecionada pertence à trilha de dados.");
@@ -91,7 +126,7 @@ public static class MusicaCd
         if (quadros < 0 || quadros > destino.Length / 2)
             throw new ArgumentOutOfRangeException(nameof(quadros));
 
-        if (!_tocando)
+        if (!_tocando || SemFaixa(_lbaAtual))
         {
             Array.Clear(destino, 0, quadros * 2);
             return;

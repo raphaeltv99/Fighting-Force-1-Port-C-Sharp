@@ -34,7 +34,13 @@ public sealed partial class ImagemCd
         if (extensao == ".bin")
         {
             string cue = Path.ChangeExtension(completo, ".cue");
-            return File.Exists(cue) ? AbrirCue(cue) : AbrirBinSozinho(completo);
+            if (File.Exists(cue)) return AbrirCue(cue);
+            // Layout da extração da fase 1 (C#FF1/dados): DISC01.bin + DISC.cue + audio/TRACKnn.raw.
+            // O DISC.cue cita os .cd cifrados da Collection; as músicas decifradas ficam em audio/.
+            string pasta = Path.GetDirectoryName(completo)!;
+            if (File.Exists(Path.Combine(pasta, "DISC.cue")) && File.Exists(Path.Combine(pasta, "audio", "TRACK02.raw")))
+                return new ImagemCd(completo);
+            return AbrirBinSozinho(completo);
         }
         throw new DiscoNaoSuportadoException($"Formato não suportado: {extensao}. Use o arquivo .cue (ou .bin) do disco.");
     }
