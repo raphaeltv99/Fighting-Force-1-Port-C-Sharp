@@ -286,40 +286,55 @@ public class OnlineTests
     }
 
     [Test]
-    public void Fluxo_da_tela_filtra_o_codigo_digitado_e_colado()
+    public void Fluxo_da_tela_tem_abas_e_filtra_o_codigo()
     {
         var config = new ConfiguracaoOnline();
         using var fluxo = new FluxoOnline(config, () => Id);
-        fluxo.Mover(1);
-        Assert.That(fluxo.Item, Is.EqualTo(ItemOnline.EntrarSala));
-        foreach (char c in "k0o7m1L4qXY") fluxo.Teclar(c);
-        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4Q"));
-        fluxo.Apagar();
-        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4"));
-        Assert.That(fluxo.Confirmar(), Is.False);
-        Assert.That(fluxo.EstadoErro, Is.True);
-        Assert.That(fluxo.Preparacao, Is.Null);
-        fluxo.Colar(" k7m-4q ");
-        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4Q"));
+        Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Criar));
 
-        fluxo.Mover(-1);
-        Assert.That(fluxo.Modo, Is.EqualTo(ModoSala.Classico));
+        // Na aba CRIAR, letras não viram código; esquerda/direita na opção troca o modo.
+        fluxo.Teclar('K');
+        Assert.That(fluxo.Codigo, Is.Empty);
+        fluxo.Focar(FocoOnline.Opcao);
         fluxo.Alternar(1);
         Assert.That(config.UltimoModo, Is.EqualTo(ModoSala.Modificado));
+        fluxo.Escolher(ModoSala.Classico);
+        Assert.That(fluxo.Modo, Is.EqualTo(ModoSala.Classico));
 
-        fluxo.Mover(2);
-        Assert.That(fluxo.Item, Is.EqualTo(ItemOnline.Servidor));
+        // Nas abas, esquerda/direita troca de aba.
+        fluxo.Focar(FocoOnline.Abas);
+        fluxo.Alternar(1);
+        Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Entrar));
+        foreach (char c in "k0o7m1L4qXY") fluxo.Teclar(c);
+        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4Q"));
+        Assert.That(fluxo.Foco, Is.EqualTo(FocoOnline.Botao), "código completo leva ao botão ENTRAR");
+        fluxo.Apagar();
+        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4"));
+        fluxo.Entrar();
+        Assert.That(fluxo.EstadoErro, Is.True);
+        Assert.That(fluxo.Preparacao, Is.Null);
+
+        // Colar um código leva para a aba ENTRAR, de qualquer lugar.
+        fluxo.TrocarAba(AbaOnline.Criar);
+        fluxo.Colar(" k7m-4q ");
+        Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Entrar));
+        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4Q"));
+
+        // Servidor: digitar, colar, inválido, DELETE volta ao padrão.
+        fluxo.Focar(FocoOnline.Servidor);
         fluxo.Colar("lixo");
-        Assert.That(fluxo.Confirmar(), Is.False);
-        fluxo.Mover(-2);
-        Assert.That(fluxo.Confirmar(), Is.False);
+        Assert.That(config.Servidor, Is.EqualTo("lixo"));
+        fluxo.Entrar();
         Assert.That(fluxo.Estado, Does.Contain("Endereço do servidor inválido"));
-        fluxo.Mover(2);
+        Assert.That(fluxo.Preparacao, Is.Null);
         fluxo.RestaurarServidor();
         Assert.That(config.Servidor, Is.EqualTo(Protocolo.EnderecoPadrao));
+
+        // A navegação dá a volta.
+        fluxo.Focar(FocoOnline.Testar);
         fluxo.Mover(1);
-        Assert.That(fluxo.Item, Is.EqualTo(ItemOnline.Voltar));
-        Assert.That(fluxo.Confirmar(), Is.True);
+        Assert.That(fluxo.Foco, Is.EqualTo(FocoOnline.Abas));
+        Assert.That(fluxo.Voltar(), Is.True);
     }
 
     [Test]
@@ -330,11 +345,14 @@ public class OnlineTests
         var configB = new ConfiguracaoOnline { Servidor = _ws };
         using var a = new FluxoOnline(configA, () => Id) { PausaAoParear = TimeSpan.Zero };
         using var b = new FluxoOnline(configB, () => Id) { PausaAoParear = TimeSpan.Zero };
-        a.Confirmar();
+        a.CriarSala();
         for (int i = 0; i < 500 && a.Preparacao?.Codigo == null; i++) { a.Atualizar(); await Task.Delay(10); }
         string codigo = a.Preparacao!.Codigo!;
         Assert.That(a.Preparacao.Estado, Is.EqualTo(EstadoPreparacao.AguardandoSegundo));
-        b.Colar(codigo);
+        // Contador da expiração: o servidor dos testes usa o padrão de 10 minutos.
+        Assert.That(a.Preparacao.TempoRestante, Is.GreaterThan(TimeSpan.FromMinutes(9.5)).And.LessThanOrEqualTo(TimeSpan.FromMinutes(10)));
+        b.TrocarAba(AbaOnline.Entrar);
+        foreach (char c in codigo) b.Teclar(c);
         b.Confirmar();
         SessaoOnline? sa = null, sb = null;
         for (int i = 0; i < 500 && (sa == null || sb == null); i++)
@@ -352,7 +370,7 @@ public class OnlineTests
         }
 
         // Cancelar enquanto espera o segundo jogador fecha a sala no servidor.
-        a.Confirmar();
+        a.CriarSala();
         for (int i = 0; i < 500 && a.Preparacao?.Codigo == null; i++) { a.Atualizar(); await Task.Delay(10); }
         string fechada = a.Preparacao!.Codigo!;
         Assert.That(a.Voltar(), Is.False);

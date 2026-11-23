@@ -82,6 +82,12 @@ public sealed class PreparacaoOnline : IDisposable
     public string? Codigo { get; private set; }
     public ModoSala? Modo { get; private set; }
     public double? PingMs { get; private set; }
+    /// <summary>Quando a sala expira se o segundo jogador não chegar (só para quem criou).</summary>
+    public DateTime? ExpiraEm { get; private set; }
+
+    /// <summary>Tempo até a sala expirar (para o contador da tela); null se não há sala aguardando.</summary>
+    public TimeSpan? TempoRestante => ExpiraEm is DateTime fim && _estado == EstadoPreparacao.AguardandoSegundo
+        ? (fim > DateTime.UtcNow ? fim - DateTime.UtcNow : TimeSpan.Zero) : null;
     public bool Terminou => _estado is EstadoPreparacao.Pareado or EstadoPreparacao.Falhou or EstadoPreparacao.Cancelado;
 
     /// <summary>A sessão pareada; quem a toma passa a ser o dono (e a encerra).</summary>
@@ -151,6 +157,7 @@ public sealed class PreparacaoOnline : IDisposable
                     case SalaCriada criada:
                         Codigo = criada.Codigo;
                         Modo = criada.Modo;
+                        ExpiraEm = DateTime.UtcNow.AddSeconds(criada.ExpiraEm is int s and > 0 ? s : 600);
                         Mudar(EstadoPreparacao.AguardandoSegundo, "Aguardando o segundo jogador...");
                         break;
                     case Pong p:
