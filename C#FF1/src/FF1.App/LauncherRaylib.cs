@@ -266,6 +266,7 @@ public static class LauncherRaylib
         {
             if (fundoCarregado)
                 UnloadTexture(fundo);
+            TextoLauncher.Descarregar();
             CloseWindow();
         }
     }
@@ -298,11 +299,11 @@ public static class LauncherRaylib
         DrawRectangle((int)(404 * escala), 0, (int)(7 * escala), h, new Color(154, 35, 25, 255));
         DrawRectangle((int)(414 * escala), 0, (int)(2 * escala), h, new Color(236, 104, 48, 180));
 
-        DrawText("FIGHTING", margem, (int)(38 * escala), (int)(44 * escala), Color.White);
-        DrawText("FORCE", margem, (int)(78 * escala), (int)(62 * escala), new Color(220, 58, 34, 255));
+        TextoLauncher.Desenhar("FIGHTING", margem, (int)(38 * escala), (int)(44 * escala), Color.White);
+        TextoLauncher.Desenhar("FORCE", margem, (int)(78 * escala), (int)(62 * escala), new Color(220, 58, 34, 255));
         DrawRectangle(margem, (int)(143 * escala), (int)(290 * escala), (int)(3 * escala),
             new Color(224, 91, 43, 255));
-        DrawText("PC CONFIGURATION // SLUS-00433", margem, (int)(156 * escala),
+        TextoLauncher.Desenhar("PC CONFIGURATION // SLUS-00433", margem, (int)(156 * escala),
             (int)(15 * escala), new Color(185, 192, 198, 255));
 
         for (int i = 0; i < Secoes.Length; i++)
@@ -314,19 +315,19 @@ public static class LauncherRaylib
         int painelH = h - painelY - margem;
         DrawRectangle(painelX, painelY, painelW, painelH, new Color(6, 8, 10, 208));
         DrawRectangle(painelX, painelY, 6, painelH, new Color(213, 66, 35, 255));
-        DrawText(Secoes[selecionada], painelX + 28, painelY + 20, (int)(27 * escala), Color.White);
-        DrawText(Descricoes[selecionada], painelX + 28, painelY + (int)(60 * escala),
+        TextoLauncher.Desenhar(Secoes[selecionada], painelX + 28, painelY + 20, (int)(27 * escala), Color.White);
+        TextoLauncher.Desenhar(Descricoes[selecionada], painelX + 28, painelY + (int)(60 * escala),
             (int)(16 * escala), new Color(232, 178, 139, 255));
         DesenharResumoSecao(selecionada, painelX + 28, painelY + (int)(91 * escala), escala, configuracao);
 
         int pulso = (int)(170 + (configuracao.ReduzirMovimento ? 0 : (MathF.Sin(tempo * 3) + 1) * 28));
         DrawCircle(w - margem - 8, margem, 5, new Color(224, 78, 40, pulso));
-        DrawText("ONLINE SERVICES: STANDBY", w - (int)(270 * escala), margem - 7,
+        TextoLauncher.Desenhar("ONLINE SERVICES: STANDBY", w - (int)(270 * escala), margem - 7,
             (int)(14 * escala), new Color(208, 214, 218, 255));
 
-        DrawText("UP/DOWN / ANALOG  NAVEGAR", margem, h - (int)(48 * escala), (int)(15 * escala),
+        TextoLauncher.Desenhar("UP/DOWN / ANALOG  NAVEGAR", margem, h - (int)(48 * escala), (int)(15 * escala),
             new Color(181, 189, 197, 255));
-        DrawText("ENTER CONFIRMAR  ESC SAIR  F7 CONTRASTE  F8 MOVIMENTO  +/- ESCALA",
+        TextoLauncher.Desenhar("ENTER CONFIRMAR  ESC SAIR  F7 CONTRASTE  F8 MOVIMENTO  +/- ESCALA",
             painelX, h - (int)(48 * escala), (int)(15 * escala), new Color(210, 217, 222, 255));
     }
 
@@ -344,7 +345,7 @@ public static class LauncherRaylib
         else
             DrawRectangleRec(area, new Color(25, 29, 34, 195));
 
-        DrawText(Secoes[indice], (int)area.X + 18, (int)area.Y + (int)(13 * escala),
+        TextoLauncher.Desenhar(Secoes[indice], (int)area.X + 18, (int)area.Y + (int)(13 * escala),
             (int)(20 * escala), ativo && altoContraste ? Color.Black : ativo ? Color.White : new Color(177, 184, 190, 255));
     }
 
@@ -366,7 +367,7 @@ public static class LauncherRaylib
         };
         foreach (string linha in linhas)
         {
-            DrawText("// " + linha, x, y, (int)(16 * escala), new Color(203, 210, 215, 255));
+            TextoLauncher.Desenhar("// " + linha, x, y, (int)(16 * escala), new Color(203, 210, 215, 255));
             y += (int)(25 * escala);
         }
     }

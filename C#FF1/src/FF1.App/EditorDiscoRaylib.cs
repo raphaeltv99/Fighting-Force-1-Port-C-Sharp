@@ -22,7 +22,7 @@ public static class EditorDiscoRaylib
             if (janelaPropria) { SetConfigFlags(ConfigFlags.VSyncHint); InitWindow(largura, altura, "Fighting Force 1 - Disco"); SetExitKey(KeyboardKey.Null); }
             ExecutarInterno(disco, null, Path.GetFileName(completo));
         }
-        finally { if (janelaPropria) CloseWindow(); Directory.SetCurrentDirectory(anterior); }
+        finally { if (janelaPropria) { TextoLauncher.Descarregar(); CloseWindow(); } Directory.SetCurrentDirectory(anterior); }
     }
 
     /// <summary>Aceita um caminho arrastado ou colado: tira aspas e espaços, e troca .bin com .cue ao lado pelo .cue.</summary>
@@ -76,25 +76,25 @@ public static class EditorDiscoRaylib
             BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
             DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
             DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
-            DrawText("DISCO", 48, 42, 48, Color.White); DrawText("IMAGEM DO FIGHTING FORCE", 49, 98, 16, new Color(220, 92, 47, 255));
-            DrawText("O jogo roda a partir da", 49, 140, 15, Color.LightGray);
-            DrawText("imagem do SEU disco de PS1", 49, 162, 15, Color.LightGray);
-            DrawText("(Fighting Force, EUA,", 49, 184, 15, Color.LightGray);
-            DrawText("SLUS-00433).", 49, 206, 15, Color.LightGray);
-            DrawText("Nenhum arquivo do jogo", 49, 240, 15, Color.Gray);
-            DrawText("vem com o programa.", 49, 262, 15, Color.Gray);
+            TextoLauncher.Desenhar("DISCO", 48, 42, 48, Color.White); TextoLauncher.Desenhar("IMAGEM DO FIGHTING FORCE", 49, 98, 16, new Color(220, 92, 47, 255));
+            TextoLauncher.Desenhar("O jogo roda a partir da", 49, 140, 15, Color.LightGray);
+            TextoLauncher.Desenhar("imagem do SEU disco de PS1", 49, 162, 15, Color.LightGray);
+            TextoLauncher.Desenhar("(Fighting Force, EUA,", 49, 184, 15, Color.LightGray);
+            TextoLauncher.Desenhar("SLUS-00433).", 49, 206, 15, Color.LightGray);
+            TextoLauncher.Desenhar("Nenhum arquivo do jogo", 49, 240, 15, Color.Gray);
+            TextoLauncher.Desenhar("vem com o programa.", 49, 262, 15, Color.Gray);
 
             int x = 440, w = Math.Max(400, GetScreenWidth() - 490);
-            if (aviso != null) { DrawRectangle(x - 10, 40, w, 40, new Color(120, 32, 24, 230)); DrawText(Ascii(aviso), x, 52, 18, Color.White); }
-            DrawText("IMAGEM ESCOLHIDA", x, 110, 18, new Color(160, 167, 173, 255));
+            if (aviso != null) { DrawRectangle(x - 10, 40, w, 40, new Color(120, 32, 24, 230)); TextoLauncher.Desenhar(Ascii(aviso), x, 52, 18, Color.White); }
+            TextoLauncher.Desenhar("IMAGEM ESCOLHIDA", x, 110, 18, new Color(160, 167, 173, 255));
             DrawRectangle(x - 10, 136, w, 46, new Color(24, 28, 31, 255));
-            DrawText(Ascii(Encurtar(disco.Caminho.Length == 0 ? "(nenhuma)" : disco.Caminho, w - 30)), x, 150, 18, Color.White);
+            TextoLauncher.Desenhar(Ascii(Encurtar(disco.Caminho.Length == 0 ? "(nenhuma)" : disco.Caminho, w - 30)), x, 150, 18, Color.White);
             DrawCircle(x + 8, 222, 12, corEstado);
-            DrawText(simbolo, x + (simbolo.Length > 1 ? 0 : 5), 214, 16, Color.Black);
+            TextoLauncher.Desenhar(simbolo, x + (simbolo.Length > 1 ? 0 : 5), 214, 16, Color.Black);
             int yMensagem = 213;
             foreach (string linha in Quebrar(Ascii(r.Mensagem), w - 60, 3))
             {
-                DrawText(linha, x + 32, yMensagem, 18, corEstado);
+                TextoLauncher.Desenhar(linha, x + 32, yMensagem, 18, corEstado);
                 yMensagem += 26;
             }
 
@@ -109,10 +109,10 @@ public static class EditorDiscoRaylib
                 ".iso nao serve: nao guarda os setores completos nem as musicas do CD.",
             })
             {
-                DrawText(linha, x, y, 17, y == yTitulo ? new Color(232, 178, 139, 255) : Color.LightGray);
+                TextoLauncher.Desenhar(linha, x, y, 17, y == yTitulo ? new Color(232, 178, 139, 255) : Color.LightGray);
                 y += 30;
             }
-            DrawText("DEL LIMPAR   ENTER / ESC VOLTAR", x, GetScreenHeight() - 50, 16, Color.LightGray);
+            TextoLauncher.Desenhar("DEL LIMPAR   ENTER / ESC VOLTAR", x, GetScreenHeight() - 50, 16, Color.LightGray);
             EndDrawing();
             if (captura != null && ++quadros >= 3) { TakeScreenshot(captura); break; }
         }
@@ -127,7 +127,7 @@ public static class EditorDiscoRaylib
         foreach (string palavra in texto.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             string tentativa = atual.Length == 0 ? palavra : atual + " " + palavra;
-            if (atual.Length > 0 && MeasureText(tentativa, 18) > larguraMaxima)
+            if (atual.Length > 0 && TextoLauncher.Medir(tentativa, 18) > larguraMaxima)
             {
                 linhas.Add(atual);
                 atual = palavra;
@@ -141,8 +141,8 @@ public static class EditorDiscoRaylib
 
     private static string Encurtar(string texto, int larguraMaxima)
     {
-        if (MeasureText(Ascii(texto), 18) <= larguraMaxima) return texto;
-        while (texto.Length > 8 && MeasureText(Ascii("..." + texto), 18) > larguraMaxima) texto = texto[1..];
+        if (TextoLauncher.Medir(Ascii(texto), 18) <= larguraMaxima) return texto;
+        while (texto.Length > 8 && TextoLauncher.Medir(Ascii("..." + texto), 18) > larguraMaxima) texto = texto[1..];
         return "..." + texto;
     }
 
