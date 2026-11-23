@@ -75,6 +75,8 @@ public static class Program
             return 0;
         }
 
+        // Um erro numa thread de fundo (som, rede) fecha o processo sem passar pelo Boot: pelo menos fica no ff1.log.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Erro($"Erro não tratado: {e.ExceptionObject}");
         Opcoes opcoes = Opcoes.Ler(args);
         string caminhoConfiguracao = ArmazenamentoConfiguracao.CaminhoPadrao();
         ConfiguracaoUsuario configuracao = ArmazenamentoConfiguracao.Carregar(caminhoConfiguracao);
@@ -89,7 +91,9 @@ public static class Program
                 if (resultado == ResultadoLauncher.Sair) return 0;
                 opcoes.UsarDiscoDaConfiguracao(configuracao);
                 opcoes.Online = resultado == ResultadoLauncher.JogarOnline ? LauncherRaylib.TomarSessaoOnline() : null;
-                _ = Boot.Rodar(opcoes);
+                int codigoJogo = Boot.Rodar(opcoes);
+                if (codigoJogo == 1 && Boot.UltimoErro != null)
+                    LauncherRaylib.AvisoJogo = $"O jogo parou com um erro: {Boot.UltimoErro} Os detalhes ficam no arquivo ff1.log, na pasta do programa.";
                 if (opcoes.Online != null)
                     LauncherRaylib.AvisoOnline = opcoes.Online.MotivoFim ?? "Partida online encerrada.";
                 opcoes.Online = null;

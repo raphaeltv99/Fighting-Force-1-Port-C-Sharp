@@ -8,21 +8,37 @@ namespace FF1.App;
 
 public static class DialogoArquivo
 {
-    /// <summary>Abre a janela de escolher arquivo da imagem do disco. Devolve o caminho, ou null se a pessoa
-    /// cancelou. 'erro' explica quando a janela não existe neste sistema.</summary>
-    public static string? EscolherImagemDisco(string? pastaInicial, nint janelaDona, out string? erro)
+    /// <summary>Abre a janela de escolher arquivo da imagem do disco numa thread à parte e devolve logo.
+    /// A tarefa termina com o caminho escolhido (null se a pessoa cancelou) ou com 'Erro' quando a janela não
+    /// existe neste sistema.</summary>
+    /// <remarks>Quem chama continua o laço do Raylib (desenhando e processando eventos) enquanto espera.
+    /// No Windows isso é obrigatório: a janela "Abrir" desabilita a janela dona e conversa com ela por
+    /// mensagens; se a thread dona ficar parada esperando, as duas travam (era o travamento do PROCURAR).</remarks>
+    public static Task<(string? Caminho, string? Erro)> IniciarEscolhaImagemDisco(string? pastaInicial, nint janelaDona)
     {
-        erro = null;
-        try
+        var resultado = new TaskCompletionSource<(string?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
         {
-            if (OperatingSystem.IsWindows()) return Windows(pastaInicial, janelaDona);
-            return Zenity(pastaInicial, out erro);
-        }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            erro = "Não foi possível abrir a janela de procurar arquivos. Arraste o .cue para esta janela.";
-            return null;
-        }
+            try
+            {
+                if (OperatingSystem.IsWindows())
+                    resultado.SetResult((Windows(pastaInicial, janelaDona), null));
+                else
+                {
+                    string? caminho = Zenity(pastaInicial, out string? erro);
+                    resultado.SetResult((caminho, erro));
+                }
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                resultado.SetResult((null, "Não foi possível abrir a janela de procurar arquivos. Arraste o .cue para esta janela."));
+            }
+        })
+        { IsBackground = true, Name = "Janela Abrir arquivo" };
+        // A janela do Windows precisa de uma thread STA; a do Raylib não é.
+        if (OperatingSystem.IsWindows()) thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return resultado.Task;
     }
 
     // ------------------------------------------------------------------ Windows
@@ -63,34 +79,26 @@ public static class DialogoArquivo
 
     private static string? Windows(string? pastaInicial, nint janelaDona)
     {
-        string? escolhido = null;
-        // A janela do Windows precisa de uma thread STA; a do Raylib não é. A do jogo espera (a janela é modal).
-        var thread = new Thread(() =>
+        nint buffer = Marshal.AllocHGlobal(TamanhoBuffer * 2);
+        try
         {
-            nint buffer = Marshal.AllocHGlobal(TamanhoBuffer * 2);
-            try
+            Marshal.WriteInt16(buffer, 0);
+            var ofn = new OpenFileName
             {
-                Marshal.WriteInt16(buffer, 0);
-                var ofn = new OpenFileName
-                {
-                    lStructSize = Marshal.SizeOf<OpenFileName>(),
-                    hwndOwner = janelaDona,
-                    lpstrFilter = "Imagem do disco (*.cue;*.bin)\0*.cue;*.bin\0Todos os arquivos (*.*)\0*.*\0\0",
-                    nFilterIndex = 1,
-                    lpstrFile = buffer,
-                    nMaxFile = TamanhoBuffer,
-                    lpstrInitialDir = pastaInicial,
-                    lpstrTitle = "Escolha a imagem do Fighting Force (.cue)",
-                    Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER,
-                };
-                if (GetOpenFileNameW(ref ofn)) escolhido = Marshal.PtrToStringUni(buffer);
-            }
-            finally { Marshal.FreeHGlobal(buffer); }
-        });
-        if (OperatingSystem.IsWindows()) thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        return string.IsNullOrWhiteSpace(escolhido) ? null : escolhido;
+                lStructSize = Marshal.SizeOf<OpenFileName>(),
+                hwndOwner = janelaDona,
+                lpstrFilter = "Imagem do disco (*.cue;*.bin)\0*.cue;*.bin\0Todos os arquivos (*.*)\0*.*\0\0",
+                nFilterIndex = 1,
+                lpstrFile = buffer,
+                nMaxFile = TamanhoBuffer,
+                lpstrInitialDir = pastaInicial,
+                lpstrTitle = "Escolha a imagem do Fighting Force (.cue)",
+                Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER,
+            };
+            string? escolhido = GetOpenFileNameW(ref ofn) ? Marshal.PtrToStringUni(buffer) : null;
+            return string.IsNullOrWhiteSpace(escolhido) ? null : escolhido;
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
     }
 
     // ------------------------------------------------------------------ Linux
