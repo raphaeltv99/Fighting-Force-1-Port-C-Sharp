@@ -226,3 +226,30 @@ Gte.cs(276,22): error CS0103: O nome "WriteOfyLo" não existe no contexto atual
 - Situação: resolvido em 2026-11-14. O usuário gravou `roteiros/fase1.txt`; duas reproduções de 3000 quadros e duas do roteiro inteiro (41400 quadros) geraram hashes idênticos. T8.7 concluída.
 - 0x80010B18 FUN_80010b18: artefato do Ghidra: in_at (e aviso de instrução sobreposta em 0x80010dd8)
 - 0x80011594 FUN_80011594: artefato do Ghidra: in_at (e aviso de instrução sobreposta)
+
+## 2026-11-23 — T12.4 — Carregar save state derruba o jogo (a revisar)
+- O que o usuário estava fazendo: jogando a fase 1 com a Mace (imagem `C#FF1/dados/DISC01.bin`, com música),
+  apertou F8 para carregar o estado do espaço 1.
+- Mensagem de erro exata / saída (`ff1.log` na raiz do repositório, 2026-11-23 02:47–02:48):
+```
+02:48:55.153 INFO  CdControl comando de música=0x03 parametro=0x00000000
+02:48:56.537 INFO  Estado carregado: estado1 (quadro 25635).
+02:48:56.571 ERRO  Ciclo na ordering table em 0x80000000.; PC=0x80015C6C
+```
+- O que já se sabe (nada foi corrigido ainda):
+  - o erro vem de `src/FF1.Psx/Gpu/Gpu.cs:183`, ao percorrer a ordering table logo depois do carregamento;
+  - o arquivo `%LOCALAPPDATA%\FightingForce1\saves\Padrao\estados\estado1.ff1estado` foi salvo às 02:45:41,
+    numa execução anterior (a do log começou às 02:47:20);
+  - entre o salvamento e o carregamento a configuração de vídeo mudou: às 01:21 estava `Widescreen: true`,
+    `EscalaInterna: 2`, `GeometriaPrecisa: true`; na execução do erro, `Widescreen: false`, `EscalaInterna: 4`
+    (o log não tem a linha "Widescreen 16:9 ligado", que aparece quando ele está ligado);
+  - `EstadosSalvos.cs` salva `Mem.RamExtra`, mas trata `Mem.RamExtraAtiva` como configuração (não salva).
+    Com o widescreen ligado, os buffers de pacotes da GPU ficam na RAM extra (T12.7).
+- Hipótese (não confirmada): estado salvo com widescreen ligado e carregado com ele desligado. Os ponteiros
+  da ordering table na RAM restaurada apontam para a RAM extra, que não está ativa; a leitura devolve 0 e o
+  percurso cai no ciclo em 0x80000000.
+- Como reproduzir (a fazer): salvar estado numa fase com widescreen ligado, desligar o widescreen no launcher,
+  carregar o estado. Repetir com o widescreen igual nos dois momentos, para separar a causa.
+- Correção possível (a decidir): gravar no estado se a RAM extra estava ativa e recusar o carregamento com
+  mensagem clara quando a configuração for diferente (ou religar a RAM extra só para esse estado).
+- Arquivos envolvidos: `src/FF1.Psx/EstadosSalvos.cs`, `src/FF1.Psx/Gpu/Gpu.cs`, `src/FF1.Runtime/Mem.cs`, `ff1.log`.
