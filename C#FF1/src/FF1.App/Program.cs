@@ -17,6 +17,12 @@ public static class Program
             LauncherRaylib.Capturar(new ConfiguracaoUsuario(), args[1], largura, altura);
             return 0;
         }
+        if (args.Length == 5 && args[0] == "--capturar-online"
+            && int.TryParse(args[3], out largura) && int.TryParse(args[4], out altura))
+        {
+            EditorOnlineRaylib.Capturar(args[1], args[2], largura, altura);
+            return 0;
+        }
         if (args.Length == 4 && args[0] == "--capturar-controles"
             && int.TryParse(args[2], out largura) && int.TryParse(args[3], out altura))
         {
@@ -75,17 +81,60 @@ public static class Program
         opcoes.AplicarConfiguracao(configuracao);
         if (opcoes.DeveAbrirLauncher)
         {
+            LauncherRaylib.PastaDados = opcoes.PastaDados;
             while (true)
             {
                 ResultadoLauncher resultado = LauncherRaylib.Executar(configuracao, opcoes.PastaDados.Length > 0);
                 ArmazenamentoConfiguracao.Salvar(caminhoConfiguracao, configuracao);
                 if (resultado == ResultadoLauncher.Sair) return 0;
                 opcoes.UsarDiscoDaConfiguracao(configuracao);
+                opcoes.Online = resultado == ResultadoLauncher.JogarOnline ? LauncherRaylib.TomarSessaoOnline() : null;
                 _ = Boot.Rodar(opcoes);
+                if (opcoes.Online != null)
+                    LauncherRaylib.AvisoOnline = opcoes.Online.MotivoFim ?? "Partida online encerrada.";
+                opcoes.Online = null;
             }
         }
 
+        if (opcoes.PedeOnline)
+        {
+            opcoes.Online = PrepararOnlinePelaLinhaDeComando(opcoes, configuracao);
+            if (opcoes.Online == null) return 3;
+            int codigo = Boot.Rodar(opcoes);
+            if (opcoes.Online.MotivoFim != null) Console.Error.WriteLine($"Online: {opcoes.Online.MotivoFim}");
+            return codigo;
+        }
+
         return Boot.Rodar(opcoes);
+    }
+
+    /// <summary>T14.4: --online-criar / --online-entrar (teste de ponta a ponta sem janela, ou jogar sem o launcher).</summary>
+    private static SessaoOnline PrepararOnlinePelaLinhaDeComando(Opcoes opcoes, ConfiguracaoUsuario configuracao)
+    {
+        string servidor = opcoes.OnlineServidor ?? configuracao.Online.Servidor;
+        Func<FF1.Rede.Identidade> identidade = () => IdentidadeLocal.Calcular(opcoes.Disco, opcoes.PastaDados);
+        using PreparacaoOnline preparacao = opcoes.OnlineCriar is FF1.Rede.ModoSala modo
+            ? PreparacaoOnline.Criar(servidor, modo, identidade)
+            : PreparacaoOnline.Entrar(servidor, opcoes.OnlineEntrar!, identidade);
+        string ultima = null;
+        bool codigoGravado = false;
+        while (!preparacao.Terminou)
+        {
+            if (preparacao.Mensagem != ultima) { ultima = preparacao.Mensagem; Console.WriteLine($"Online: {ultima}"); }
+            if (!codigoGravado && preparacao.Codigo != null && opcoes.OnlineCriar != null)
+            {
+                codigoGravado = true;
+                Console.WriteLine($"Online: código da sala {preparacao.Codigo}");
+                if (opcoes.OnlineCodigoArquivo != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(opcoes.OnlineCodigoArquivo)!);
+                    File.WriteAllText(opcoes.OnlineCodigoArquivo, preparacao.Codigo);
+                }
+            }
+            Thread.Sleep(20);
+        }
+        Console.WriteLine($"Online: {preparacao.Mensagem}");
+        return preparacao.TomarSessao();
     }
 
     private static int ExecutarTesteSom()

@@ -27,7 +27,7 @@ public static class DiagnosticoSistema
         try { Directory.CreateDirectory(config.Saves.PastaPerfilAtivo); string teste = Path.Combine(config.Saves.PastaPerfilAtivo, ".acesso"); File.WriteAllText(teste, "ok"); File.Delete(teste); itens.Add(new("Saves", true, config.Saves.PastaPerfilAtivo)); }
         catch (Exception ex) { itens.Add(new("Saves", false, "Sem acesso: " + ex.Message)); }
         itens.Add(new("Configuração", true, $"Schema {config.Versao}; perfil {config.Saves.PerfilAtivo}"));
-        itens.Add(new("Online", true, "Experimental; conexão somente sob comando."));
+        itens.Add(new("Online", true, $"Servidor {config.Online.Servidor} (conexão só ao criar ou entrar numa sala)."));
         return itens;
     }
 }

@@ -6,6 +6,7 @@ using FF1.Game;
 using FF1.Psx;
 using FF1.Psx.Cd;
 using FF1.Psx.Hardware;
+using FF1.Rede;
 using FF1.Runtime;
 
 namespace FF1.App;
@@ -16,6 +17,8 @@ public static class Boot
     {
         ArgumentNullException.ThrowIfNull(o);
         Log.Info($"Linha de comando: {Environment.CommandLine}");
+        SessaoOnline? online = o.Online;
+        string? pastaCartoesOnline = null;
 
         try
         {
@@ -24,13 +27,17 @@ public static class Boot
                 ValidarOpcoesNativas(o);
             else if (o.PedidosEstado.Count > 0)
                 throw new ArgumentException("Save states (--salvar-estado/--carregar-estado) exigem o modo nativo.");
+            if (online != null && (!nativo || o.PedidosEstado.Count > 0))
+                throw new ArgumentException("O jogo online exige o modo nativo e não aceita save states.");
 
             Mem.Zerar();
             Cpu.Reiniciar();
             Gte.Reiniciar();
             Plataforma.Quadros = 0;
-            Plataforma.RelogioPorQuadro = o.RelogioPorQuadro;
-            Mips.LimiteInstrucoesSemVSync = o.RelogioPorQuadro ? Mips.LimiteRelogioPorQuadro : Mips.InstrucoesPorQuadro;
+            // T14.4: online, o relógio é sempre por quadro (regra 3 da Fase 14: os dois lados veem os mesmos tempos).
+            bool relogioPorQuadro = o.RelogioPorQuadro || online != null;
+            Plataforma.RelogioPorQuadro = relogioPorQuadro;
+            Mips.LimiteInstrucoesSemVSync = relogioPorQuadro ? Mips.LimiteRelogioPorQuadro : Mips.InstrucoesPorQuadro;
 
             int psyQRegistradas = Despacho.Registrar(typeof(PsyQ).Assembly);
             Log.Info($"Funções PsyQ registradas: {psyQRegistradas}");
@@ -56,7 +63,14 @@ public static class Boot
             GeometriaPrecisa.PerspectivaAtiva = GeometriaPrecisa.Ativa && o.Configuracao?.Video.TexturasPerspectiva == true;
             if (GeometriaPrecisa.Ativa) Log.Info("Geometria precisa ligada (T12.1, só apresentação).");
             if (GeometriaPrecisa.PerspectivaAtiva) Log.Info("Texturas em perspectiva ligadas (T12.2, só apresentação).");
-            PsyQ.ConfigurarPastaCartoes(o.Configuracao?.Saves.PastaPerfilAtivo);
+            if (online != null)
+            {
+                // T14.4: cartões de memória vazios e virtuais na sessão (os saves de cada um dariam RAMs diferentes).
+                pastaCartoesOnline = Path.Combine(Path.GetTempPath(), $"ff1-online-{Guid.NewGuid():N}");
+                Directory.CreateDirectory(pastaCartoesOnline);
+                Log.Info($"Online: sala {online.Codigo}, jogador {online.Jogador}, modo {online.Modo}, atraso {online.Atraso} quadros.");
+            }
+            PsyQ.ConfigurarPastaCartoes(pastaCartoesOnline ?? o.Configuracao?.Saves.PastaPerfilAtivo);
 
             // T13.2: a imagem do jogador (--disco/launcher) ou, em desenvolvimento, a pasta extraída C#FF1/dados.
             if (!o.TemFonteDoJogo)
@@ -72,6 +86,12 @@ public static class Boot
             using var janela = new JanelaComRoteiro(
                 (IJanela?)janelaReal ?? new JanelaNula(), o.ArquivoEntrada, o.GravarEntrada);
             using var hashQuadros = AbrirArquivoSaida(o.HashQuadros);
+            if (online != null)
+            {
+                janela.Sincronizadas = online;
+                online.MostrarEspera = janelaReal == null ? null : janelaReal.DesenharEspera;
+                online.DeveFechar = janelaReal == null ? null : () => janelaReal.DeveFechar;
+            }
             Plataforma.Janela = janela;
             Plataforma.VelocidadeMaxima = o.VelocidadeMaxima;
             var pedidosEstado = o.PedidosEstado.Select(x => (x.Tipo, x.Quadro, x.Caminho, Feito: false)).ToList();
@@ -91,6 +111,7 @@ public static class Boot
                     hashQuadros.WriteLine(
                         $"{Plataforma.Quadros.ToString(CultureInfo.InvariantCulture)}\t{valor}");
                 }
+                online?.QuadroCompleto(Plataforma.Quadros, Mips.QuadroForcado, CalcularHashRam);
                 Mips.QuadroForcado = false;
                 for (int p = 0; p < pedidosEstado.Count; p++)
                 {
@@ -133,6 +154,11 @@ public static class Boot
                 Log.Info("Janela do jogo fechada; retornando ao launcher.");
                 return 0;
             }
+            catch (SessaoOnlineEncerradaException ex)
+            {
+                Log.Aviso($"Partida online encerrada no quadro {Plataforma.Quadros}: {ex.Message}");
+                return 2;
+            }
             catch (Exception ex)
             {
                 Log.Erro($"{ex.Message}; PC=0x{Cpu.Pc:X8}");
@@ -148,6 +174,13 @@ public static class Boot
         }
         finally
         {
+            if (online != null)
+            {
+                Log.Info($"Online: {online.Quadro} quadros, {online.QuadrosComEspera} com espera, ping {online.PingMs:0} ms.");
+                online.Dispose();
+                try { if (pastaCartoesOnline != null) Directory.Delete(pastaCartoesOnline, true); }
+                catch (IOException) { }
+            }
             Verificador.Desinstalar();
             CamadaPc.Desligar();
             EstadosSalvos.Habilitado = false;
@@ -193,12 +226,21 @@ public static class Boot
             GeometriaPrecisa.Ativa = true;
             Log.Info("60 FPS por interpolação ligado (T12.8, só apresentação).");
         }
-        if (o.Configuracao?.Video.Widescreen != true) return;
+        // T14.4: online, quem manda é o modo da sala (catálogo OpcoesDaSala): Clássico desliga e Modificado liga nos dois.
+        bool querWidescreen = o.Online != null
+            ? OpcoesDaSala.Ligadas(o.Online.Modo)
+            : o.Configuracao?.Video.Widescreen == true;
+        if (!querWidescreen) return;
         bool placa = janelaReal?.RenderizadorGpuAtivo == true;
         if (!nativo || (!placa && !o.SemJanela))
         {
-            Log.Aviso("Widescreen desligado: exige o modo nativo e o renderizador GPU.");
-            return;
+            if (o.Online == null)
+            {
+                Log.Aviso("Widescreen desligado: exige o modo nativo e o renderizador GPU.");
+                return;
+            }
+            // A RAM precisa ficar igual à do outro jogador; só a imagem sai esticada sem a placa de vídeo.
+            Log.Aviso("Sala Modificada sem o renderizador GPU: o widescreen fica ligado na RAM, mas a imagem sai esticada. Ligue a GPU na seção VIDEO.");
         }
         Mem.RamExtraAtiva = true;
         CamadaPc.BuffersPacotesNaRamExtra = true;
@@ -210,7 +252,7 @@ public static class Boot
     private static void ConfigurarEstadosSalvos(Opcoes o, bool nativo, JanelaComRoteiro janela, JanelaRaylib? janelaReal, byte[] gameExe)
     {
         EstadosSalvos.Cancelar();
-        EstadosSalvos.Habilitado = nativo && (o.Configuracao?.Saves.EstadosAtivos == true || o.PedidosEstado.Count > 0);
+        EstadosSalvos.Habilitado = nativo && o.Online == null && (o.Configuracao?.Saves.EstadosAtivos == true || o.PedidosEstado.Count > 0);
         if (!EstadosSalvos.Habilitado) return;
         EstadosSalvos.HashJogo = System.Security.Cryptography.SHA256.HashData(gameExe);
         EstadosSalvos.AoCarregar = janela.ReposicionarRoteiro;

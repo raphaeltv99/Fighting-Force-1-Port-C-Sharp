@@ -4,6 +4,16 @@ using System.Text;
 
 namespace FF1.Psx;
 
+/// <summary>T14.4: entradas que vêm de fora do PC (jogo online). A cada VBlank a janela entrega os botões locais e
+/// recebe os dos dois jogadores; o quadro só segue quando os dois chegaram.</summary>
+public interface IEntradasSincronizadas
+{
+    /// <summary>Chamado uma vez por VBlank, antes de o jogo ler os controles. Pode esperar o outro jogador.</summary>
+    void NovoQuadro(Func<ushort> lerLocal);
+    /// <summary>Botões da porta 0 ou 1 neste VBlank.</summary>
+    ushort Ler(int porta);
+}
+
 public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRenderizacaoModerna, IRenderizadorGpu,
     IProvedorTexturasHd, IDisposable
 {
@@ -39,9 +49,17 @@ public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRen
     /// <summary>T12.4: depois de carregar um estado o quadro volta; o roteiro é relido do início.</summary>
     public void ReposicionarRoteiro() => _reprodutor?.Reposicionar();
 
-    public void ProcessarEventos() => _janela.ProcessarEventos();
+    /// <summary>T14.4: no jogo online as duas portas vêm daqui (e as duas contam como conectadas).</summary>
+    public IEntradasSincronizadas? Sincronizadas { get; set; }
 
-    public bool ControleConectado(int porta) => _janela.ControleConectado(porta);
+    public void ProcessarEventos()
+    {
+        _janela.ProcessarEventos();
+        Sincronizadas?.NovoQuadro(LerLocal);
+    }
+
+    public bool ControleConectado(int porta) =>
+        Sincronizadas != null ? porta is 0 or 1 : _janela.ControleConectado(porta);
 
     public void ApresentarQuadro(
         ushort[] vram, int x, int y, int largura, int altura, bool cor24Bits, bool exibicaoLigada) =>
@@ -76,10 +94,17 @@ public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRen
 
     public ushort LerBotoes(int porta)
     {
+        if (Sincronizadas != null)
+            return Sincronizadas.Ler(porta);
         if (porta != 0)
             return _janela.LerBotoes(porta);
+        return LerLocal();
+    }
 
-        ushort botoes = _reprodutor?.Ler(Plataforma.Quadros) ?? _janela.LerBotoes(porta);
+    /// <summary>O jogador deste PC: o roteiro, se houver, ou o controle da porta 0.</summary>
+    private ushort LerLocal()
+    {
+        ushort botoes = _reprodutor?.Ler(Plataforma.Quadros) ?? _janela.LerBotoes(0);
         _gravador?.Registrar(Plataforma.Quadros, botoes);
         return botoes;
     }
