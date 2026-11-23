@@ -23,6 +23,7 @@ public static class EditorControlesRaylib
         }
         finally
         {
+            TextoLauncher.Descarregar();
             CloseWindow();
             Directory.SetCurrentDirectory(anterior);
         }
@@ -122,8 +123,8 @@ public static class EditorControlesRaylib
         ClearBackground(new Color(8, 10, 13, 255));
         DrawRectangle(0, 0, w, 118, new Color(18, 21, 26, 255));
         DrawRectangle(0, 112, w, 6, new Color(211, 61, 34, 255));
-        DrawText("CONTROLES", 44, 26, 38, Color.White);
-        DrawText($"JOGADOR {porta + 1}  //  {jogador.Fonte.ToString().ToUpperInvariant()}  //  GAMEPAD {jogador.IndiceGamepad}",
+        TextoLauncher.Desenhar("CONTROLES", 44, 26, 38, Color.White);
+        TextoLauncher.Desenhar($"JOGADOR {porta + 1}  //  {jogador.Fonte.ToString().ToUpperInvariant()}  //  GAMEPAD {jogador.IndiceGamepad}",
             46, 76, 18, new Color(221, 115, 64, 255));
 
         for (int i = 0; i < 16; i++)
@@ -140,10 +141,10 @@ public static class EditorControlesRaylib
                 fundo = ativo ? new Color(170, 82, 18, 255) : new Color(102, 58, 20, 255);
             DrawRectangle(x, y, largura, 42, fundo);
             if (ativo) DrawRectangle(x - 6, y, 4, 42, new Color(238, 101, 47, 255));
-            DrawText(botao.ToString().ToUpperInvariant(), x + 12, y + 11, 18, Color.White);
+            TextoLauncher.Desenhar(botao.ToString().ToUpperInvariant(), x + 12, y + 11, 18, Color.White);
             string valor = NomeEntrada(jogador, botao);
-            int tw = MeasureText(valor, 15);
-            DrawText(valor, x + largura - tw - 12, y + 13, 15,
+            int tw = TextoLauncher.Medir(valor, 15);
+            TextoLauncher.Desenhar(valor, x + largura - tw - 12, y + 13, 15,
                 conflitos.Contains(botao) ? new Color(255, 198, 91, 255) : new Color(174, 182, 190, 255));
         }
 
@@ -157,13 +158,13 @@ public static class EditorControlesRaylib
                 GetGamepadAxisMovement(jogador.IndiceGamepad, GamepadAxis.LeftX),
                 GetGamepadAxisMovement(jogador.IndiceGamepad, GamepadAxis.LeftY));
             DrawRectangle(painelX, 146, 310, 280, new Color(20, 24, 29, 240));
-            DrawText("TESTE EM TEMPO REAL", painelX + 18, 164, 19, Color.White);
-            DrawText($"MASCARA PS1  0x{mascara:X4}", painelX + 18, 204, 18, new Color(228, 106, 54, 255));
-            DrawText(conectado ? "GAMEPAD CONECTADO" : "GAMEPAD DESCONECTADO", painelX + 18, 240, 15,
+            TextoLauncher.Desenhar("TESTE EM TEMPO REAL", painelX + 18, 164, 19, Color.White);
+            TextoLauncher.Desenhar($"MASCARA PS1  0x{mascara:X4}", painelX + 18, 204, 18, new Color(228, 106, 54, 255));
+            TextoLauncher.Desenhar(conectado ? "GAMEPAD CONECTADO" : "GAMEPAD DESCONECTADO", painelX + 18, 240, 15,
                 conectado ? new Color(100, 220, 140, 255) : new Color(224, 102, 76, 255));
-            DrawText($"ZONA MORTA  {jogador.ZonaMorta:0.00}", painelX + 18, 273, 15,
+            TextoLauncher.Desenhar($"ZONA MORTA  {jogador.ZonaMorta:0.00}", painelX + 18, 273, 15,
                 new Color(181, 189, 196, 255));
-            DrawText(conflitos.Count == 0 ? "SEM CONFLITOS" : $"CONFLITOS: {conflitos.Count}",
+            TextoLauncher.Desenhar(conflitos.Count == 0 ? "SEM CONFLITOS" : $"CONFLITOS: {conflitos.Count}",
                 painelX + 18, 306, 15, conflitos.Count == 0
                     ? new Color(100, 220, 140, 255) : new Color(255, 190, 72, 255));
         }
@@ -171,15 +172,15 @@ public static class EditorControlesRaylib
         if (capturando)
         {
             DrawRectangle(0, h - 112, w, 112, new Color(133, 30, 23, 248));
-            DrawText("PRESSIONE A NOVA TECLA OU BOTAO", 44, h - 82, 25, Color.White);
-            DrawText("ESC CANCELA", 44, h - 45, 15, new Color(236, 193, 175, 255));
+            TextoLauncher.Desenhar("PRESSIONE A NOVA TECLA OU BOTAO", 44, h - 82, 25, Color.White);
+            TextoLauncher.Desenhar("ESC CANCELA", 44, h - 45, 15, new Color(236, 193, 175, 255));
         }
         else
         {
             DrawRectangle(0, h - 82, w, 82, new Color(15, 18, 22, 248));
-            DrawText("UP/DOWN SELECIONA   LEFT/RIGHT JOGADOR   ENTER REMAPEAR   T FONTE   G GAMEPAD",
+            TextoLauncher.Desenhar("UP/DOWN SELECIONA   LEFT/RIGHT JOGADOR   ENTER REMAPEAR   T FONTE   G GAMEPAD",
                 44, h - 57, 14, new Color(201, 207, 212, 255));
-            DrawText(",/. ZONA MORTA   R RESTAURAR PADRAO   ESC VOLTAR", 44, h - 31, 14,
+            TextoLauncher.Desenhar(",/. ZONA MORTA   R RESTAURAR PADRAO   ESC VOLTAR", 44, h - 31, 14,
                 new Color(151, 160, 168, 255));
         }
     }

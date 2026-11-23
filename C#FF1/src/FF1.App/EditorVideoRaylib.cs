@@ -36,7 +36,7 @@ public static class EditorVideoRaylib
                 if (captura != null && ++quadros >= 3) { TakeScreenshot(captura); break; }
             }
         }
-        finally { video.Normalizar(); if (!possuiJanela) CloseWindow(); }
+        finally { video.Normalizar(); if (!possuiJanela) { TextoLauncher.Descarregar(); CloseWindow(); } }
     }
 
     private static void Alterar(ConfiguracaoVideo v, int item, int d)
@@ -65,16 +65,16 @@ public static class EditorVideoRaylib
         BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
         DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
         DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
-        DrawText("VIDEO", 48, 42, 48, Color.White); DrawText("APRESENTACAO DO PS1", 49, 98, 16, new Color(220, 92, 47, 255));
-        DrawText(Descricoes[item], 440, 46, 18, new Color(185, 191, 196, 255));
+        TextoLauncher.Desenhar("VIDEO", 48, 42, 48, Color.White); TextoLauncher.Desenhar("APRESENTACAO DO PS1", 49, 98, 16, new Color(220, 92, 47, 255));
+        TextoLauncher.Desenhar(Descricoes[item], 440, 46, 18, new Color(185, 191, 196, 255));
         for (int i = 0; i < nomes.Length; i++)
         {
             int y = 132 + i * 33; bool ativo = i == item;
             if (ativo) DrawRectangle(430, y - 8, Math.Max(400, GetScreenWidth() - 480), 31, new Color(142, 36, 27, 220));
-            DrawText(nomes[i], 452, y, 18, ativo ? Color.White : new Color(160, 167, 173, 255));
-            DrawText(valores[i], Math.Max(760, GetScreenWidth() - 360), y, 18, ativo ? new Color(255, 194, 117, 255) : Color.LightGray);
+            TextoLauncher.Desenhar(nomes[i], 452, y, 18, ativo ? Color.White : new Color(160, 167, 173, 255));
+            TextoLauncher.Desenhar(valores[i], Math.Max(760, GetScreenWidth() - 360), y, 18, ativo ? new Color(255, 194, 117, 255) : Color.LightGray);
         }
-        DrawText("UP/DOWN SELECIONAR   LEFT/RIGHT ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 50, 16, Color.LightGray);
+        TextoLauncher.Desenhar("UP/DOWN SELECIONAR   LEFT/RIGHT ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 50, 16, Color.LightGray);
         EndDrawing();
     }
 
