@@ -1,6 +1,7 @@
 #nullable enable
 using FF1.App;
 using FF1.Psx;
+using FF1.Runtime;
 using FF1.Rede;
 using FF1.Servidor;
 using Microsoft.AspNetCore.Builder;
@@ -360,6 +361,32 @@ public class OnlineTests
         using var tarde = PreparacaoOnline.Entrar(_ws, fechada, () => Id);
         Esperar(tarde);
         Assert.That(tarde.Mensagem, Does.Contain("não existe"));
+    }
+
+    [Test]
+    public void Segunda_partida_no_mesmo_processo_comeca_com_a_maquina_igual()
+    {
+        // A tabela de eventos da PsyQ vivia de uma partida para a outra: a segunda recebia outros números
+        // de evento, que vão para a RAM do jogo, e o online dessincronizava logo no quadro 30.
+        EstadosSalvos.ReiniciarMaquina();
+        uint primeiro = PsyQ.OpenEvent(0xF2000003, 2, 0x1000, 0);
+        Mem.W32(0x80010000, 0x12345678);
+        EstadosSalvos.ReiniciarMaquina();
+        uint segundo = PsyQ.OpenEvent(0xF2000003, 2, 0x1000, 0);
+        Assert.That(segundo, Is.EqualTo(primeiro));
+        Assert.That(Mem.U32(0x80010000), Is.Not.EqualTo(0x12345678u));
+        EstadosSalvos.ReiniciarMaquina();
+    }
+
+    [Test]
+    public void Identidade_inclui_as_faixas_do_disco()
+    {
+        byte[] exe = { 1, 2, 3 };
+        var comMusica = new[] { new FF1.Psx.Cd.TrilhaCd(1, "a.bin", 0, 0, 1000), new FF1.Psx.Cd.TrilhaCd(2, "b.bin", 0, 1150, 5000) };
+        var semMusica = new[] { new FF1.Psx.Cd.TrilhaCd(1, "a.bin", 0, 0, 1000) };
+        Identidade a = IdentidadeLocal.Criar(exe, comMusica), b = IdentidadeLocal.Criar(exe, semMusica);
+        Assert.That(a.Incompatibilidade(b), Does.StartWith("Discos diferentes"));
+        Assert.That(a.Incompatibilidade(IdentidadeLocal.Criar(exe, comMusica.ToArray())), Is.Null);
     }
 
     [Test]

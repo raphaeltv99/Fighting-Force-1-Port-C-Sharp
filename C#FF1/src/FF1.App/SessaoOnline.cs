@@ -27,13 +27,25 @@ public static class IdentidadeLocal
     public static Identidade Criar(byte[] gameExe) =>
         new(Protocolo.Versao, VersaoPrograma, Convert.ToHexString(SHA256.HashData(gameExe)));
 
+    /// <summary>O campo Jogo junta o GAME.EXE e o sumário do CD (faixas, início e tamanho de cada uma): o jogo lê
+    /// o sumário e a posição da música para a RAM, então imagens com faixas diferentes (por exemplo uma sem as
+    /// músicas) dessincronizariam mesmo com o mesmo executável.</summary>
+    public static Identidade Criar(byte[] gameExe, IReadOnlyList<TrilhaCd> trilhas)
+    {
+        ArgumentNullException.ThrowIfNull(trilhas);
+        var sumario = new System.Text.StringBuilder();
+        foreach (TrilhaCd t in trilhas) sumario.Append($"{t.Numero}:{t.LbaInicio}:{t.Setores};");
+        byte[] dados = [.. gameExe, .. System.Text.Encoding.ASCII.GetBytes(sumario.ToString())];
+        return new(Protocolo.Versao, VersaoPrograma, Convert.ToHexString(SHA256.HashData(dados)));
+    }
+
     /// <summary>Lê o GAME.EXE da imagem escolhida (ou da pasta de desenvolvimento) e monta a identidade.</summary>
     public static Identidade Calcular(string? disco, string pastaDados)
     {
         if (string.IsNullOrEmpty(disco) && string.IsNullOrEmpty(pastaDados))
             throw new DiscoNaoSuportadoException("Escolha a imagem do disco na seção DISCO antes de jogar online.");
         using ImagemCd imagem = !string.IsNullOrEmpty(disco) ? ImagemCd.AbrirImagem(disco) : new ImagemCd(Path.Combine(pastaDados, "DISC01.bin"));
-        return Criar(DiscoJogo.LerGameExe(imagem));
+        return Criar(DiscoJogo.LerGameExe(imagem), imagem.Trilhas);
     }
 }
 
@@ -281,11 +293,49 @@ public sealed class SessaoOnline : IEntradasSincronizadas, IDisposable
 
     /// <summary>Chamado no fim de cada VBlank: a cada 30 quadros manda o hash da RAM. Quadros forçados (meio de uma
     /// função) não são comparados, como em --hash-quadros.</summary>
-    public void QuadroCompleto(long quadro, bool forcado, Func<uint> hashRam)
+    /// <param name="ram">Se dado, a RAM do quadro fica guardada (os últimos 8 envios) para, numa dessincronia,
+    /// ser gravada em disco e comparada com a do outro PC (ferramentas/comparar_ram.py). Nada vai ao servidor.</param>
+    public void QuadroCompleto(long quadro, bool forcado, Func<uint> hashRam, ReadOnlySpan<byte> ram = default)
     {
         ArgumentNullException.ThrowIfNull(hashRam);
         if (_encerrada || forcado || quadro % IntervaloHash != 0) return;
         _cliente.Enviar(new HashQuadro(quadro, hashRam()));
+        if (!ram.IsEmpty)
+        {
+            var (_, copia) = _fotos[_proximaFoto];
+            if (copia == null || copia.Length != ram.Length) copia = new byte[ram.Length];
+            ram.CopyTo(copia);
+            _fotos[_proximaFoto] = (quadro, copia);
+            _proximaFoto = (_proximaFoto + 1) % _fotos.Length;
+        }
+    }
+
+    private readonly (long Quadro, byte[]? Ram)[] _fotos = new (long, byte[]?)[8];
+    private int _proximaFoto;
+
+    /// <summary>Pasta onde a RAM do quadro dessincronizado é gravada; null não grava.</summary>
+    public string? PastaDessincronia { get; set; }
+    /// <summary>Arquivo gravado na última dessincronia (para o log e a mensagem).</summary>
+    public string? ArquivoDessincronia { get; private set; }
+
+    private void GravarDessincronia(string texto)
+    {
+        if (PastaDessincronia == null) return;
+        var achado = System.Text.RegularExpressions.Regex.Match(texto, @"quadro (\d+)");
+        if (!achado.Success || !long.TryParse(achado.Groups[1].Value, out long quadro)) return;
+        foreach (var (q, ram) in _fotos)
+        {
+            if (q != quadro || ram == null) continue;
+            try
+            {
+                Directory.CreateDirectory(PastaDessincronia);
+                string arquivo = Path.Combine(PastaDessincronia, $"dessincronia-{Codigo}-quadro{quadro}-jogador{Jogador}.ram");
+                File.WriteAllBytes(arquivo, ram);
+                ArquivoDessincronia = arquivo;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            return;
+        }
     }
 
     /// <summary>Intervalo mínimo entre dois lotes. A 60 quadros/s não muda nada (um lote por quadro); sem janela,
@@ -325,7 +375,9 @@ public sealed class SessaoOnline : IEntradasSincronizadas, IDisposable
                     _fimPendente ??= erro.Texto;
                     break;
                 case Erro erro:
-                    Encerrar(erro.Texto);
+                    if (erro.Codigo == CodigoErro.Dessincronia) GravarDessincronia(erro.Texto);
+                    Encerrar(ArquivoDessincronia == null ? erro.Texto
+                        : erro.Texto + " A RAM desse quadro foi gravada na pasta dessincronias da configuração.");
                     break;
             }
         }
