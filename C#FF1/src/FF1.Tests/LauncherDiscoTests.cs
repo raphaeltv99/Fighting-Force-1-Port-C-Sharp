@@ -33,9 +33,18 @@ public class LauncherDiscoTests
             ResultadoDisco r = ValidadorDisco.Validar(lixo);
             Assert.That(r.Estado, Is.EqualTo(EstadoDisco.Incompativel));
             Assert.That(r.PodeJogar, Is.False);
-            // O DISC01.bin da fase 1 sozinho (sem .cue ao lado): o jogo certo, mas sem as faixas de música.
+            // Um .bin sozinho (sem .cue nem audio/ ao lado): o jogo certo, mas sem as faixas de música.
+            string pasta = string.Empty;
+            try
+            {
+                ResultadoDisco sozinho = ValidadorDisco.Validar(ImagemJogadorTests.Disc01Sozinho(out pasta));
+                Assert.That(sozinho.Estado, Is.EqualTo(EstadoDisco.ValidoSemMusica));
+                Assert.That(sozinho.PodeJogar, Is.True);
+            }
+            finally { ImagemJogadorTests.ApagarPasta(pasta); }
+            // O DISC01.bin da pasta dados (fase 1): DISC.cue + audio/TRACKnn.raw ao lado, com música.
             ResultadoDisco real = ValidadorDisco.Validar(CdTests.CaminhoDisc01());
-            Assert.That(real.Estado, Is.EqualTo(EstadoDisco.ValidoSemMusica));
+            Assert.That(real.Estado, Is.EqualTo(EstadoDisco.Valido));
             Assert.That(real.PodeJogar, Is.True);
         });
     }

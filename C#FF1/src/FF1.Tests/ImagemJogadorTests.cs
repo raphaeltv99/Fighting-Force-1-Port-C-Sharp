@@ -73,7 +73,80 @@ public class ImagemJogadorTests
         Assert.That(cd.FaixasDeAudio, Is.Zero);
         MusicaCd.Configurar(cd);
         Assert.DoesNotThrow(() => MusicaCd.Tocar(98742));
-        Assert.That(MusicaCd.Tocando, Is.False);
+        // "Toca" em silêncio: o jogo espera o bit de Play no Getstat (FUN_80067670 com param_1 == 0).
+        Assert.That(MusicaCd.Tocando, Is.True);
+        short[] amostras = { 1, 2, 3, 4 };
+        MusicaCd.LerAmostras(amostras, 2);
+        Assert.That(amostras, Is.EqualTo(new short[4]));
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern bool CreateHardLink(string novo, string existente, IntPtr seguranca);
+
+    /// <summary>
+    /// O DISC01.bin da fase 1 como um .bin sozinho (sem DISC.cue nem audio/ ao lado): um hard link numa pasta
+    /// temporária do mesmo volume (sem copiar 232 MB); se o sistema não deixar, uma cópia. Devolve o caminho;
+    /// a pasta temporária fica em <paramref name="pastaCriada"/> para o teste apagar.
+    /// </summary>
+    public static string Disc01Sozinho(out string pastaCriada)
+    {
+        string origem = CdTests.CaminhoDisc01();
+        pastaCriada = Path.Combine(Path.GetDirectoryName(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar))!,
+            "ff1_bin_sozinho_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(pastaCriada);
+        string destino = Path.Combine(pastaCriada, "so_dados.bin");
+        if (!OperatingSystem.IsWindows() || !CreateHardLink(destino, origem, IntPtr.Zero))
+            File.Copy(origem, destino);
+        return destino;
+    }
+
+    public static void ApagarPasta(string pasta)
+    {
+        try { Directory.Delete(pasta, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    [Test]
+    public void Disc01_bin_da_pasta_dados_abre_com_as_26_musicas_de_audio()
+    {
+        // Escolher o DISC01.bin da fase 1 no launcher: o DISC.cue ao lado cita os .cd cifrados, mas as
+        // músicas decifradas estão em audio/TRACKnn.raw (o mesmo que o modo de desenvolvimento usa).
+        using ImagemCd cd = ImagemCd.AbrirImagem(CdTests.CaminhoDisc01());
+        Assert.That(cd.FaixasDeAudio, Is.EqualTo(26));
+    }
+
+    [Test]
+    public void Disc01_bin_sozinho_tem_faixas_virtuais_e_GetlocP_nao_derruba_o_jogo()
+    {
+        // Um .bin sozinho de verdade (o DISC01.bin sem DISC.cue nem audio/ ao lado).
+        string bin = Disc01Sozinho(out string pasta);
+        try
+        {
+            using ImagemCd cd = ImagemCd.AbrirImagem(bin);
+            Assert.That(cd.FaixasDeAudio, Is.Zero);
+            FaixasVirtuais(cd);
+        }
+        finally { ApagarPasta(pasta); }
+    }
+
+    private static void FaixasVirtuais(ImagemCd cd)
+    {
+        PsyQ.ConfigurarCd(cd);
+
+        // O sumário traz as faixas 2..27 do original como faixas virtuais; tocar uma delas e perguntar a
+        // posição (GetlocP) devolve a mesma faixa, como o FUN_80067820 confere a cada quadro.
+        const uint tabela = 0x80100000, resposta = 0x80100200;
+        Assert.That(PsyQ.CdGetToc(tabela), Is.EqualTo(27));
+        for (int faixa = 2; faixa <= 27; faixa++)
+        {
+            Assert.That(PsyQ.CdControl(0x03, tabela + (uint)(faixa * 4), 0), Is.EqualTo(1));
+            Assert.That(MusicaCd.Tocando, Is.True);
+            Assert.That(PsyQ.CdControl(0x11, 0, resposta), Is.EqualTo(1));
+            Assert.That(ImagemCd.DeBcd(Mem.U8(resposta)), Is.EqualTo(faixa));
+        }
+        // Posição fora do sumário (ex.: LBA -150 de uma entrada zerada): responde sem derrubar o jogo.
+        MusicaCd.Tocar(-150);
+        Assert.That(PsyQ.CdControl(0x11, 0, resposta), Is.EqualTo(1));
+        Assert.That(Mem.U8(resposta), Is.Zero);
     }
 
     [Test]
