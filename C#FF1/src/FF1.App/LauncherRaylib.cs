@@ -56,6 +56,33 @@ public static class LauncherRaylib
     /// <summary>T14.5: aviso da última partida online (ex.: "O outro jogador saiu"); a seção ONLINE abre com ele.</summary>
     public static string? AvisoOnline { get; set; }
 
+    /// <summary>Erro que fechou a última partida; aparece numa faixa no alto do launcher até o próximo clique ou tecla.</summary>
+    public static string? AvisoJogo { get; set; }
+
+    private static void DesenharAvisoJogo(string aviso)
+    {
+        const int tamanho = 18, margem = 16;
+        int largura = GetScreenWidth() - 2 * margem;
+        var linhas = new List<string>();
+        string atual = string.Empty;
+        foreach (string palavra in aviso.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string tentativa = atual.Length == 0 ? palavra : atual + " " + palavra;
+            if (atual.Length > 0 && TextoLauncher.Medir(tentativa, tamanho) > largura - 2 * margem)
+            {
+                linhas.Add(atual);
+                atual = palavra;
+            }
+            else atual = tentativa;
+        }
+        if (atual.Length > 0) linhas.Add(atual);
+        if (linhas.Count > 4) linhas.RemoveRange(4, linhas.Count - 4);
+        int altura = margem * 2 + linhas.Count * 26;
+        DrawRectangle(margem, margem, largura, altura, new Color(120, 32, 24, 240));
+        for (int i = 0; i < linhas.Count; i++)
+            TextoLauncher.Desenhar(linhas[i], margem * 2, margem * 2 + i * 26, tamanho, Color.White);
+    }
+
     /// <summary>A sessão pareada na seção ONLINE (depois de ResultadoLauncher.JogarOnline).</summary>
     public static SessaoOnline? TomarSessaoOnline()
     {
@@ -186,6 +213,8 @@ public static class LauncherRaylib
                     || IsGamepadButtonPressed(0, GamepadButton.RightFaceDown)
                     || (CheckCollisionPointRec(mouse, AreaItem(selecionada, configuracao.EscalaInterface))
                         && IsMouseButtonPressed(MouseButton.Left));
+                if (AvisoJogo != null && (confirmar || GetKeyPressed() != 0 || IsMouseButtonPressed(MouseButton.Left)))
+                    AvisoJogo = null;
                 if (confirmar)
                 {
                     configuracao.UltimaSecao = NomePersistente(selecionada);
@@ -250,6 +279,7 @@ public static class LauncherRaylib
                 BeginDrawing();
                 DesenharFundo(fundo, fundoCarregado, tempo, configuracao.ReduzirMovimento);
                 DesenharEstrutura(selecionada, animacaoPainel, tempo, configuracao);
+                if (AvisoJogo != null) DesenharAvisoJogo(AvisoJogo);
                 EndDrawing();
                 quadrosDesenhados++;
 
