@@ -25,6 +25,72 @@ public static class EditorDiscoRaylib
         finally { if (janelaPropria) { TextoLauncher.Descarregar(); CloseWindow(); } Directory.SetCurrentDirectory(anterior); }
     }
 
+    private static void DesenharTela(ConfiguracaoDisco disco, string? aviso, bool esperando, bool sobreProcurar = false)
+    {
+        int x = 440, w = Math.Max(400, GetScreenWidth() - 490);
+        var procurar = new Rectangle(x - 10 + w - 170, 136, 170, 46);
+        var caixaCaminho = new Rectangle(x - 10, 136, w - 182, 46);
+        ResultadoDisco r = ValidadorDisco.Validar(disco.Caminho);
+        Color corEstado = r.Estado switch
+        {
+            EstadoDisco.Valido => new Color(92, 200, 110, 255),
+            EstadoDisco.ValidoSemMusica => new Color(240, 190, 70, 255),
+            EstadoDisco.Incompativel => new Color(235, 80, 60, 255),
+            _ => new Color(185, 191, 196, 255),
+        };
+        string simbolo = r.Estado switch { EstadoDisco.Valido => "OK", EstadoDisco.ValidoSemMusica => "!", EstadoDisco.Incompativel => "X", _ => "?" };
+
+        BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
+        DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
+        DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
+        TextoLauncher.Desenhar("DISCO", 48, 42, 48, Color.White); TextoLauncher.Desenhar("IMAGEM DO FIGHTING FORCE", 49, 98, 16, new Color(220, 92, 47, 255));
+        TextoLauncher.Desenhar("O jogo roda a partir da", 49, 140, 15, Color.LightGray);
+        TextoLauncher.Desenhar("imagem do SEU disco de PS1", 49, 162, 15, Color.LightGray);
+        TextoLauncher.Desenhar("(Fighting Force, EUA,", 49, 184, 15, Color.LightGray);
+        TextoLauncher.Desenhar("SLUS-00433).", 49, 206, 15, Color.LightGray);
+        TextoLauncher.Desenhar("Nenhum arquivo do jogo", 49, 240, 15, Color.Gray);
+        TextoLauncher.Desenhar("vem com o programa.", 49, 262, 15, Color.Gray);
+
+        if (aviso != null) { DrawRectangle(x - 10, 40, w, 40, new Color(120, 32, 24, 230)); TextoLauncher.Desenhar(Ascii(aviso), x, 52, 18, Color.White); }
+        TextoLauncher.Desenhar("IMAGEM ESCOLHIDA", x, 110, 18, new Color(160, 167, 173, 255));
+        DrawRectangleRec(caixaCaminho, new Color(24, 28, 31, 255));
+        TextoLauncher.Desenhar(Ascii(Encurtar(disco.Caminho.Length == 0 ? "(nenhuma)" : disco.Caminho, (int)caixaCaminho.Width - 30)), x, 150, 18, Color.White);
+        DrawRectangleRec(procurar, sobreProcurar ? new Color(214, 64, 40, 255) : new Color(191, 48, 31, 255));
+        TextoLauncher.Desenhar("PROCURAR...", (int)(procurar.X + (procurar.Width - TextoLauncher.Medir("PROCURAR...", 18)) / 2), 150, 18, Color.White);
+        DrawCircle(x + 8, 222, 12, corEstado);
+        TextoLauncher.Desenhar(simbolo, x + (simbolo.Length > 1 ? 0 : 5), 214, 16, Color.Black);
+        int yMensagem = 213;
+        foreach (string linha in Quebrar(Ascii(r.Mensagem), w - 60, 3))
+        {
+            TextoLauncher.Desenhar(linha, x + 32, yMensagem, 18, corEstado);
+            yMensagem += 26;
+        }
+
+        int y = Math.Max(300, yMensagem + 40);
+        int yTitulo = y;
+        foreach (string linha in new[]
+        {
+            "COMO ESCOLHER:",
+            "- clique em PROCURAR (ou CTRL+O) e escolha o arquivo .cue do disco;",
+            "- ou arraste o arquivo .cue (ou o .bin) para esta janela;",
+            "- ou copie o caminho do arquivo e aperte CTRL+V aqui.",
+            "Formatos: .cue com um ou varios .bin (como o Redump) e .bin sozinho (sem musica).",
+            ".iso nao serve: nao guarda os setores completos nem as musicas do CD.",
+        })
+        {
+            TextoLauncher.Desenhar(linha, x, y, 17, y == yTitulo ? new Color(232, 178, 139, 255) : Color.LightGray);
+            y += 30;
+        }
+        TextoLauncher.Desenhar("CTRL+O PROCURAR   DEL LIMPAR   ENTER / ESC VOLTAR", x, GetScreenHeight() - 50, 16, Color.LightGray);
+        if (esperando)
+        {
+            DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), new Color(0, 0, 0, 170));
+            const string texto = "Escolha o arquivo na janela que abriu.";
+            TextoLauncher.Desenhar(texto, (GetScreenWidth() - TextoLauncher.Medir(texto, 24)) / 2, GetScreenHeight() / 2 - 12, 24, Color.White);
+        }
+        EndDrawing();
+    }
+
     /// <summary>Aceita um caminho arrastado ou colado: tira aspas e espaços, e troca .bin com .cue ao lado pelo .cue.</summary>
     public static string NormalizarEntrada(string texto)
     {
@@ -42,8 +108,20 @@ public static class EditorDiscoRaylib
     private static void ExecutarInterno(ConfiguracaoDisco disco, string? aviso, string? captura)
     {
         int quadros = 0;
+        Task<(string? Caminho, string? Erro)>? escolha = null;
         while (!WindowShouldClose())
         {
+            // A janela PROCURAR roda à parte; enquanto ela está aberta esta tela só se desenha (sem ler teclas).
+            bool esperandoEscolha = escolha != null;
+            if (escolha is { IsCompleted: true })
+            {
+                var (escolhido, erroDialogo) = escolha.Result;
+                escolha = null;
+                if (escolhido != null) { disco.Caminho = NormalizarEntrada(escolhido); aviso = null; }
+                else if (erroDialogo != null) aviso = erroDialogo;
+            }
+            if (esperandoEscolha) { DesenharTela(disco, aviso, true); continue; }
+
             if (IsFileDropped())
             {
                 FilePathList arquivos = LoadDroppedFiles();
@@ -72,67 +150,14 @@ public static class EditorDiscoRaylib
                 string? pasta = disco.Caminho.Length > 0 ? Path.GetDirectoryName(disco.Caminho) : null;
                 nint dona;
                 unsafe { dona = (nint)GetWindowHandle(); }
-                string? escolhido = DialogoArquivo.EscolherImagemDisco(pasta != null && Directory.Exists(pasta) ? pasta : null, dona, out string? erroDialogo);
-                if (escolhido != null) { disco.Caminho = NormalizarEntrada(escolhido); aviso = null; }
-                else if (erroDialogo != null) aviso = erroDialogo;
-                // A janela de arquivo pode ter consumido teclas: não deixar um ENTER solto fechar esta tela.
-                PollInputEvents();
+                escolha = DialogoArquivo.IniciarEscolhaImagemDisco(pasta != null && Directory.Exists(pasta) ? pasta : null, dona);
+                SetMouseCursor(MouseCursor.Default);
+                DesenharTela(disco, aviso, true);
+                continue;
             }
             if (IsKeyPressed(KeyboardKey.Escape) || IsKeyPressed(KeyboardKey.Enter)) break;
 
-            ResultadoDisco r = ValidadorDisco.Validar(disco.Caminho);
-            Color corEstado = r.Estado switch
-            {
-                EstadoDisco.Valido => new Color(92, 200, 110, 255),
-                EstadoDisco.ValidoSemMusica => new Color(240, 190, 70, 255),
-                EstadoDisco.Incompativel => new Color(235, 80, 60, 255),
-                _ => new Color(185, 191, 196, 255),
-            };
-            string simbolo = r.Estado switch { EstadoDisco.Valido => "OK", EstadoDisco.ValidoSemMusica => "!", EstadoDisco.Incompativel => "X", _ => "?" };
-
-            BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
-            DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
-            DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
-            TextoLauncher.Desenhar("DISCO", 48, 42, 48, Color.White); TextoLauncher.Desenhar("IMAGEM DO FIGHTING FORCE", 49, 98, 16, new Color(220, 92, 47, 255));
-            TextoLauncher.Desenhar("O jogo roda a partir da", 49, 140, 15, Color.LightGray);
-            TextoLauncher.Desenhar("imagem do SEU disco de PS1", 49, 162, 15, Color.LightGray);
-            TextoLauncher.Desenhar("(Fighting Force, EUA,", 49, 184, 15, Color.LightGray);
-            TextoLauncher.Desenhar("SLUS-00433).", 49, 206, 15, Color.LightGray);
-            TextoLauncher.Desenhar("Nenhum arquivo do jogo", 49, 240, 15, Color.Gray);
-            TextoLauncher.Desenhar("vem com o programa.", 49, 262, 15, Color.Gray);
-
-            if (aviso != null) { DrawRectangle(x - 10, 40, w, 40, new Color(120, 32, 24, 230)); TextoLauncher.Desenhar(Ascii(aviso), x, 52, 18, Color.White); }
-            TextoLauncher.Desenhar("IMAGEM ESCOLHIDA", x, 110, 18, new Color(160, 167, 173, 255));
-            DrawRectangleRec(caixaCaminho, new Color(24, 28, 31, 255));
-            TextoLauncher.Desenhar(Ascii(Encurtar(disco.Caminho.Length == 0 ? "(nenhuma)" : disco.Caminho, (int)caixaCaminho.Width - 30)), x, 150, 18, Color.White);
-            DrawRectangleRec(procurar, sobreProcurar ? new Color(214, 64, 40, 255) : new Color(191, 48, 31, 255));
-            TextoLauncher.Desenhar("PROCURAR...", (int)(procurar.X + (procurar.Width - TextoLauncher.Medir("PROCURAR...", 18)) / 2), 150, 18, Color.White);
-            DrawCircle(x + 8, 222, 12, corEstado);
-            TextoLauncher.Desenhar(simbolo, x + (simbolo.Length > 1 ? 0 : 5), 214, 16, Color.Black);
-            int yMensagem = 213;
-            foreach (string linha in Quebrar(Ascii(r.Mensagem), w - 60, 3))
-            {
-                TextoLauncher.Desenhar(linha, x + 32, yMensagem, 18, corEstado);
-                yMensagem += 26;
-            }
-
-            int y = Math.Max(300, yMensagem + 40);
-            int yTitulo = y;
-            foreach (string linha in new[]
-            {
-                "COMO ESCOLHER:",
-                "- clique em PROCURAR (ou CTRL+O) e escolha o arquivo .cue do disco;",
-                "- ou arraste o arquivo .cue (ou o .bin) para esta janela;",
-                "- ou copie o caminho do arquivo e aperte CTRL+V aqui.",
-                "Formatos: .cue com um ou varios .bin (como o Redump) e .bin sozinho (sem musica).",
-                ".iso nao serve: nao guarda os setores completos nem as musicas do CD.",
-            })
-            {
-                TextoLauncher.Desenhar(linha, x, y, 17, y == yTitulo ? new Color(232, 178, 139, 255) : Color.LightGray);
-                y += 30;
-            }
-            TextoLauncher.Desenhar("CTRL+O PROCURAR   DEL LIMPAR   ENTER / ESC VOLTAR", x, GetScreenHeight() - 50, 16, Color.LightGray);
-            EndDrawing();
+            DesenharTela(disco, aviso, false, sobreProcurar);
             if (captura != null && ++quadros >= 3) { TakeScreenshot(captura); break; }
         }
         if (captura == null) SetMouseCursor(MouseCursor.Default);

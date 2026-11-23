@@ -17,6 +17,7 @@ public static class Boot
     {
         ArgumentNullException.ThrowIfNull(o);
         Log.Info($"Linha de comando: {Environment.CommandLine}");
+        UltimoErro = null;
         SessaoOnline? online = o.Online;
         string? pastaCartoesOnline = null;
 
@@ -168,7 +169,7 @@ public static class Boot
             }
             catch (Exception ex)
             {
-                Log.Erro($"{ex.Message}; PC=0x{Cpu.Pc:X8}");
+                RegistrarErro(ex);
                 if (!nativo)
                     Log.Erro(Mips.Rastro());
                 return 1;
@@ -176,7 +177,7 @@ public static class Boot
         }
         catch (Exception ex)
         {
-            Log.Erro($"{ex.Message}; PC=0x{Cpu.Pc:X8}");
+            RegistrarErro(ex);
             return 1;
         }
         finally
@@ -370,6 +371,17 @@ public static class Boot
     }
 
     private const int FimRamVerificada = 0x1E0000;
+
+    /// <summary>Mensagem do erro que encerrou a última partida (null se terminou normalmente). O launcher mostra.</summary>
+    public static string? UltimoErro { get; private set; }
+
+    private static void RegistrarErro(Exception ex)
+    {
+        UltimoErro = ex.Message;
+        Log.Erro($"{ex.Message}; PC=0x{Cpu.Pc:X8}");
+        // A pilha completa: sem ela não dá para saber, do ff1.log de outro PC, onde o jogo parou.
+        Log.Erro(ex.ToString());
+    }
 
     private static uint CalcularHashRam()
     {
