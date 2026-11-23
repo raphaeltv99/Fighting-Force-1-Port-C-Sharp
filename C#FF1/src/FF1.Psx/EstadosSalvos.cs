@@ -107,6 +107,8 @@ public static class EstadosSalvos
         ["FF1.Psx.Cd.MusicaCd._imagem"] = "imagem do disco aberta no início",
         ["FF1.Psx.Cd.MusicaCd._stream"] = "cache do arquivo da trilha; reaberto quando preciso",
         ["FF1.Psx.Cd.MusicaCd._trilhaAberta"] = "cache do arquivo da trilha; reaberto quando preciso",
+        ["FF1.Psx.Cd.IndiceEcm.*"] = "índice de leitura do arquivo .ecm da imagem; montado ao abrir",
+        ["FF1.Psx.Cd.EccEdc.*"] = "tabelas constantes do EDC/ECC dos setores de CD",
         ["FF1.Psx.EstadosSalvos.*"] = "o próprio mecanismo de estados",
     };
 

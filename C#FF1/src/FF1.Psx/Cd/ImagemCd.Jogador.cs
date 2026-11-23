@@ -11,7 +11,7 @@ public sealed partial class ImagemCd
     /// <summary>T13.2: faixas de música (CD-DA) presentes na imagem.</summary>
     public int FaixasDeAudio => Trilhas.Count - 1;
 
-    private ImagemCd(FileStream dados, int setoresDados, TrilhaCd[] trilhas)
+    private ImagemCd(Stream dados, int setoresDados, TrilhaCd[] trilhas)
     {
         _dados = dados;
         _setoresDados = setoresDados;
@@ -31,7 +31,14 @@ public sealed partial class ImagemCd
                 "Imagens .iso não guardam os setores completos do PS1 nem as faixas de música. Use a imagem .cue/.bin do disco.");
         if (extensao == ".cue")
             return AbrirCue(completo);
-        if (extensao == ".bin")
+        if (extensao == ".ecm")
+        {
+            // .img.ecm / .bin.ecm (imagem compactada em ECM): usa o .cue de mesmo nome, se houver.
+            string semEcm = completo[..^4];
+            string cueEcm = Path.ChangeExtension(semEcm, ".cue");
+            return File.Exists(cueEcm) ? AbrirCue(cueEcm) : AbrirBinSozinho(completo);
+        }
+        if (extensao is ".bin" or ".img")
         {
             string cue = Path.ChangeExtension(completo, ".cue");
             if (File.Exists(cue)) return AbrirCue(cue);
@@ -47,11 +54,11 @@ public sealed partial class ImagemCd
 
     private static ImagemCd AbrirBinSozinho(string bin)
     {
-        long tamanho = new FileInfo(bin).Length;
+        long tamanho = ArquivoImagem.Tamanho(bin);
         if (tamanho == 0 || tamanho % BytesSetor != 0)
             throw new DiscoNaoSuportadoException("O .bin não tem setores de 2352 bytes (não é uma imagem bruta de CD).");
         int setores = checked((int)(tamanho / BytesSetor));
-        var dados = new FileStream(bin, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Stream dados = ArquivoImagem.Abrir(bin);
         return new ImagemCd(dados, setores, new[] { new TrilhaCd(1, bin, 0, 0, setores) });
     }
 
@@ -79,6 +86,9 @@ public sealed partial class ImagemCd
                 int abre = linha.IndexOf('"'), fecha = linha.LastIndexOf('"');
                 string nome = abre >= 0 && fecha > abre ? linha[(abre + 1)..fecha] : (p.Length > 1 ? p[1] : "");
                 string caminhoArquivo = Path.Combine(pasta, nome);
+                // Imagem compactada em ECM: o .cue cita "x.img", mas na pasta está "x.img.ecm".
+                if (!File.Exists(caminhoArquivo) && File.Exists(caminhoArquivo + ".ecm"))
+                    caminhoArquivo += ".ecm";
                 if (!File.Exists(caminhoArquivo))
                     throw new DiscoNaoSuportadoException($"O .cue cita um arquivo que não está na pasta: {nome}");
                 arquivos.Add((caminhoArquivo, new List<TrilhaCue>()));
@@ -96,8 +106,11 @@ public sealed partial class ImagemCd
                     throw new DiscoNaoSuportadoException($"Linha INDEX inválida no .cue: {linha}");
                 TrilhaCue t = arquivos[^1].Trilhas[^1];
                 int setor = TempoParaSetores(p[2]);
-                if (p[1] == "00") t.Indice00 = setor;
-                else if (p[1] == "01") t.Indice01 = setor;
+                // "INDEX 01" ou "INDEX 1" (alguns programas de cópia não escrevem o zero).
+                if (!int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out int numeroIndice))
+                    throw new DiscoNaoSuportadoException($"Linha INDEX inválida no .cue: {linha}");
+                if (numeroIndice == 0) t.Indice00 = setor;
+                else if (numeroIndice == 1) t.Indice01 = setor;
             }
             else if (comando is "PREGAP" or "POSTGAP")
                 throw new DiscoNaoSuportadoException(
@@ -106,13 +119,13 @@ public sealed partial class ImagemCd
 
         var trilhas = new List<TrilhaCd>();
         int lbaArquivo = 0;
-        FileStream? dados = null;
+        Stream? dados = null;
         int setoresDados = 0;
         try
         {
             foreach (var (caminhoArquivo, trilhasArquivo) in arquivos)
             {
-                long tamanho = new FileInfo(caminhoArquivo).Length;
+                long tamanho = ArquivoImagem.Tamanho(caminhoArquivo);
                 if (tamanho % BytesSetor != 0)
                     throw new DiscoNaoSuportadoException($"{Path.GetFileName(caminhoArquivo)} não tem setores completos de 2352 bytes.");
                 int setoresArquivo = checked((int)(tamanho / BytesSetor));
@@ -132,7 +145,7 @@ public sealed partial class ImagemCd
                     {
                         if (t.Tipo != "MODE2/2352" || inicio != 0 || t.Indice01 != 0)
                             throw new DiscoNaoSuportadoException("A faixa 1 tem de ser MODE2/2352 no início do arquivo (disco de PS1).");
-                        dados = new FileStream(caminhoArquivo, FileMode.Open, FileAccess.Read, FileShare.Read);
+                        dados = ArquivoImagem.Abrir(caminhoArquivo);
                         setoresDados = fim;
                     }
                     else if (t.Tipo != "AUDIO")

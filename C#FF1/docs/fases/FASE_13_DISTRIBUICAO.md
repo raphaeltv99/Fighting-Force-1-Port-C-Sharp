@@ -103,6 +103,19 @@ Git nem no pacote.
   - os formatos inválidos são recusados com mensagem.
 - **Fica para a T13.3:** a identificação pelo `SYSTEM.CNF`. Já basta o MD5 do `GAME.EXE` (T13.1), que vale
   para qualquer formato.
+- **Acréscimos de 2026-11-23 (imagens de download comuns):**
+  - `.cue` com `TRACK 1` / `INDEX 1` (sem o zero) é aceito.
+  - Imagens compactadas em ECM (`.img.ecm`, `.bin.ecm`): o `.cue` cita `x.img`, e na pasta está
+    `x.img.ecm`. `FF1.Psx/Cd/ArquivoEcm.cs` lê direto do `.ecm`, sem descompactar para outro arquivo:
+    monta o índice dos blocos e reconstrói cada setor, com EDC/ECC recalculados. Os testes (`EcmTests`)
+    conferem o EDC/ECC com setores reais do `DISC01.bin`.
+  - O `DISC01.bin` da pasta `dados` escolhido no launcher abre com as músicas (`DISC.cue` +
+    `audio/TRACKnn.raw` ao lado).
+  - Imagem só de dados: o CD "toca" faixas virtuais 2..27 em silêncio, em vez de derrubar o jogo no GetlocP.
+  - **Revisões do disco:** o dump da extração (`dados/`) é a **Rev 2**: o CRC32 das 27 faixas bate com o
+    catálogo, e a faixa de dados tem 98592 setores, com demos de Tomb Raider III e Soul Reaver. Uma imagem
+    da 1ª prensagem (volume de 1997-10-24, faixa de dados com 30600 setores, sem as demos) tem o **mesmo**
+    `GAME.EXE` (MD5 `710d1616…`) e roda: a demo e a música foram conferidas. A Rev 1 não foi testada.
 
 ## T13.3 — Launcher: escolher e validar a imagem
 
