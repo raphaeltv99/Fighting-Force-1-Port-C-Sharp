@@ -189,6 +189,35 @@ public static class EstadosSalvos
         return nomes.SequenceEqual(CadeiaSegura);
     }
 
+    // ---------------------------------------------------------------- máquina limpa a cada jogo
+
+    private static byte[]? _maquinaInicial;
+
+    /// <summary>
+    /// Deixa a máquina emulada (todo o estado de <see cref="CamposSalvos"/>) como na primeira partida deste
+    /// processo. Na primeira chamada só fotografa; nas seguintes, restaura a foto.
+    /// </summary>
+    /// <remarks>Sem isto, uma segunda partida aberta pelo launcher herdava o estado da anterior (por exemplo
+    /// a tabela de eventos da PsyQ, cujos números vão para a RAM do jogo). No jogo local isso passava
+    /// despercebido; online, quem já tinha jogado uma vez começava com a RAM diferente do outro (T14.4).</remarks>
+    public static void ReiniciarMaquina()
+    {
+        byte[] hash = HashJogo;
+        Action? aoCarregar = AoCarregar;
+        HashJogo = Array.Empty<byte>();
+        AoCarregar = null;
+        try
+        {
+            if (_maquinaInicial == null) _maquinaInicial = Capturar();
+            else Restaurar(_maquinaInicial);
+        }
+        finally
+        {
+            HashJogo = hash;
+            AoCarregar = aoCarregar;
+        }
+    }
+
     // ---------------------------------------------------------------- formato
 
     /// <summary>Serializa o estado inteiro: cabeçalho + conteúdo comprimido.</summary>

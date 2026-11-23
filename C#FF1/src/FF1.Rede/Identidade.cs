@@ -17,7 +17,7 @@ public sealed record Identidade(int Protocolo, string Programa, string Jogo)
         if (!string.Equals(Programa, outra.Programa, StringComparison.Ordinal))
             return $"Versões do programa diferentes ({Programa} e {outra.Programa}): os dois precisam da mesma versão.";
         if (!string.Equals(Jogo, outra.Jogo, StringComparison.OrdinalIgnoreCase))
-            return "Discos diferentes: os dois precisam do Fighting Force americano (SLUS-00433).";
+            return "Discos diferentes: os dois precisam do Fighting Force americano (SLUS-00433), em imagens com as mesmas faixas (por exemplo, as duas com as músicas).";
         return null;
     }
 }

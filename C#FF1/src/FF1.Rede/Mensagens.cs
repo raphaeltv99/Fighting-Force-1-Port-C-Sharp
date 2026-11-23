@@ -55,8 +55,9 @@ public abstract record Mensagem;
 
 /// <summary>Cliente → servidor: cria uma sala; quem cria é o jogador 1.</summary>
 public sealed record CriarSala(ModoSala Modo, Identidade Identidade) : Mensagem;
-/// <summary>Servidor → criador: o código para passar ao outro jogador.</summary>
-public sealed record SalaCriada(string Codigo, ModoSala Modo) : Mensagem;
+/// <summary>Servidor → criador: o código para passar ao outro jogador. ExpiraEm: segundos até a sala sem o
+/// segundo jogador expirar (ausente nos servidores antigos; o cliente usa 10 min).</summary>
+public sealed record SalaCriada(string Codigo, ModoSala Modo, int? ExpiraEm = null) : Mensagem;
 /// <summary>Cliente → servidor: entra numa sala pelo código; quem entra é o jogador 2.</summary>
 public sealed record EntrarSala(string Codigo, Identidade Identidade) : Mensagem;
 /// <summary>Servidor → os dois: sala completa. Os dois começam do boot com o mesmo atraso e o mesmo modo.</summary>

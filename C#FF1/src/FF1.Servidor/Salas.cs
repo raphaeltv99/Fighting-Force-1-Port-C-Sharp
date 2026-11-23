@@ -78,7 +78,7 @@ public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ILogger<
             conexao.Sala = sala;
             conexao.Jogador = 1;
             log.LogInformation("Sala {Codigo} criada ({Modo}) por {Ip}", codigo, pedido.Modo, conexao.Ip);
-            return new SalaCriada(codigo, pedido.Modo);
+            return new SalaCriada(codigo, pedido.Modo, (int)configuracao.ExpiracaoSalaSemPar.TotalSeconds);
         }
     }
 

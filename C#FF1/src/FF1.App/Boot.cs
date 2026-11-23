@@ -30,6 +30,8 @@ public static class Boot
             if (online != null && (!nativo || o.PedidosEstado.Count > 0))
                 throw new ArgumentException("O jogo online exige o modo nativo e não aceita save states.");
 
+            // A máquina emulada começa igual em toda partida, mesmo a segunda aberta pelo mesmo launcher.
+            EstadosSalvos.ReiniciarMaquina();
             Mem.Zerar();
             Cpu.Reiniciar();
             Gte.Reiniciar();
@@ -89,6 +91,8 @@ public static class Boot
             if (online != null)
             {
                 janela.Sincronizadas = online;
+                online.PastaDessincronia = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FightingForce1", "dessincronias");
                 online.MostrarEspera = janelaReal == null ? null : janelaReal.DesenharEspera;
                 online.DeveFechar = janelaReal == null ? null : () => janelaReal.DeveFechar;
             }
@@ -111,7 +115,8 @@ public static class Boot
                     hashQuadros.WriteLine(
                         $"{Plataforma.Quadros.ToString(CultureInfo.InvariantCulture)}\t{valor}");
                 }
-                online?.QuadroCompleto(Plataforma.Quadros, Mips.QuadroForcado, CalcularHashRam);
+                online?.QuadroCompleto(Plataforma.Quadros, Mips.QuadroForcado, CalcularHashRam,
+                    Mem.Ram.AsSpan(0, FimRamVerificada));
                 Mips.QuadroForcado = false;
                 for (int p = 0; p < pedidosEstado.Count; p++)
                 {
@@ -157,6 +162,8 @@ public static class Boot
             catch (SessaoOnlineEncerradaException ex)
             {
                 Log.Aviso($"Partida online encerrada no quadro {Plataforma.Quadros}: {ex.Message}");
+                if (online?.ArquivoDessincronia != null)
+                    Log.Aviso($"RAM do quadro dessincronizado gravada em {online.ArquivoDessincronia} (compare com a do outro PC: ferramentas/comparar_ram.py).");
                 return 2;
             }
             catch (Exception ex)
@@ -362,9 +369,10 @@ public static class Boot
         return new StreamWriter(caminhoCompleto, false, new UTF8Encoding(false));
     }
 
+    private const int FimRamVerificada = 0x1E0000;
+
     private static uint CalcularHashRam()
     {
-        const int FimRamVerificada = 0x1E0000;
         unchecked
         {
             uint hash = 2166136261;
