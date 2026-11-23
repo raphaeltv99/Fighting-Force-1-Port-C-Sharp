@@ -251,7 +251,7 @@ public static class EditorOnlineRaylib
             for (int i = 0; i < 3; i++) Desenhar(tela);
             TakeScreenshot(Path.GetFileName(completo));
         }
-        finally { Directory.SetCurrentDirectory(anterior); CloseWindow(); }
+        finally { Directory.SetCurrentDirectory(anterior); TextoLauncher.Descarregar(); CloseWindow(); }
     }
 
     private sealed record Sala(EstadoPreparacao Estado, string Mensagem, string? Codigo, ModoSala? Modo, double? Ping);
@@ -290,7 +290,7 @@ public static class EditorOnlineRaylib
 
     private static void DesenharMenu(Tela t, int w, int h)
     {
-        string modo = t.Modo == ModoSala.Classico ? "< CLASSICO >" : "< MODIFICADO >";
+        string modo = t.Modo == ModoSala.Classico ? "< CLÁSSICO >" : "< MODIFICADO >";
         string codigo = t.Codigo.PadRight(CodigoSala.Tamanho, '_');
         string[] nomes = { "CRIAR SALA", "ENTRAR NA SALA", "SERVIDOR", "VOLTAR" };
         string[] valores = { modo, string.Join(' ', codigo.ToCharArray()), Encurtar(t.Servidor, 36), "ESC" };
@@ -309,7 +309,7 @@ public static class EditorOnlineRaylib
             {
                 "ENTER cria a sala. ESQUERDA/DIREITA troca o modo.",
                 t.Modo == ModoSala.Classico
-                    ? "CLASSICO: o jogo como no PS1, sem opções que mudam a lógica."
+                    ? "CLÁSSICO: o jogo como no PS1, sem opções que mudam a lógica."
                     : "MODIFICADO: widescreen 16:9 ligado igual nos dois PCs.",
                 "Resolução, filtros, 60 FPS e texturas HD ficam livres para cada um.",
             },
@@ -364,20 +364,15 @@ public static class EditorOnlineRaylib
     /// <summary>Quebra em duas linhas no último espaço que cabe (mensagens de erro do servidor podem ser longas).</summary>
     private static (string, string) Quebrar(string texto, int largura, int tamanho)
     {
-        if (MeasureText(SemAcentos(texto), tamanho) <= largura) return (texto, "");
+        if (TextoLauncher.Medir(texto, tamanho) <= largura) return (texto, "");
         int corte = texto.Length;
         while ((corte = texto.LastIndexOf(' ', corte - 1)) > 0)
-            if (MeasureText(SemAcentos(texto[..corte]), tamanho) <= largura) return (texto[..corte], texto[(corte + 1)..]);
+            if (TextoLauncher.Medir(texto[..corte], tamanho) <= largura) return (texto[..corte], texto[(corte + 1)..]);
         return (texto, "");
     }
 
     private static string Encurtar(string texto, int maximo) => texto.Length <= maximo ? texto : "..." + texto[^(maximo - 3)..];
 
-    /// <summary>A fonte padrão do Raylib só tem ASCII: tira os acentos antes de desenhar.</summary>
-    private static void Texto(string texto, int x, int y, int tamanho, Color cor) => DrawText(SemAcentos(texto), x, y, tamanho, cor);
-
-    private static string SemAcentos(string texto) =>
-        new(texto.Normalize(System.Text.NormalizationForm.FormD)
-            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c)
-                != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
+    /// <summary>Texto com a fonte do launcher (Barlow, com acentos).</summary>
+    private static void Texto(string texto, int x, int y, int tamanho, Color cor) => TextoLauncher.Desenhar(texto, x, y, tamanho, cor);
 }
