@@ -221,9 +221,9 @@ curto (5 letras), a outra digita o código e o jogo começa.
 - **Dessincronia nunca passa em silêncio:** se os hashes do mesmo quadro diferirem, a partida para e os dois veem o
   quadro.
 
-**Como jogar:** no launcher, seção ONLINE. Quem cria escolhe o modo em **CRIAR SALA** (esquerda/direita) e aperta
-ENTER; aparece o código grande (C copia). O outro jogador digita ou cola o código em **ENTRAR NA SALA** e aperta
-ENTER. Os dois jogos abrem juntos; cada um joga com o próprio controle (o jogador 1 da seção CONTROLES). Quem criou
+**Como jogar:** no launcher, seção ONLINE. Quem cria escolhe o modo na aba **CRIAR SALA** e clica em CRIAR SALA;
+aparece o código grande (C copia) e o tempo até a sala expirar. O outro jogador digita ou cola o código na aba
+**ENTRAR NA SALA** e clica em ENTRAR. Os dois jogos abrem juntos; cada um joga com o próprio controle (o jogador 1 da seção CONTROLES). Quem criou
 é o jogador 1 no jogo e quem entrou é o jogador 2 (aperte START na hora de entrar na partida). Os dois precisam do
 mesmo pacote do programa e do mesmo disco. Na linha de comando: `--online-criar classico|modificado` e
 `--online-entrar CODIGO` (com `--online-servidor` para outro servidor).

@@ -372,6 +372,40 @@ e migrado para `FF1.Rede`. O transporte UDP direto sai.
   o servidor local, configuração antiga.
 - O "EXP." do menu continua até a T14.6.
 
+## Correções depois do primeiro teste com o jogo (2026-11-23)
+
+O usuário testou com o jogo de verdade, numa sala Modificada: "Os dois jogos se desencontraram no quadro 30".
+
+- **Causa encontrada:** o estado estático da máquina emulada passava de uma partida para a outra no mesmo
+  launcher. O `Boot` zerava a RAM, a CPU e o GTE, mas não a tabela de eventos da PsyQ (sem `CloseEvent`, a
+  segunda partida recebe outros números de evento, que o jogo guarda na RAM), nem os contadores, a SPU, o
+  DMA, a música do CD e o resto do que os save states guardam. Quem já tinha aberto uma partida antes
+  começava com a RAM diferente do outro, e o primeiro hash comparado (quadro 30) já divergia. Os roteiros de
+  regressão nunca viram isso porque cada um roda num processo novo.
+- **Correção:** `EstadosSalvos.ReiniciarMaquina()`, chamado no começo do `Boot`. Na primeira partida do
+  processo, fotografa todo o estado de `CamposSalvos`; nas seguintes, restaura a foto. Também evita a
+  "tabela de 16 eventos cheia" depois de várias partidas locais seguidas.
+- **Identidade com o sumário do CD:** o campo `Jogo` passou a ser o SHA-256 do `GAME.EXE` junto com as faixas
+  da imagem (número, início e tamanho). Imagens com faixas diferentes, por exemplo uma sem as músicas, são
+  recusadas antes de parear ("Discos diferentes").
+- **Diagnóstico, se acontecer de novo:**
+  - cada PC guarda a RAM dos últimos 8 quadros com hash;
+  - numa dessincronia, grava a do quadro citado em
+    `%LOCALAPPDATA%\FightingForce1\dessincronias\dessincronia-SALA-quadroN-jogadorJ.ram` (nada vai ao servidor);
+  - `ferramentas/comparar_ram.py` lista as faixas de endereços diferentes entre os dois arquivos.
+- **Tela ONLINE em abas,** a pedido do usuário:
+  - **CRIAR SALA:** modo em dois cartões e o botão CRIAR SALA;
+  - **ENTRAR NA SALA:** código em cinco caixas e o botão ENTRAR;
+  - servidor com o botão TESTAR e o botão VOLTAR;
+  - tudo clicável com o mouse; TAB troca de aba.
+- **Contador da expiração:**
+  - `SalaCriada` ganhou `ExpiraEm` (segundos, opcional: com um servidor antigo o cliente conta 10 min);
+  - a tela da sala mostra "A sala expira em M:SS" e uma barra que esvazia (vermelha no último minuto).
+  - O servidor precisa ser republicado para mandar o valor dele. O Coolify republica sozinho, porque
+    `FF1.Rede` e `FF1.Servidor` mudaram.
+- **Tela DISCO:** o botão PROCURAR... (ou CTRL+O) abre a janela "Abrir arquivo" do Windows (`comdlg32`, sem
+  WinForms). No Linux usa o `zenity`, se estiver instalado.
+
 ## T14.6 — Teste real pela internet
 
 **Passos:**
