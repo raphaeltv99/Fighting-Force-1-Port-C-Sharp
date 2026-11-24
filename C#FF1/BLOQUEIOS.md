@@ -267,3 +267,19 @@ marcada como concluída. Pela regra 10 da fase e pela regra 16 geral, o trabalho
 argumentos documentados por conta própria.
 
 Na retomada, o comparador encontrou os roteiros com `-Roteiro "C#FF1\roteiros\<nome>.txt"`.
+
+## 2026-11-24 — T15.4 — substituição 3D por página atinge objetos distintos
+
+- O que eu estava fazendo: verificar se as chaves do catálogo isolavam os materiais do piloto.
+- O que tentei: inventariei 234 entradas e rodei o quadro 4000 de `auditoria_grafica.txt` com
+  26 PNGs sintéticos. Repeti com um único arquivo `4c75ec03c3c2f7669b99aec81909305dc7b9d072437ba89ae06693b2e57b5aaf.3d.png`.
+- Saída: `640x512; diferentes=0,67%; média=0,67/255; máxima=248/255; acima24=0,67%`. O painel
+  mostra que essa chave troca partes do carro e de um objeto na margem direita. A unidade atual
+  é o atlas inteiro com uma CLUT. O portão de identificação inequívoca dos cinco materiais
+  representativos ficou pendente.
+- Arquivos: `docs/15_TEXTURAS_HD.md`, `docs/15_INVENTARIO_TEXTURAS_HD.tsv` e
+  `docs/capturas/t15-4-comparacao-sonda-unica.png`.
+
+A sonda posterior isolou o carro no quadro 4000 com quatro recortes UV. A região do outro
+objeto teve zero diferenças. O seletor por recorte passou em produção na CPU e na GPU, e o
+pacote procedural representou as cinco categorias. Bloqueio encerrado para o piloto da T15.4.

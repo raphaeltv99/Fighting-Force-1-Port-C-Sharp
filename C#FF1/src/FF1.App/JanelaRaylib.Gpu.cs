@@ -34,6 +34,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     private uint _canonica;
     private Shader _shaderGpu;
     private int _locEscalaGpu, _locUsarHdGpu, _locOrigemGpu, _locTamanhoAlvoGpu, _locOrigemFragGpu;
+    private int _locRecorteHdGpu;
     private uint _hdLote;
     private uint _vao, _vbo;
     private readonly float[] _lote = new float[VerticesPorLote * FloatsPorVertice];
@@ -100,6 +101,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         _locEscalaGpu = GetShaderLocation(_shaderGpu, "escala");
         SetShaderValue(_shaderGpu, _locEscalaGpu, _escalaGpu, ShaderUniformDataType.Int);
         _locUsarHdGpu = GetShaderLocation(_shaderGpu, "usarHd");
+        _locRecorteHdGpu = GetShaderLocation(_shaderGpu, "recorteHd");
         _locOrigemGpu = GetShaderLocation(_shaderGpu, "origem");
         _locTamanhoAlvoGpu = GetShaderLocation(_shaderGpu, "tamanhoAlvo");
         _locOrigemFragGpu = GetShaderLocation(_shaderGpu, "origemFrag");
@@ -163,8 +165,13 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         if (t.AreaX2 < t.AreaX1 || t.AreaY2 < t.AreaY1) return;
         _vramReferencia = vram;
         // T12.10: substituta HD da textura (página e CLUT na VRAM canônica), como no ampliado em CPU.
-        uint hd = t.Texturizado && _catalogoTexturas != null
-            ? _catalogoTexturas.ObterTexturaGpu(vram, t.Texpage, t.Clut, t.TresD)?.Id ?? 0u : 0u;
+        uint hd = 0;
+        if (t.Texturizado && _catalogoTexturas != null)
+        {
+            LimitesUvHd? limites = (t.JanelaTextura & 0x3FF) == 0
+                ? LimitesUvHd.Triangulo(t.V0.U, t.V0.V, t.V1.U, t.V1.V, t.V2.U, t.V2.V) : null;
+            hd = _catalogoTexturas.ObterTexturaGpu(vram, t.Texpage, t.Clut, t.TresD, limites)?.Id ?? 0u;
+        }
         if (FF1.Runtime.CamadaPc.Interpolar60) _quadroGravando.Add(ComandoQuadro.Triangulo(t, hd));
         DesenharTrianguloInterno(t, hd, vram);
     }
@@ -533,10 +540,14 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
             Rlgl.SetBlendMode(BlendMode.Custom);
         }
 
-        SetShaderValue(_shaderGpu, _locUsarHdGpu, _hdLote != 0 ? 1 : 0, ShaderUniformDataType.Int);
+        var hd = _catalogoTexturas?.RecorteGpu(_hdLote) ?? new(RecorteUvHd.Pagina, false);
+        SetShaderValue(_shaderGpu, _locUsarHdGpu, _hdLote == 0 ? 0 : hd.Detalhe ? 2 : 1, ShaderUniformDataType.Int);
         Rlgl.EnableShader(_shaderGpu.Id);
         if (_hdLote != 0)
         {
+            var r = hd.Recorte;
+            SetShaderValue(_shaderGpu, _locRecorteHdGpu,
+                new System.Numerics.Vector4(r.U0, r.V0, r.Largura, r.Altura), ShaderUniformDataType.Vec4);
             Rlgl.ActiveTextureSlot(1);
             Rlgl.EnableTexture(_hdLote);
         }
@@ -678,6 +689,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         uniform sampler2D vram;
         uniform sampler2D texturaHd;  // T12.10: substituta HD da textura do lote (unidade 1)
         uniform int usarHd;
+        uniform vec4 recorteHd;
         uniform int escala;
         uniform ivec2 origemFrag;     // T12.8: origem do alvo (cópia da canônica no quadro intermediário)
         out vec4 finalColor;
@@ -730,16 +742,21 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
                 bool texelSemi = (texel & 32768) != 0;
                 if (passe == 1 && texelSemi) discard;
                 if (passe == 2 && !texelSemi) discard;
+                canal = ivec3(texel & 31, (texel >> 5) & 31, (texel >> 10) & 31);
                 if (usarHd != 0) {
-                    // Igual a TexturaHdCpu.Amostrar: u, v sem a janela, módulo 256, vizinho mais próximo; alfa 0 some.
+                    // Igual ao caminho CPU: vizinho mais próximo dentro do recorte.
                     ivec2 tam = textureSize(texturaHd, 0);
                     vec2 uvHd = fragUv - floor(fragUv / 256.0) * 256.0;
-                    ivec2 p = clamp(ivec2(uvHd * vec2(tam) / 256.0), ivec2(0), tam - 1);
+                    ivec2 p = clamp(ivec2((uvHd - recorteHd.xy) * vec2(tam) / recorteHd.zw), ivec2(0), tam - 1);
                     vec4 hd = texelFetch(texturaHd, p, 0);
-                    if (hd.a == 0.0) discard;
-                    canal = ivec3(hd.rgb * 255.0 + 0.5) >> 3;
-                } else {
-                    canal = ivec3(texel & 31, (texel >> 5) & 31, (texel >> 10) & 31);
+                    int alfa = int(hd.a * 255.0 + 0.5);
+                    ivec3 novo = ivec3(hd.rgb * 255.0 + 0.5) >> 3;
+                    if (usarHd == 2) {
+                        canal = (canal * (255 - alfa) + novo * alfa + 127) / 255;
+                    } else {
+                        if (alfa == 0) discard;
+                        canal = novo;
+                    }
                 }
                 if (!crua) canal = min(ivec3(31), (canal * m) >> 7);
             }

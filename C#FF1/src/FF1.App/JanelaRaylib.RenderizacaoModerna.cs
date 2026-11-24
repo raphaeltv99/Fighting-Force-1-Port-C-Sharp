@@ -121,8 +121,8 @@ public sealed partial class JanelaRaylib
     }
 
     public ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
-        int clutX, int clutY, bool tresD) => _catalogoTexturas?.ObterAmostravel(
-            vram, texpage, profundidade, clutX, clutY, tresD);
+        int clutX, int clutY, bool tresD, LimitesUvHd? limites) => _catalogoTexturas?.ObterAmostravel(
+            vram, texpage, profundidade, clutX, clutY, tresD, limites);
 
     private Rectangle CalcularRecorte(TrianguloRenderizacaoModerna t, Rectangle destino,
         int larguraVisivel, int alturaVisivel)

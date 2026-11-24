@@ -1,10 +1,51 @@
 using System.Buffers.Binary;
 using FF1.App;
+using FF1.Psx;
 
 namespace FF1.Tests;
 
 public sealed class TexturasHdTests
 {
+    [Test]
+    public void Recorte_depende_de_clut_e_nao_vaza_para_a_faixa_vizinha()
+    {
+        var entrada = CriarRecorte(new(96, 80, 127, 111));
+        var recortes = new RecortesTexturasHd(new[] { entrada });
+        Assert.That(recortes.Procurar(entrada.Hash, 254, 0, 501, new(96, 80, 127, 111), out var alvo), Is.True);
+        Assert.That(alvo, Is.SameAs(entrada));
+        Assert.That(recortes.Procurar(entrada.Hash, 254, 0, 501, new(96, 112, 127, 143), out alvo), Is.True);
+        Assert.That(alvo, Is.Null);
+        Assert.That(recortes.Procurar(entrada.Hash, 254, 16, 501, new(96, 80, 127, 111), out alvo), Is.False);
+        Assert.That(alvo, Is.Null);
+        Assert.That(recortes.Procurar(entrada.Hash, 254, 0, 501, null, out alvo), Is.True);
+        Assert.That(alvo, Is.Null);
+    }
+
+    [Test]
+    public void Primitiva_que_cruza_recorte_ou_tem_duas_correspondencias_mantem_original()
+    {
+        var entrada = CriarRecorte(new(96, 80, 127, 111));
+        var recortes = new RecortesTexturasHd(new[] { entrada, CriarRecorte(new(100, 90, 115, 110)) });
+        foreach (var uv in new LimitesUvHd[] { new(96, 80, 127, 112), new(100, 90, 115, 110), new(94, 85, 110, 95) })
+        {
+            Assert.That(recortes.Procurar(entrada.Hash, 254, 0, 501, uv, out var alvo), Is.True);
+            Assert.That(alvo, Is.Null);
+        }
+    }
+
+    [Test]
+    public void Manifesto_recusa_caminho_externo_e_recorte_invertido()
+    {
+        var entrada = CriarRecorte(new(96, 80, 127, 111));
+        Assert.Throws<InvalidDataException>(() => new RecortesTexturasHd(
+            new[] { entrada with { Arquivo = "../textura.png" } }));
+        Assert.Throws<InvalidDataException>(() => new RecortesTexturasHd(
+            new[] { CriarRecorte(new(127, 80, 96, 111)) }));
+    }
+
+    private static EntradaRecorteHd CriarRecorte(RecorteUvHd recorte) =>
+        new(new string('a', 64), 254, 0, 501, recorte, "carro.png", 64, 64, "carro", "teste", "teste");
+
     [Test]
     public void Substituicao_contextual_2d_nao_atinge_a_mesma_pagina_em_3d()
     {
