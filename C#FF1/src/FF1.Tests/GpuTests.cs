@@ -714,7 +714,7 @@ public class GpuTests
         public ushort LerBotoes(int porta) => 0;
         public void EnviarAudio(short[] amostras, int quadros) { }
         public ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
-            int clutX, int clutY) => this;
+            int clutX, int clutY, bool tresD) => this;
         public bool Amostrar(double u, double v, out AmostraTexturaHd amostra)
         {
             amostra = new AmostraTexturaHd(0, 248, 0, 255);

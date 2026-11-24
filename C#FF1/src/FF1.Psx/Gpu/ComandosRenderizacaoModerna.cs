@@ -30,5 +30,6 @@ public readonly record struct TrianguloRenderizacaoModerna(
     int AreaX2,
     int AreaY2,
     bool ForcarBitMascara,
-    bool VerificarBitMascara);
+    bool VerificarBitMascara,
+    bool TresD = false);
 

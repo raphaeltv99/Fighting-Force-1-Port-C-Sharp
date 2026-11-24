@@ -85,7 +85,7 @@ internal sealed class CatalogoTexturasHd : IDisposable
             Directory.CreateDirectory(Path.Combine(_pastaCatalogo, "originais"));
             string indice = Path.Combine(_pastaCatalogo, "catalogo.tsv");
             if (!File.Exists(indice))
-                File.WriteAllText(indice, "hash\ttexpage\tprofundidade\tclut_x\tclut_y\tprimeiro_quadro\n", Encoding.UTF8);
+                File.WriteAllText(indice, "hash\tcontexto\ttexpage\tprofundidade\tclut_x\tclut_y\tprimeiro_quadro\n", Encoding.UTF8);
         }
     }
 
@@ -93,11 +93,12 @@ internal sealed class CatalogoTexturasHd : IDisposable
     {
         if (!triangulo.Texturizado || triangulo.ProfundidadeTextura > 2) return null;
         TexturaPs1Decodificada textura = ObterDecodificada(vram, triangulo.Texpage,
-            triangulo.ProfundidadeTextura, triangulo.ClutX, triangulo.ClutY);
+            triangulo.ProfundidadeTextura, triangulo.ClutX, triangulo.ClutY, triangulo.TresD);
 
         if (!_substituir) return null;
-        if (_texturas.TryGetValue(textura.Hash, out Texture2D carregada)) return carregada;
-        string? caminho = EncontrarSubstituicao(textura.Hash);
+        string chaveContexto = textura.Hash + (triangulo.TresD ? ".3d" : ".2d");
+        if (_texturas.TryGetValue(chaveContexto, out Texture2D carregada)) return carregada;
+        string? caminho = EncontrarSubstituicao(textura.Hash, triangulo.TresD);
         if (caminho == null) return null;
 
         Texture2D nova = LoadTexture(caminho);
@@ -109,21 +110,22 @@ internal sealed class CatalogoTexturasHd : IDisposable
             return null;
         }
         SetTextureFilter(nova, TextureFilter.Bilinear);
-        _texturas.Add(textura.Hash, nova);
+        _texturas.Add(chaveContexto, nova);
         Log.Info($"Textura HD carregada: {textura.Hash} ({nova.Width}x{nova.Height})");
         return nova;
     }
 
     /// <summary>T12.10: substituta HD (Texture2D) para o renderizador GPU, pela página e CLUT do triângulo.</summary>
-    public Texture2D? ObterTexturaGpu(ushort[] vram, int texpage, int clut)
+    public Texture2D? ObterTexturaGpu(ushort[] vram, int texpage, int clut, bool tresD)
     {
         int profundidade = (texpage >> 7) & 3;
         if (profundidade > 2) return null;
         TexturaPs1Decodificada textura = ObterDecodificada(vram, texpage & 0x1FF, profundidade,
-            (clut & 0x3F) * 16, (clut >> 6) & 0x1FF);
+            (clut & 0x3F) * 16, (clut >> 6) & 0x1FF, tresD);
         if (!_substituir) return null;
-        if (_texturas.TryGetValue(textura.Hash, out Texture2D carregada)) return carregada;
-        string? caminho = EncontrarSubstituicao(textura.Hash);
+        string chaveContexto = textura.Hash + (tresD ? ".3d" : ".2d");
+        if (_texturas.TryGetValue(chaveContexto, out Texture2D carregada)) return carregada;
+        string? caminho = EncontrarSubstituicao(textura.Hash, tresD);
         if (caminho == null) return null;
         Texture2D nova = LoadTexture(caminho);
         if (!IsTextureValid(nova))
@@ -133,19 +135,20 @@ internal sealed class CatalogoTexturasHd : IDisposable
             return null;
         }
         SetTextureFilter(nova, TextureFilter.Point); // o shader lê por texelFetch, como a CPU (vizinho mais próximo)
-        _texturas.Add(textura.Hash, nova);
+        _texturas.Add(chaveContexto, nova);
         Log.Info($"Textura HD carregada na placa de vídeo: {textura.Hash} ({nova.Width}x{nova.Height})");
         return nova;
     }
 
     public ITexturaHdAmostravel? ObterAmostravel(ushort[] vram, int texpage, int profundidade,
-        int clutX, int clutY)
+        int clutX, int clutY, bool tresD)
     {
         if (profundidade is < 0 or > 2) return null;
-        TexturaPs1Decodificada textura = ObterDecodificada(vram, texpage, profundidade, clutX, clutY);
+        TexturaPs1Decodificada textura = ObterDecodificada(vram, texpage, profundidade, clutX, clutY, tresD);
         if (!_substituir) return null;
-        if (_texturasCpu.TryGetValue(textura.Hash, out TexturaHdCpu? carregada)) return carregada;
-        string? caminho = EncontrarSubstituicao(textura.Hash);
+        string chaveContexto = textura.Hash + (tresD ? ".3d" : ".2d");
+        if (_texturasCpu.TryGetValue(chaveContexto, out TexturaHdCpu? carregada)) return carregada;
+        string? caminho = EncontrarSubstituicao(textura.Hash, tresD);
         if (caminho == null) return null;
 
         Image imagem = LoadImage(caminho);
@@ -168,7 +171,7 @@ internal sealed class CatalogoTexturasHd : IDisposable
                 finally { UnloadImageColors(cores); }
             }
             var nova = new TexturaHdCpu(imagem.Width, imagem.Height, pixels);
-            _texturasCpu.Add(textura.Hash, nova);
+            _texturasCpu.Add(chaveContexto, nova);
             Log.Info($"Textura HD carregada para rasterização: {textura.Hash} ({imagem.Width}x{imagem.Height})");
             return nova;
         }
@@ -176,7 +179,7 @@ internal sealed class CatalogoTexturasHd : IDisposable
     }
 
     private TexturaPs1Decodificada ObterDecodificada(ushort[] vram, int texpage, int profundidade,
-        int clutX, int clutY)
+        int clutX, int clutY, bool tresD)
     {
         if (_revisao != Gpu.RevisaoTransferenciasVram)
         {
@@ -192,26 +195,47 @@ internal sealed class CatalogoTexturasHd : IDisposable
             _decodificadas.Add(chave, textura);
             ExportarSeNecessario(chave, textura);
         }
+        RegistrarContexto(chave, textura, tresD);
         return textura;
     }
 
-    private string? EncontrarSubstituicao(string hash)
+    private string? EncontrarSubstituicao(string hash, bool tresD)
     {
-        if (_ausentes.Contains(hash)) return null;
-        string caminho = Path.Combine(_pastaSubstituicoes, hash + ".png");
-        if (File.Exists(caminho)) return caminho;
-        _ausentes.Add(hash);
+        string contexto = tresD ? "3d" : "2d";
+        string chave = hash + "." + contexto;
+        if (_ausentes.Contains(chave)) return null;
+        string? caminho = EncontrarSubstituicao(_pastaSubstituicoes, hash, tresD);
+        if (caminho != null) return caminho;
+        _ausentes.Add(chave);
         return null;
+    }
+
+    internal static string? EncontrarSubstituicao(string pasta, string hash, bool tresD)
+    {
+        string contexto = tresD ? "3d" : "2d";
+        string caminho = Path.Combine(pasta, hash + "." + contexto + ".png");
+        if (File.Exists(caminho)) return caminho;
+        // Compatibilidade com os pacotes da T12.10, que substituíam a página em qualquer contexto.
+        caminho = Path.Combine(pasta, hash + ".png");
+        return File.Exists(caminho) ? caminho : null;
     }
 
     private void ExportarSeNecessario(Chave chave, TexturaPs1Decodificada textura)
     {
-        if (_pastaCatalogo == null || !_catalogadas.Add(textura.Hash)) return;
+        if (_pastaCatalogo == null) return;
+        // A página original é exportada uma vez; o uso 2D/3D é registrado quando a primitiva é consultada.
         string png = Path.Combine(_pastaCatalogo, "originais", textura.Hash + ".png");
         if (!File.Exists(png))
             PngRgba.Salvar(png, DecodificadorTexturaPs1.Largura,
                 DecodificadorTexturaPs1.Altura, textura.Rgba);
-        string linha = string.Join('\t', textura.Hash, chave.Texpage, chave.Profundidade,
+    }
+
+    private void RegistrarContexto(Chave chave, TexturaPs1Decodificada textura, bool tresD)
+    {
+        if (_pastaCatalogo == null) return;
+        string contexto = tresD ? "3d" : "2d";
+        if (!_catalogadas.Add(textura.Hash + "." + contexto)) return;
+        string linha = string.Join('\t', textura.Hash, contexto, chave.Texpage, chave.Profundidade,
             chave.ClutX, chave.ClutY, Plataforma.Quadros) + "\n";
         File.AppendAllText(Path.Combine(_pastaCatalogo, "catalogo.tsv"), linha, Encoding.UTF8);
     }

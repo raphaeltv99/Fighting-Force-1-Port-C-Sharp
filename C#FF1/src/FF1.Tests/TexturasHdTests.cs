@@ -6,6 +6,43 @@ namespace FF1.Tests;
 public sealed class TexturasHdTests
 {
     [Test]
+    public void Substituicao_contextual_2d_nao_atinge_a_mesma_pagina_em_3d()
+    {
+        string pasta = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"texturas-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(pasta);
+        string somenteHud = Path.Combine(pasta, "pagina.2d.png");
+        File.WriteAllBytes(somenteHud, new byte[] { 1 });
+        try
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(CatalogoTexturasHd.EncontrarSubstituicao(pasta, "pagina", false), Is.EqualTo(somenteHud));
+                Assert.That(CatalogoTexturasHd.EncontrarSubstituicao(pasta, "pagina", true), Is.Null,
+                    "uma página de HUD não pode trocar um modelo ou cenário com o mesmo hash");
+            });
+        }
+        finally { Directory.Delete(pasta, true); }
+    }
+
+    [Test]
+    public void Pacote_antigo_sem_contexto_continua_compativel()
+    {
+        string pasta = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"texturas-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(pasta);
+        string legado = Path.Combine(pasta, "pagina.png");
+        File.WriteAllBytes(legado, new byte[] { 1 });
+        try
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(CatalogoTexturasHd.EncontrarSubstituicao(pasta, "pagina", false), Is.EqualTo(legado));
+                Assert.That(CatalogoTexturasHd.EncontrarSubstituicao(pasta, "pagina", true), Is.EqualTo(legado));
+            });
+        }
+        finally { Directory.Delete(pasta, true); }
+    }
+
+    [Test]
     public void Decodificador_4_bits_gera_rgba_e_hash_dependente_da_paleta()
     {
         var vram = new ushort[1024 * 512];

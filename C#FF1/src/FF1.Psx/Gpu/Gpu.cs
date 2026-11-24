@@ -523,8 +523,9 @@ public static partial class Gpu
             py = y + (preciso.Y - (short)(xy >> 16));
             z = preciso.Z;
         }
-        // T12.7: no widescreen, a placa precisa saber se o vértice é 3D (saiu do GTE) ou 2D (HUD, textos).
-        bool doGte = _escalaInterna > 1 && (CamadaPc.Widescreen || CamadaPc.Interpolar60) && GeometriaPrecisa.VeioDoGte(xy);
+        // T15.3: além de widescreen/60 FPS, o catálogo HD usa esta origem comprovada para não aplicar uma
+        // substituição de HUD a uma página que também apareça num modelo ou cenário.
+        bool doGte = _escalaInterna > 1 && GeometriaPrecisa.VeioDoGte(xy);
         return new VerticeGpu(x, y,
             (int)(cor & 0xFF),
             (int)((cor >> 8) & 0xFF),

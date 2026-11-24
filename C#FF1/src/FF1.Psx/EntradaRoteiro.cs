@@ -89,8 +89,8 @@ public sealed class JanelaComRoteiro : IJanela, IJanelaAltaResolucao, IJanelaRen
     }
 
     public ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
-        int clutX, int clutY) => (_janela as IProvedorTexturasHd)?.ObterTexturaHd(
-            vram, texpage, profundidade, clutX, clutY);
+        int clutX, int clutY, bool tresD) => (_janela as IProvedorTexturasHd)?.ObterTexturaHd(
+            vram, texpage, profundidade, clutX, clutY, tresD);
 
     public ushort LerBotoes(int porta)
     {

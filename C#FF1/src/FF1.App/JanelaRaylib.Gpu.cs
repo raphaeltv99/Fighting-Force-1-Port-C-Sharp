@@ -164,7 +164,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         _vramReferencia = vram;
         // T12.10: substituta HD da textura (página e CLUT na VRAM canônica), como no ampliado em CPU.
         uint hd = t.Texturizado && _catalogoTexturas != null
-            ? _catalogoTexturas.ObterTexturaGpu(vram, t.Texpage, t.Clut)?.Id ?? 0u : 0u;
+            ? _catalogoTexturas.ObterTexturaGpu(vram, t.Texpage, t.Clut, t.TresD)?.Id ?? 0u : 0u;
         if (FF1.Runtime.CamadaPc.Interpolar60) _quadroGravando.Add(ComandoQuadro.Triangulo(t, hd));
         DesenharTrianguloInterno(t, hd, vram);
     }

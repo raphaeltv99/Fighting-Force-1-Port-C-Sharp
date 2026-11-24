@@ -48,7 +48,7 @@ public interface ITexturaHdAmostravel
 public interface IProvedorTexturasHd
 {
     ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
-        int clutX, int clutY);
+        int clutX, int clutY, bool tresD);
 }
 
 /// <summary>Implementação sem janela (testes e verificação em lote).</summary>

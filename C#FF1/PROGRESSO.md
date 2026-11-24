@@ -178,7 +178,7 @@ aguardando publicação e testes externos; não misturar suas mudanças nesta br
 - [x] T15.0 Planejar a fase e criar a branch `feature/fase-15-modernizacao-grafica`
 - [x] T15.1 Auditoria visual e linha de base reproduzível
 - [x] T15.2 Perfil moderno e infraestrutura de comparação
-- [ ] T15.3 HUD, fontes e elementos 2D em alta resolução
+- [x] T15.3 HUD, fontes e elementos 2D em alta resolução
 - [ ] T15.4 Pacote de texturas HD piloto da primeira fase
 - [ ] T15.5 Pós-processamento e anti-aliasing
 - [ ] T15.6 Estabilidade geométrica e costuras
@@ -389,3 +389,4 @@ estava adiado, virou esta fase).
 2026-11-21 | T14.2 | Servidor `FF1.Servidor` (ASP.NET Core): `/saude`, WebSocket `/sala`, salas em memória (criar, entrar pelo código, conferir identidade, parear com o mesmo atraso e modo, repassar entradas, conferir hashes e encerrar por dessincronia, saída do outro, expiração da sala sem par, inatividade), limites por variável de ambiente (salas, salas por IP, mensagens/s, atraso, tempos). | Build Release 0 avisos; suíte 8640/8640 (`ServidorTests`: 7 testes com o servidor real em porta local e clientes WebSocket); regra 2: fase1 41400, reset 29000 e demo 20000 IGUAIS.
 2026-11-24 | T15.0 | Criada a branch `feature/fase-15-modernizacao-grafica` e documentada a Fase 15: auditoria visual, perfil moderno, HUD/texturas HD, pós-processamento, estabilidade geométrica, revisão dos 60 FPS e portões de viabilidade para sombras, iluminação e modelos. A primeira fase será o protótipo antes de expandir o conteúdo. | Documentação apenas; branch e prioridade conferidas; `git diff --check` sem erros.
 2026-11-24 | T15.1 | Auditoria gráfica reproduzível com roteiro curto e capturas de título, menus, seleção, primeira fase, widescreen, pausa e 60 FPS. Priorizados HUD/fontes, texturas e desempenho; sombras/modelos continuam atrás de portões de dados 3D. Achado crítico: interpolação gerou triângulos pretos no quadro 4000; 60 FPS fica fora do perfil recomendado. | Build Release 0 avisos/0 erros; nenhuma alteração em `src`; 4x no título 2D = 0,00% de mudança; jogo 1x→4x = 56,57%; 60 FPS = 32,39% diferente; desempenho ponta a ponta 42,2–51,5 quadros/s em 1080p/4K.
+2026-11-24 | T15.3 | Catálogo HD com chaves por contexto e piloto local de seis páginas do HUD em 4×. Capturas em título, fase e pausa, incluindo o par em 16:9. O piloto segue desligado por padrão, com 54,5 quadros/s em 1080p e 24 MiB estimados de VRAM. | Build Release com 0 avisos e 0 erros, 8.659 testes aprovados, 4.050 hashes de RAM iguais e estado salvo idêntico com e sem o piloto. Perfil FIEL igual ao MIPS em fase1 (41.400), reset (29.000) e demo (20.000), com zero quadros forçados.

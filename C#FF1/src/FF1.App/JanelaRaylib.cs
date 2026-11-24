@@ -40,7 +40,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         _pastaTrabalhoInicial = Directory.GetCurrentDirectory();
         // T12.9: com a placa de vídeo a imagem ampliada fica na GPU; a textura de saída da CPU só precisa do
         // tamanho nativo (telas de 24 bits). Em 8x isso evita reservar 84 MB à toa.
-        bool tentarGpu = _video.RenderizadorModerno && _video.EscalaInterna > 1 && pastaCatalogoTexturas == null;
+        bool tentarGpu = _video.RenderizadorModerno && _video.EscalaInterna > 1;
         DimensionarSaidaCpu(tentarGpu ? 1 : _video.EscalaInterna);
         ConfigFlags flags = ConfigFlags.ResizableWindow;
         if (_video.RenderizadorModerno && _video.EscalaInterna is 2 or 3) flags |= ConfigFlags.Msaa4xHint;
@@ -80,8 +80,8 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         // T12.10: substituições HD para a placa de vídeo e para o ampliado em CPU.
         if (_catalogoTexturas == null && _video.TexturasHd && _video.EscalaInterna > 1)
             _catalogoTexturas = new CatalogoTexturasHd(_video, null);
-        // T12.6: a placa de vídeo desenha a VRAM ampliada, exceto com um pacote de texturas HD instalado ou no
-        // modo de catálogo (esses continuam no caminho antigo, com o desenho ampliado na CPU).
+        // T15.3: o catálogo também acompanha o caminho normal da placa para registrar com segurança se a
+        // primitiva é 2D ou 3D; a captura não precisa mais cair no compositor antigo da T12.6.
         if (tentarGpu)
         {
             try { InicializarGpu(); }

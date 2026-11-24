@@ -38,7 +38,8 @@ public static partial class Gpu
             Texpage, ProfundidadeTextura, ModoSemitransparencia,
             (clut & 0x3F) * 16, (clut >> 6) & 0x1FF,
             JanelaMascaraX, JanelaMascaraY, JanelaDesvioX, JanelaDesvioY,
-            AreaX1, AreaY1, AreaX2, AreaY2, ForcarBitMascara, VerificarBitMascara));
+            AreaX1, AreaY1, AreaX2, AreaY2, ForcarBitMascara, VerificarBitMascara,
+            v0.DoGte && v1.DoGte && v2.DoGte));
     }
 
     private static VerticeRenderizacaoModerna Converter(VerticeGpu v) => new(
@@ -95,7 +96,8 @@ public static partial class Gpu
         bool texturizado, bool crua, bool semitransparente, uint uvClut)
     {
         if (_escalaInterna == 1) return;
-        ITexturaHdAmostravel? texturaHd = texturizado ? ObterTexturaHd(uvClut) : null;
+        ITexturaHdAmostravel? texturaHd = texturizado ? ObterTexturaHd(uvClut,
+            v0.DoGte && v1.DoGte && v2.DoGte) : null;
         double area = AreaReal(v0, v1, v2);
         if (Math.Abs(area) < double.Epsilon) return;
         if (area < 0) { (v1, v2) = (v2, v1); area = -area; }
@@ -160,7 +162,7 @@ public static partial class Gpu
         int esquerda, int direita, int topo, int baseLinha, bool texturizado)
     {
         if (_escalaInterna == 1) return;
-        ITexturaHdAmostravel? texturaHd = texturizado ? ObterTexturaHd(uvClut) : null;
+        ITexturaHdAmostravel? texturaHd = texturizado ? ObterTexturaHd(uvClut, false) : null;
         int s = _escalaInterna;
         int r = (int)(cor & 0xFF), g = (int)((cor >> 8) & 0xFF), b = (int)((cor >> 16) & 0xFF);
         ushort solida = Cor15(r, g, b);
@@ -208,11 +210,11 @@ public static partial class Gpu
     private static ushort Cor15(int r, int g, int b) =>
         (ushort)(((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
 
-    private static ITexturaHdAmostravel? ObterTexturaHd(uint uvClut)
+    private static ITexturaHdAmostravel? ObterTexturaHd(uint uvClut, bool tresD)
     {
         if (Plataforma.Janela is not IProvedorTexturasHd provedor) return null;
         int clut = (int)(uvClut >> 16);
         return provedor.ObterTexturaHd(Vram, Texpage, ProfundidadeTextura,
-            (clut & 0x3F) * 16, (clut >> 6) & 0x1FF);
+            (clut & 0x3F) * 16, (clut >> 6) & 0x1FF, tresD);
     }
 }

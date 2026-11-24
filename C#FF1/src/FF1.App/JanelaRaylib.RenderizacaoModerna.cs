@@ -34,6 +34,11 @@ public sealed partial class JanelaRaylib
 
     private void InicializarRenderizacaoModerna(string? pastaCatalogoTexturas)
     {
+        if (_video.RenderizadorModerno && _video.EscalaInterna > 1 && pastaCatalogoTexturas != null)
+        {
+            _catalogoTexturas = new CatalogoTexturasHd(_video, pastaCatalogoTexturas);
+            return;
+        }
         // T12.6: este caminho antigo (recomposição + catálogo) fica só para as texturas HD; o desenho normal na
         // placa de vídeo é o de JanelaRaylib.Gpu.cs.
         // T12.10: as texturas HD agora vão pela placa de vídeo (ou pela CPU); este caminho fica só para o modo
@@ -116,8 +121,8 @@ public sealed partial class JanelaRaylib
     }
 
     public ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
-        int clutX, int clutY) => _catalogoTexturas?.ObterAmostravel(
-            vram, texpage, profundidade, clutX, clutY);
+        int clutX, int clutY, bool tresD) => _catalogoTexturas?.ObterAmostravel(
+            vram, texpage, profundidade, clutX, clutY, tresD);
 
     private Rectangle CalcularRecorte(TrianguloRenderizacaoModerna t, Rectangle destino,
         int larguraVisivel, int alturaVisivel)
