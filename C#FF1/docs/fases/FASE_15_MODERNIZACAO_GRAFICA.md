@@ -30,8 +30,8 @@ informação 3D — atrás de portões de viabilidade.
    roteiros longos com o perfil moderno desligado:
 
    ```powershell
-   dotnet build "C#FF1\FF1.sln" -c Release
-   dotnet test "C#FF1\FF1.sln" -c Release --no-build
+   dotnet build "C#FF1\src\FF1.sln" -c Release
+   dotnet test "C#FF1\src\FF1.sln" -c Release --no-build
    powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_nativo.ps1" -Roteiro fase1.txt -Quadros 41400
    powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_nativo.ps1" -Roteiro reset.txt -Quadros 29000
    powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\comparar_nativo.ps1" -Roteiro demo.txt -Quadros 20000
@@ -85,6 +85,14 @@ fase.
 
 **Verificação:** todas as cenas são reproduzíveis por roteiro e quadro; a auditoria contém medições, não
 apenas opiniões; nenhuma alteração em `src/`; build Release permanece limpo.
+
+**Resultado:** `docs/15_AUDITORIA_GRAFICA.md` e `roteiros/auditoria_grafica.txt`. Foram fixadas cenas de
+título, menu, opções, seleção, primeira fase, widescreen, pausa, efeito e quadro intermediário. O upscale
+4x não altera o título 2D (0,00% após nearest), enquanto seleção/jogo mudam 58,51%/56,57% pela geometria e
+perspectiva. O quadro intermediário de 60 FPS reproduziu triângulos pretos (32,39% da imagem diferente),
+portanto a opção fica fora do perfil recomendado até T15.7. A medição ponta a ponta ficou em 42,2–51,5
+quadros/s e mostrou regeneração repetida de mipmaps; T15.2 deve isolar essa diferença contra os 347–391
+quadros/s históricos. Build Release: 0 avisos e 0 erros; nenhum arquivo de `src/` foi alterado.
 
 ## T15.2 — Perfil moderno e infraestrutura de comparação
 
