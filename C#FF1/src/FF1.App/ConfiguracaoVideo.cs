@@ -6,6 +6,7 @@ namespace FF1.App;
 public enum ModoTela { Janela, TelaCheia, SemBorda }
 public enum ProporcaoVideo { Original4Por3, Esticar }
 public enum FiltroVideo { Nearest, Bilinear, Bicubico, Fxaa }
+public enum PerfilGrafico { Fiel, Moderno, Personalizado }
 
 public sealed class ConfiguracaoVideo
 {
@@ -39,6 +40,56 @@ public sealed class ConfiguracaoVideo
 
     public const int EscalaMaximaCpu = 4;
     public static int EscalaMaxima(bool placaDeVideo) => placaDeVideo ? FF1.Psx.Gpu.EscalaInternaMaxima : EscalaMaximaCpu;
+
+    /// <summary>T15.2: aplica um conjunto de opções existentes. Não é um estado persistente separado:
+    /// mudar qualquer opção depois pode tornar o conjunto personalizado.</summary>
+    public void AplicarPerfil(PerfilGrafico perfil)
+    {
+        if (perfil == PerfilGrafico.Personalizado)
+            throw new ArgumentException("PERSONALIZADO é o resultado de ajustes individuais, não um perfil aplicável.", nameof(perfil));
+
+        Proporcao = ProporcaoVideo.Original4Por3;
+        RenderizadorModerno = true;
+        Interpolar60 = false; // T15.1: o quadro intermediário ainda pode gerar triângulos pretos.
+        if (perfil == PerfilGrafico.Fiel)
+        {
+            Filtro = FiltroVideo.Nearest;
+            EscalaInterna = 1;
+            TexturasHd = false;
+            GeometriaPrecisa = false;
+            TexturasPerspectiva = false;
+            Widescreen = false;
+        }
+        else
+        {
+            Filtro = FiltroVideo.Fxaa;
+            EscalaInterna = 4;
+            GeometriaPrecisa = true;
+            TexturasPerspectiva = true;
+            // Widescreen altera a projeção do GTE e, por consequência, os pacotes gravados na RAM.
+            // Continua disponível como controle individual, mas não pertence ao perfil que deve ser
+            // comparável ao FIEL quadro a quadro (regra 7 da Fase 15).
+            Widescreen = false;
+            // Texturas HD dependem de recursos externos; continuam sendo um controle independente.
+        }
+        Normalizar();
+    }
+
+    public PerfilGrafico PerfilAtual
+    {
+        get
+        {
+            if (Proporcao == ProporcaoVideo.Original4Por3 && Filtro == FiltroVideo.Nearest
+                && EscalaInterna == 1 && RenderizadorModerno && !TexturasHd && !GeometriaPrecisa
+                && !TexturasPerspectiva && !Widescreen && !Interpolar60)
+                return PerfilGrafico.Fiel;
+            if (Proporcao == ProporcaoVideo.Original4Por3 && Filtro == FiltroVideo.Fxaa
+                && EscalaInterna == 4 && RenderizadorModerno && GeometriaPrecisa
+                && TexturasPerspectiva && !Widescreen && !Interpolar60)
+                return PerfilGrafico.Moderno;
+            return PerfilGrafico.Personalizado;
+        }
+    }
 
     public void Normalizar()
     {

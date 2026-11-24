@@ -177,7 +177,7 @@ Prioridade definida pelo usuário em 2026-11-24, numa branch separada. A Fase 14
 aguardando publicação e testes externos; não misturar suas mudanças nesta branch.
 - [x] T15.0 Planejar a fase e criar a branch `feature/fase-15-modernizacao-grafica`
 - [x] T15.1 Auditoria visual e linha de base reproduzível
-- [ ] T15.2 Perfil moderno e infraestrutura de comparação
+- [x] T15.2 Perfil moderno e infraestrutura de comparação
 - [ ] T15.3 HUD, fontes e elementos 2D em alta resolução
 - [ ] T15.4 Pacote de texturas HD piloto da primeira fase
 - [ ] T15.5 Pós-processamento e anti-aliasing

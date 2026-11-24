@@ -106,6 +106,15 @@ configuração e independência das opções.
 **Verificação:** testes do perfil e migração; capturas fiel/moderno reproduzíveis; regra 6; RAM e VRAM
 canônica iguais com os dois perfis.
 
+**Resultado:** a tela Vídeo e `--perfil-grafico` oferecem `FIEL` (1x/nearest) e `MODERNO`
+(GPU/4x/geometria/perspectiva/FXAA), mantendo controles individuais e mostrando `PERSONALIZADO` após um
+ajuste. Texturas HD continuam independentes; widescreen ficou fora porque altera pacotes na RAM, e 60 FPS
+aguarda T15.7. A configuração v4 migra sem sobrescrever campos. `--comparar-capturas` gera painel
+fiel/moderno/diferença e métricas; no quadro 4000: 56,57% diferentes, média 7,03/255, máxima 240/255 e
+9,23% acima de 24. Testes provaram VRAM canônica e RAM intactas; 4.000/4.000 hashes dos perfis foram iguais.
+Build Release: 0 avisos/0 erros; suíte: 8.657/8.657; regra 6: fase1 41.400/41.400, reset 29.000/29.000 e
+demo 20.000/20.000 iguais, sem quadros forçados. Capturas em `docs/capturas/t15-2-*.png`.
+
 ## T15.3 — HUD, fontes e elementos 2D em alta resolução
 
 **Objetivo:** melhorar o elemento mais constante da imagem sem alterar coordenadas ou lógica do HUD.

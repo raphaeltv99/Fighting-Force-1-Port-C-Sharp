@@ -107,6 +107,19 @@ versão 3 do arquivo. A opção RENDERIZADOR na tela Vídeo escolhe entre GPU e 
 - **Escala (T12.9):** até 8x com a placa (até 4x na CPU). Quando a imagem interna é maior que a tela, ela é
   reduzida com mipmaps.
 
+**Perfis gráficos (T15.2).** A primeira opção da tela Vídeo agrupa os controles existentes sem ocultá-los:
+- **FIEL:** 4:3, resolução interna 1x, filtro `Nearest`, sem geometria precisa, perspectiva, widescreen,
+  texturas HD ou interpolação. Não altera modo de tela, resolução da janela, VSync nem pasta HD.
+- **MODERNO:** 4:3, GPU, resolução interna 4x, geometria precisa, texturas em perspectiva e filtro `Fxaa`.
+  Texturas HD dependem de pacote externo e continuam independentes. Widescreen altera a projeção e os
+  pacotes na RAM, por isso continua como ajuste individual; 60 FPS fica fora do perfil até a T15.7.
+- Alterar um controle do conjunto faz a tela mostrar **PERSONALIZADO**. Esse nome é calculado pelos campos,
+  não um terceiro conjunto salvo; a migração da configuração v3 para v4 preserva todas as escolhas.
+- **Linha de comando:** `--perfil-grafico fiel` ou `--perfil-grafico moderno`. Opções específicas no
+  mesmo comando têm precedência, independentemente da ordem dos argumentos.
+- **Capturas pareadas:** `--comparar-capturas FIEL.png MODERNO.png SAIDA.png` grava um painel com a primeira
+  imagem, a segunda e a diferença RGB ampliada, e imprime porcentagem, média, máxima e pixels acima de 24.
+
 **Widescreen 16:9 (T12.7).** Opção WIDESCREEN 16:9 na tela Vídeo, ou `--widescreen`.
 - **Efeito:** a cena 3D mostra mais nas laterais sem esticar (projeção Hor+ no GTE), e HUD, textos e menus
   ficam em 4:3, centralizados.

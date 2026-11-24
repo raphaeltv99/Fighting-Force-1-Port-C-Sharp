@@ -9,3 +9,4 @@ Registre aqui cada ação significativa durante esta sessão. Cada entrada deve 
 - F9.N00: Portada função `0x8003BB1C FUN_8003bb1c` (6228 bytes). Substituição em massa de `W32` → `Mem.W32`, correção de variáveis duplicadas (`iVar1`/`iVar2` → `innerIdx`/`innerOffset`). Compilação OK, conferência OK. N00 agora tem 80/190 feitas.
 - F9.N00: Portada função `0x8003BB1C FUN_8003bb1c` (6228 bytes). Substituição em massa de `W32` → `Mem.W32`, correção de variáveis duplicadas (`iVar1`/`iVar2` → `innerIdx`/`innerOffset`). Compilação OK, conferência OK. N00 agora tem 80/190 feitas.
 - F9.N00: Portada função `0x8003BB1C FUN_8003bb1c` (6228 bytes). Substituição em massa de `W32` → `Mem.W32`, correção de variáveis duplicadas (`iVar1`/`iVar2` → `innerIdx`/`innerOffset`). Compilação OK, conferência OK. N00 agora tem 80/190 feitas.
+- 2026-11-24 15:25 — T15.2 concluída: perfis FIEL/MODERNO, comparação pareada, migração v4, 8.657 testes e regressões longas aprovadas.
