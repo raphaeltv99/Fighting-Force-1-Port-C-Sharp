@@ -171,6 +171,22 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T12.7 Widescreen 16:9
 - [x] T12.8 60 FPS por interpolação
 
+## Fase 15 — Modernização gráfica opcional (`docs/fases/FASE_15_MODERNIZACAO_GRAFICA.md`)
+
+Prioridade definida pelo usuário em 2026-11-24, numa branch separada. A Fase 14 permanece em `main`
+aguardando publicação e testes externos; não misturar suas mudanças nesta branch.
+- [x] T15.0 Planejar a fase e criar a branch `feature/fase-15-modernizacao-grafica`
+- [ ] T15.1 Auditoria visual e linha de base reproduzível
+- [ ] T15.2 Perfil moderno e infraestrutura de comparação
+- [ ] T15.3 HUD, fontes e elementos 2D em alta resolução
+- [ ] T15.4 Pacote de texturas HD piloto da primeira fase
+- [ ] T15.5 Pós-processamento e anti-aliasing
+- [ ] T15.6 Estabilidade geométrica e costuras
+- [ ] T15.7 Revisão dos 60 FPS interpolados
+- [ ] T15.8 Viabilidade de sombras e iluminação
+- [ ] T15.9 Viabilidade de modelos de maior resolução
+- [ ] T15.10 Integração do protótipo e decisão de expansão
+
 ## Fase 14 — Jogo online com salas (`docs/fases/FASE_14_ONLINE.md`)
 Pedido do usuário em 2026-11-21: servidor próprio (VPS Ubuntu com Coolify, `ff1.signa-app.net`), WebSocket com
 TLS, mesmo repositório, modos de sala Clássico (nada que altere a RAM) e Modificado (opções que alteram a RAM
@@ -371,3 +387,4 @@ estava adiado, virou esta fase).
 2026-11-23 | T14.4/T14.5 | Dessincronia no quadro 30 do primeiro teste real: o `Boot` não reiniciava o estado estático da máquina emulada (tabela de eventos da PsyQ etc.) entre partidas do mesmo launcher; agora `EstadosSalvos.ReiniciarMaquina()` fotografa a máquina na primeira partida e a restaura nas seguintes. Identidade com o sumário do CD; RAM do quadro dessincronizado gravada localmente e `ferramentas/comparar_ram.py`. Tela ONLINE em abas (Criar Sala / Entrar) com botões e mouse; contador da expiração (`SalaCriada.ExpiraEm`); botão PROCURAR na tela DISCO. | Build Release 0 avisos; `OnlineTests` 18/18, `RedeTests` e `ServidorTests` passam; capturas das abas, da sala com o contador e do DISCO. **Falta no PC com o disco:** `testar_online.ps1` e o teste com duas partidas seguidas no mesmo launcher.
 2026-11-23 | T13.3/T14.5 | PROCURAR travava o launcher no Windows: a janela "Abrir" (com a do Raylib como dona) rodava numa thread STA enquanto a thread do Raylib esperava parada; a janela "Abrir" manda mensagens para a dona e as duas travavam. Agora a janela roda à parte e a tela DISCO continua desenhando até ela fechar. Partida que termina com erro: a pilha completa vai para o `ff1.log` e o launcher mostra o erro numa faixa (antes voltava calado). Erros em threads de fundo também vão para o log. | Build Release 0 avisos; captura do DISCO. **Falta:** o `ff1.log` do jogo que fecha ao apertar START no modo offline.
 2026-11-21 | T14.2 | Servidor `FF1.Servidor` (ASP.NET Core): `/saude`, WebSocket `/sala`, salas em memória (criar, entrar pelo código, conferir identidade, parear com o mesmo atraso e modo, repassar entradas, conferir hashes e encerrar por dessincronia, saída do outro, expiração da sala sem par, inatividade), limites por variável de ambiente (salas, salas por IP, mensagens/s, atraso, tempos). | Build Release 0 avisos; suíte 8640/8640 (`ServidorTests`: 7 testes com o servidor real em porta local e clientes WebSocket); regra 2: fase1 41400, reset 29000 e demo 20000 IGUAIS.
+2026-11-24 | T15.0 | Criada a branch `feature/fase-15-modernizacao-grafica` e documentada a Fase 15: auditoria visual, perfil moderno, HUD/texturas HD, pós-processamento, estabilidade geométrica, revisão dos 60 FPS e portões de viabilidade para sombras, iluminação e modelos. A primeira fase será o protótipo antes de expandir o conteúdo. | Documentação apenas; branch e prioridade conferidas; `git diff --check` sem erros.
