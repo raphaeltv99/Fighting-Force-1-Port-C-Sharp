@@ -189,6 +189,13 @@ Limitações descobertas:
 
 ## 7. Acrescentados durante o trabalho
 
+- **Sombra de contato e cor de modelo (T15.8).** `SHADOW.MOD` ocupa o slot `0x35C`,
+  com ponteiro em `0x80082490`. `FUN_800593fc` configura a matriz da sombra e chama
+  `FUN_80010b18`, que emite a primitiva na tabela de ordenação. No recorte 3998–4001
+  da primeira fase, o GP0 recebeu oito quadriláteros `0x2F` da sombra, todos com página
+  `0x4B` e CLUT `(64, 257)`. O rastro dos pacotes e o RGB modulado do jogador
+  coincidiram no nativo e no MIPS. [Fontes e reprodução](15_SOMBRAS_ILUMINACAO.md).
+
 - **SXY no caminho da geometria (T15.6).** `FUN_8001060c` grava as palavras SXY do RTPT no
   buffer de projeção e consulta os índices da face. `FUN_80010b18` copia as palavras inteiras
   para os pacotes de desenho. No VBlank 3980 do roteiro de auditoria, duas projeções válidas

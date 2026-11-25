@@ -183,7 +183,7 @@ aguardando publicação e testes externos; não misturar suas mudanças nesta br
 - [x] T15.5 Pós-processamento e anti-aliasing
 - [x] T15.6 Estabilidade geométrica e costuras
 - [x] T15.7 Revisão dos 60 FPS interpolados
-- [ ] T15.8 Viabilidade de sombras e iluminação
+- [x] T15.8 Viabilidade de sombras e iluminação
 - [ ] T15.9 Viabilidade de modelos de maior resolução
 - [ ] T15.10 Integração do protótipo e decisão de expansão
 
@@ -394,3 +394,4 @@ estava adiado, virou esta fase).
 2026-11-24 | T15.5 | Bilinear, bicúbico e FXAA limitam as amostras ao quadro exibido, bicúbico limita os extremos para evitar halo e o shader tem fallback bilinear. Sonda e medições em configuração isolada. | Controle sem vazamento de magenta nem valores fora da faixa, 8.672 testes e 90.400 quadros FIEL iguais ao MIPS. FXAA preservou o HUD do quadro 4000 e mediu 55,7 quadros/s em 1080p e 54,0 em 4K.
 2026-11-24 | T15.6 | Sonda por cena e proteção do cache contra projeções diferentes para o mesmo SXY na mesma geração. Em caso de colisão, o desenho ampliado usa a coordenada inteira do GP0 e não fornece identidade para interpolação. | 8.673 testes, build Release limpo, 90.400 quadros FIEL iguais ao MIPS. RAM e VRAM canônica idênticas em 4:3 e 16:9. Pares da primeira fase e da pausa, com 28.327 rejeições comprovadas no trecho do quadro 4000.
 2026-11-24 | T15.7 | Pareamento único por triângulo inteiro e material, fallback em corte, transparência, ausência e inversão. Título, menu, seleção e pausa seguem a apresentação original. Opção continua experimental. | 8.677 testes, build Release limpo e 90.400 quadros FIEL iguais ao MIPS. RAM e VRAM canônica iguais. Pares 4:3 e 16:9 e sequência 3999–4001 confirmadas. Em 8×, 196 intermediários contra 2.145 e 267,46 VBlanks/s sem limitadores.
+2026-11-24 | T15.8 | Rastreada a sombra de contato SHADOW.MOD, a modulação de cor do jogador e os modelos LIGHT1–3.MOD. Proposta para suavizar só o contorno da sombra confirmada. Iluminação dinâmica e sombras de pose ficam condicionadas aos dados ainda sem prova. | Build Release limpo. Nativo e MIPS com 4.004 hashes de RAM e 388 linhas de rastro idênticos, incluindo oito sombras e 360 pacotes do jogador. Sonda reaproveitável, sem mudanças no código do porte.
