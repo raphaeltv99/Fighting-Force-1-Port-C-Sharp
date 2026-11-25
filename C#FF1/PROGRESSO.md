@@ -180,7 +180,7 @@ aguardando publicação e testes externos; não misturar suas mudanças nesta br
 - [x] T15.2 Perfil moderno e infraestrutura de comparação
 - [x] T15.3 HUD, fontes e elementos 2D em alta resolução
 - [x] T15.4 Pacote de texturas HD piloto da primeira fase
-- [ ] T15.5 Pós-processamento e anti-aliasing
+- [x] T15.5 Pós-processamento e anti-aliasing
 - [ ] T15.6 Estabilidade geométrica e costuras
 - [ ] T15.7 Revisão dos 60 FPS interpolados
 - [ ] T15.8 Viabilidade de sombras e iluminação
@@ -391,3 +391,4 @@ estava adiado, virou esta fase).
 2026-11-24 | T15.1 | Auditoria gráfica reproduzível com roteiro curto e capturas de título, menus, seleção, primeira fase, widescreen, pausa e 60 FPS. Priorizados HUD/fontes, texturas e desempenho; sombras/modelos continuam atrás de portões de dados 3D. Achado crítico: interpolação gerou triângulos pretos no quadro 4000; 60 FPS fica fora do perfil recomendado. | Build Release 0 avisos/0 erros; nenhuma alteração em `src`; 4x no título 2D = 0,00% de mudança; jogo 1x→4x = 56,57%; 60 FPS = 32,39% diferente; desempenho ponta a ponta 42,2–51,5 quadros/s em 1080p/4K.
 2026-11-24 | T15.3 | Catálogo HD com chaves por contexto e piloto local de seis páginas do HUD em 4×. Capturas em título, fase e pausa, incluindo o par em 16:9. O piloto segue desligado por padrão, com 54,5 quadros/s em 1080p e 24 MiB estimados de VRAM. | Build Release com 0 avisos e 0 erros, 8.659 testes aprovados, 4.050 hashes de RAM iguais e estado salvo idêntico com e sem o piloto. Perfil FIEL igual ao MIPS em fase1 (41.400), reset (29.000) e demo (20.000), com zero quadros forçados.
 2026-11-24 | T15.4 | Recortes HD em CPU/GPU, manifesto local e piloto procedural com oito PNGs próprios nas cinco categorias. Composição de cor com alfa nas bordas, instrumentação UV e scripts de geração, medição e regressão. | Build Release limpo, 8.665 testes, 90.400 quadros FIEL iguais à referência MIPS, RAM/VRAM canônica iguais com e sem pacote. Pares 4:3 e 16:9, 0,17% de diferença CPU/GPU, fallback no PNG inválido e redução 8× por mipmaps confirmada. Piloto opcional, 464 KiB de textura e 53,7 quadros/s ponta a ponta em 1080p.
+2026-11-24 | T15.5 | Bilinear, bicúbico e FXAA limitam as amostras ao quadro exibido, bicúbico limita os extremos para evitar halo e o shader tem fallback bilinear. Sonda e medições em configuração isolada. | Controle sem vazamento de magenta nem valores fora da faixa, 8.672 testes e 90.400 quadros FIEL iguais ao MIPS. FXAA preservou o HUD do quadro 4000 e mediu 55,7 quadros/s em 1080p e 54,0 em 4K.

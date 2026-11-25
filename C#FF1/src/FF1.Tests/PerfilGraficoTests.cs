@@ -8,6 +8,24 @@ namespace FF1.Tests;
 [TestFixture]
 public sealed class PerfilGraficoTests
 {
+    [TestCase(FiltroVideo.Nearest, false, FiltroVideo.Nearest)]
+    [TestCase(FiltroVideo.Bilinear, false, FiltroVideo.Bilinear)]
+    [TestCase(FiltroVideo.Bicubico, false, FiltroVideo.Bilinear)]
+    [TestCase(FiltroVideo.Fxaa, false, FiltroVideo.Bilinear)]
+    [TestCase(FiltroVideo.Bicubico, true, FiltroVideo.Bicubico)]
+    [TestCase(FiltroVideo.Fxaa, true, FiltroVideo.Fxaa)]
+    public void Filtro_de_saida_tem_retorno_bilinear_quando_o_shader_falha(
+        FiltroVideo pedido, bool disponivel, FiltroVideo esperado) =>
+        Assert.That(JanelaRaylib.FiltroComFallback(pedido, disponivel), Is.EqualTo(esperado));
+
+    [Test]
+    public void Limite_do_framebuffer_equivale_ao_centro_dos_texels_de_borda()
+    {
+        var fonte = new Raylib_cs.Rectangle(1280, 4, 1280, 1024);
+        Assert.That(JanelaRaylib.LimitesDaFonte(fonte), Is.EqualTo(new System.Numerics.Vector4(
+            1280.5f, 4.5f, 2559.5f, 1027.5f)));
+    }
+
     [Test]
     public void Fiel_restaura_apresentacao_sem_mudar_janela_ou_pasta_hd()
     {

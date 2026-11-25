@@ -87,8 +87,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
         _alvo = LoadRenderTexture(1024 * _escalaGpu, 512 * _escalaGpu);
         if (!IsRenderTextureValid(_alvo))
             throw new InvalidOperationException($"não foi possível criar a VRAM ampliada {1024 * _escalaGpu}x{512 * _escalaGpu} na placa de vídeo");
-        SetTextureFilter(_alvo.Texture, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
-            ? TextureFilter.Bilinear : TextureFilter.Point);
+        SetTextureFilter(_alvo.Texture, FiltroNormal());
 
         fixed (ushort* zeros = new ushort[1024 * 512])
             _canonica = Rlgl.LoadTexture(zeros, 1024, 512, PixelFormat.UncompressedGrayAlpha, 1);
@@ -269,7 +268,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
             }
             else
                 AjustarFiltroReducao(reduzir);
-            IniciarFiltroSaida();
+            IniciarFiltroSaida(fonte);
             DrawTexturePro(intermediario ? textura : _alvo.Texture, fonte, destino, Vector2.Zero, 0, Color.White);
             EncerrarFiltroSaida();
         }
@@ -278,7 +277,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     }
 
     private TextureFilter FiltroNormal() =>
-        _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa ? TextureFilter.Bilinear : TextureFilter.Point;
+        _filtroSaida is FiltroVideo.Bilinear or FiltroVideo.Fxaa ? TextureFilter.Bilinear : TextureFilter.Point;
 
     // ------------------------------------------------------------------ T12.8: 60 FPS por interpolação
     //
@@ -455,8 +454,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
             if (!_reducaoComMipmaps) SetTextureFilter(_alvo.Texture, TextureFilter.Trilinear);
         }
         else if (_reducaoComMipmaps)
-            SetTextureFilter(_alvo.Texture, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
-                ? TextureFilter.Bilinear : TextureFilter.Point);
+            SetTextureFilter(_alvo.Texture, FiltroNormal());
         _reducaoComMipmaps = reduzir;
     }
 
