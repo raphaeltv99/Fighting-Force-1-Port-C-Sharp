@@ -50,7 +50,7 @@ public sealed class ConfiguracaoVideo
 
         Proporcao = ProporcaoVideo.Original4Por3;
         RenderizadorModerno = true;
-        Interpolar60 = false; // T15.1: o quadro intermediário ainda pode gerar triângulos pretos.
+        Interpolar60 = false; // A interpolação é um ajuste experimental separado.
         if (perfil == PerfilGrafico.Fiel)
         {
             Filtro = FiltroVideo.Nearest;

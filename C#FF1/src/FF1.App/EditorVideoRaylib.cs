@@ -96,7 +96,7 @@ public static class EditorVideoRaylib
         "Usa a posicao exata dos vertices: tira o tremido dos poligonos\ndo PS1. Exige resolucao interna 2x ou mais.",
         "Corrige a distorcao das texturas de chao e paredes vistas\nde lado. Liga a GEOMETRIA PRECISA.",
         "Mostra mais cenario nas laterais em telas 16:9, sem esticar; o HUD fica 4:3.\nExige o renderizador GPU e liga a GEOMETRIA PRECISA.",
-        "Desenha um quadro intermediario entre os quadros do jogo (30 por segundo).\nExperimental: nao faz parte do perfil MODERNO enquanto T15.7 estiver pendente.",
+        "Desenha um quadro intermediario entre os quadros do jogo (30 por segundo).\nExperimental e opcional. Exige renderizador GPU e geometria precisa.",
         "Suavizacao da imagem final: NEAREST (pixels nitidos), BILINEAR,\nBICUBICO (melhor em 1080p e 4K) ou FXAA (serrilhado).",
         "Volta ao launcher. As opcoes ficam salvas.",
     };

@@ -83,10 +83,7 @@ internal sealed class CatalogoTexturasHd : IDisposable
         _pastaSubstituicoes = Path.GetFullPath(video.PastaTexturasHd);
         _pastaCatalogo = string.IsNullOrWhiteSpace(pastaCatalogo) ? null : Path.GetFullPath(pastaCatalogo);
         if (_substituir)
-        {
-            Directory.CreateDirectory(_pastaSubstituicoes);
             _recortes = RecortesTexturasHd.Carregar(_pastaSubstituicoes);
-        }
         if (_pastaCatalogo != null)
         {
             Directory.CreateDirectory(Path.Combine(_pastaCatalogo, "originais"));

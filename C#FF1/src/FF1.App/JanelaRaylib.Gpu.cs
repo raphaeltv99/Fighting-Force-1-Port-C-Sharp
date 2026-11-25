@@ -95,6 +95,8 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
             throw new InvalidOperationException("Não foi possível enviar a VRAM do PS1 para a placa de vídeo.");
 
         _shaderGpu = LoadShaderFromMemory(VerticeGpuPs1, FragmentoGpuPs1);
+        if (_shaderGpu.Id == Rlgl.GetShaderIdDefault())
+            _shaderGpu = default; // O shader padrão pertence ao Raylib.
         if (!IsShaderValid(_shaderGpu))
             throw new InvalidOperationException("Não foi possível compilar o renderizador da placa de vídeo.");
         _locEscalaGpu = GetShaderLocation(_shaderGpu, "escala");

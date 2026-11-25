@@ -185,7 +185,7 @@ aguardando publicação e testes externos; não misturar suas mudanças nesta br
 - [x] T15.7 Revisão dos 60 FPS interpolados
 - [x] T15.8 Viabilidade de sombras e iluminação
 - [x] T15.9 Viabilidade de modelos de maior resolução
-- [ ] T15.10 Integração do protótipo e decisão de expansão
+- [ ] T15.10 Integração do protótipo e decisão de expansão — verificação técnica concluída, falta a decisão do usuário
 
 ## Fase 14 — Jogo online com salas (`docs/fases/FASE_14_ONLINE.md`)
 Pedido do usuário em 2026-11-21: servidor próprio (VPS Ubuntu com Coolify, `ff1.signa-app.net`), WebSocket com
@@ -396,3 +396,4 @@ estava adiado, virou esta fase).
 2026-11-24 | T15.7 | Pareamento único por triângulo inteiro e material, fallback em corte, transparência, ausência e inversão. Título, menu, seleção e pausa seguem a apresentação original. Opção continua experimental. | 8.677 testes, build Release limpo e 90.400 quadros FIEL iguais ao MIPS. RAM e VRAM canônica iguais. Pares 4:3 e 16:9 e sequência 3999–4001 confirmadas. Em 8×, 196 intermediários contra 2.145 e 267,46 VBlanks/s sem limitadores.
 2026-11-24 | T15.8 | Rastreada a sombra de contato SHADOW.MOD, a modulação de cor do jogador e os modelos LIGHT1–3.MOD. Proposta para suavizar só o contorno da sombra confirmada. Iluminação dinâmica e sombras de pose ficam condicionadas aos dados ainda sem prova. | Build Release limpo. Nativo e MIPS com 4.004 hashes de RAM e 388 linhas de rastro idênticos, incluindo oito sombras e 360 pacotes do jogador. Sonda reaproveitável, sem mudanças no código do porte.
 2026-11-24 | T15.9 | Estruturas WAD/MOD/ACH/ADT verificadas para parede, carroceria e Hawk. Manifesto externo proposto com identidade por recurso, materiais e juntas, separado dos dados de colisão e da pose original. | Build Release limpo. Parede (8 pacotes), carroceria (38), Hawk (360) e poses coincidiram nativo/MIPS com 4.004 hashes de RAM iguais. Ferramentas de leitura e rastro reproduzíveis; código do jogo sem mudanças.
+2026-11-25 | T15.10 | Integração técnica do perfil MODERNO, galeria em 4:3 e 16:9, instalação do pacote e fallback de pacote, shader GPU e FXAA. | Build limpo, 8.679 testes, 90.400 quadros FIEL iguais ao MIPS. MODERNO com 41.400 hashes iguais ao FIEL, oito texturas carregadas na auditoria e medições de 1080p/4K. A decisão sobre a direção permanece pendente.

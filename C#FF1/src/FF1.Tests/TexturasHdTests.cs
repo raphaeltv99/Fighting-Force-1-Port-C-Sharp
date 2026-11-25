@@ -46,6 +46,23 @@ public sealed class TexturasHdTests
     private static EntradaRecorteHd CriarRecorte(RecorteUvHd recorte) =>
         new(new string('a', 64), 254, 0, 501, recorte, "carro.png", 64, 64, "carro", "teste", "teste");
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Pacote_indisponivel_mantem_textura_original_sem_criar_pasta(bool caminhoOcupado)
+    {
+        string caminho = Path.Combine(Path.GetTempPath(), $"ff1-hd-{Guid.NewGuid():N}");
+        if (caminhoOcupado) File.WriteAllText(caminho, "arquivo no lugar da pasta");
+        try
+        {
+            using var catalogo = new CatalogoTexturasHd(new ConfiguracaoVideo
+                { TexturasHd = true, PastaTexturasHd = caminho }, null);
+            var vram = new ushort[1024 * 512];
+            Assert.That(catalogo.ObterTexturaGpu(vram, 0, 0, false, null), Is.Null);
+            Assert.That(Directory.Exists(caminho), Is.False);
+        }
+        finally { if (caminhoOcupado) File.Delete(caminho); }
+    }
+
     [Test]
     public void Substituicao_contextual_2d_nao_atinge_a_mesma_pagina_em_3d()
     {
