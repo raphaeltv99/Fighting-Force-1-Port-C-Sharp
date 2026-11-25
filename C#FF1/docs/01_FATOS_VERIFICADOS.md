@@ -189,6 +189,12 @@ Limitações descobertas:
 
 ## 7. Acrescentados durante o trabalho
 
+- **SXY no caminho da geometria (T15.6).** `FUN_8001060c` grava as palavras SXY do RTPT no
+  buffer de projeção e consulta os índices da face. `FUN_80010b18` copia as palavras inteiras
+  para os pacotes de desenho. No VBlank 3980 do roteiro de auditoria, duas projeções válidas
+  diferentes foram registradas para a palavra `005100D4`. O pacote GP0 não traz a identidade
+  dessa emissão. Ver [referências, medidas e teste reduzido](15_ESTABILIDADE_GEOMETRICA.md).
+
 - **Recortes de atlas (T15.4).** No porte nativo, no roteiro `auditoria_grafica.txt`, a página GP0
   254 com CLUT (0, 501) é compartilhada entre partes do carro e um objeto à direita. No quadro 4000,
   os recortes observados são distintos. Prova: rastro de XY/UV com `ferramentas/sondar_uv.ps1` e

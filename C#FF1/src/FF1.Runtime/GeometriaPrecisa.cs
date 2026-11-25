@@ -5,7 +5,8 @@
 // O rasterizador AMPLIADO procura o vértice por essa palavra; o canônico (1024×512), a RAM e a VRAM
 // original não são tocados.
 // Idade: o jogo monta o pacote e só o desenha depois de esperar um ou mais VBlanks (a lógica não roda a
-// cada VBlank). Cada entrada vale por até VBlanksMantidos VBlanks; para a mesma palavra vale a mais recente.
+// cada VBlank). Cada entrada vale por até VBlanksMantidos VBlanks. Projeções incompatíveis na mesma
+// geração tornam a palavra ambígua até uma nova geração ou expiração.
 namespace FF1.Runtime;
 
 /// <param name="Id">T12.8: identidade do vértice no modelo (VX, VY, VZ de entrada do RTPT); 0 = desconhecida.</param>
@@ -18,7 +19,7 @@ public static class GeometriaPrecisa
     public const double ToleranciaPixels = 2.0;
     public const int VBlanksMantidos = 4;
 
-    private static readonly Dictionary<uint, (VerticePreciso Vertice, long VBlank)> _vertices = new(8192);
+    private static readonly Dictionary<uint, (VerticePreciso Vertice, long VBlank, bool Ambiguo)> _vertices = new(8192);
     private static long _vblank;
 
     public static bool Ativa { get; set; }
@@ -29,6 +30,7 @@ public static class GeometriaPrecisa
     /// <summary>Diagnóstico: consultas do rasterizador que acharam / não acharam vértice preciso.</summary>
     public static long Acertos { get; private set; }
     public static long Falhas { get; private set; }
+    public static long Ambiguas { get; private set; }
 
     /// <summary>Registra o vértice preciso do SXY recém-produzido pelo RTPT.</summary>
     public static void Registrar(uint sxy, double x, double y, double z) => Registrar(sxy, x, y, z, 0);
@@ -37,25 +39,36 @@ public static class GeometriaPrecisa
     {
         if (!Ativa) return;
         short sx = (short)sxy, sy = (short)(sxy >> 16);
+        bool mesmaGeracao = _vertices.TryGetValue(sxy, out var anterior) && anterior.VBlank == _vblank;
+        bool ambiguo = mesmaGeracao && anterior.Ambiguo;
         if (double.IsNaN(x) || double.IsNaN(y) || z <= 0
             || Math.Abs(x - sx) > ToleranciaPixels || Math.Abs(y - sy) > ToleranciaPixels)
         {
             // Sem posição precisa, mas veio do GTE (T12.7 usa isso para separar o 3D do HUD).
-            _vertices[sxy] = (new VerticePreciso(double.NaN, double.NaN, 0, id), _vblank);
+            _vertices[sxy] = (new VerticePreciso(double.NaN, double.NaN, 0, id), _vblank, ambiguo);
             return;
         }
-        _vertices[sxy] = (new VerticePreciso(x, y, z, id), _vblank);
+        var novo = new VerticePreciso(x, y, z, id);
+        if (mesmaGeracao && !double.IsNaN(anterior.Vertice.X))
+        {
+            var p = anterior.Vertice;
+            ambiguo |= p.X != x || p.Y != y || p.Z != z;
+        }
+        _vertices[sxy] = (novo, _vblank, ambiguo);
     }
 
     /// <summary>Procura o vértice preciso de uma palavra XY de pacote GP0.</summary>
     public static bool TentarObter(uint xy, out VerticePreciso vertice)
     {
-        if (Ativa && _vertices.TryGetValue(xy, out var entrada) && _vblank - entrada.VBlank < VBlanksMantidos
-            && !double.IsNaN(entrada.Vertice.X))
+        if (Ativa && _vertices.TryGetValue(xy, out var entrada) && _vblank - entrada.VBlank < VBlanksMantidos)
         {
-            vertice = entrada.Vertice;
-            Acertos++;
-            return true;
+            if (entrada.Ambiguo) Ambiguas++;
+            else if (!double.IsNaN(entrada.Vertice.X))
+            {
+                vertice = entrada.Vertice;
+                Acertos++;
+                return true;
+            }
         }
         vertice = default;
         if (Ativa) Falhas++;
@@ -64,7 +77,8 @@ public static class GeometriaPrecisa
 
     /// <summary>T12.8: identidade do vértice no modelo que produziu a palavra XY (0 se não veio do GTE).</summary>
     public static ulong Identidade(uint xy) =>
-        Ativa && _vertices.TryGetValue(xy, out var entrada) && _vblank - entrada.VBlank < VBlanksMantidos ? entrada.Vertice.Id : 0;
+        Ativa && _vertices.TryGetValue(xy, out var entrada) && !entrada.Ambiguo
+            && _vblank - entrada.VBlank < VBlanksMantidos ? entrada.Vertice.Id : 0;
 
     /// <summary>T12.7: a palavra XY saiu do GTE (RTPT) nos últimos VBlanks (com ou sem posição precisa).</summary>
     public static bool VeioDoGte(uint xy) =>
@@ -86,5 +100,6 @@ public static class GeometriaPrecisa
         _vblank = 0;
         Acertos = 0;
         Falhas = 0;
+        Ambiguas = 0;
     }
 }
