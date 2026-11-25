@@ -136,6 +136,10 @@ capacidade observada, com o maior custo de memória dedicada em 4K.
 
 ## Decisão
 
-A verificação técnica da T15.10 está registrada. A decisão sobre
-manter o piloto na primeira fase ou aprovar sua direção para eventual
-expansão ainda depende do usuário.
+A verificação técnica da T15.10 está registrada. Em 2026-11-25, o usuário
+aprovou continuar a direção em uma prova mais ambiciosa, ainda restrita à
+primeira fase. A nova prova deve redesenhar o que for necessário na rua
+inicial, incluindo rua, calçada e seus objetos, um personagem jogável e os
+três primeiros NPCs. A expansão para o restante do jogo será decidida somente
+depois de avaliar visualmente esse recorte. O perfil MODERNO continua opcional
+e o FIEL permanece como padrão até autorização específica.
