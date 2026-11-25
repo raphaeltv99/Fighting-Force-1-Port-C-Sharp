@@ -177,9 +177,11 @@ public static class EstadosSalvos
     }
 
     /// <summary>true quando a pilha C# do jogo é exatamente a cadeia segura (ver o topo do arquivo).</summary>
-    public static bool NoPontoSeguro()
+    public static bool NoPontoSeguro() => PsyQ.CartaoOcioso && NaCadeiaDoQuadroJogavel();
+
+    /// <summary>Identifica a apresentação do laço de jogo, distinta do título, menus e cenas.</summary>
+    public static bool NaCadeiaDoQuadroJogavel()
     {
-        if (!PsyQ.CartaoOcioso) return false;
         var nomes = new List<string>(4);
         foreach (StackFrame quadro in new StackTrace(false).GetFrames())
         {

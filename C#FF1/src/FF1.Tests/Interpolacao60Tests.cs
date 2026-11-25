@@ -103,5 +103,92 @@ public class Interpolacao60Tests
         Assert.That(limpa.Video.Interpolar60, Is.True);
     }
 
+    [Test]
+    public void Camera_em_movimento_interpola_triangulo_inteiro_e_mantem_as_cores_novas()
+    {
+        var pareamento = new Pareamento60();
+        var anterior = Triangulo(0, 10);
+        var novo = Triangulo(256, 22);
+        pareamento.RegistrarAnterior(anterior, 0);
+        pareamento.RegistrarNovo(novo, 0);
+
+        Assert.That(pareamento.Avaliar((0, 0), (0, 256)), Is.EqualTo((1, 1, false)));
+        Assert.That(pareamento.TentarInterpolar(novo, 0, (0, 0), (0, 256), out var meio), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That((meio.V0.X, meio.V1.X, meio.V2.X), Is.EqualTo((16f, 36f, 16f)));
+            Assert.That(meio.V0.Y, Is.EqualTo(novo.V0.Y));
+            Assert.That(meio.V0.R, Is.EqualTo(novo.V0.R));
+            Assert.That(meio.V1.U, Is.EqualTo(novo.V1.U));
+        });
+    }
+
+    [Test]
+    public void Desaparecimento_e_instancias_repetidas_impedem_pareamento_parcial()
+    {
+        var pareamento = new Pareamento60();
+        var anterior = Triangulo(0, 10);
+        var novo = Triangulo(0, 20);
+        var incompleto = anterior with { V2 = anterior.V2 with { Id = 0 } };
+        pareamento.RegistrarAnterior(incompleto, 0);
+        pareamento.RegistrarNovo(novo, 0);
+        Assert.That(pareamento.Avaliar(default, default), Is.EqualTo((1, 0, true)));
+        Assert.That(pareamento.TentarInterpolar(novo, 0, default, default, out var saida), Is.False);
+        Assert.That(saida, Is.EqualTo(novo));
+
+        pareamento.RegistrarAnterior(anterior, 0);
+        pareamento.RegistrarAnterior(Triangulo(0, 120), 0);
+        Assert.That(pareamento.TentarInterpolar(novo, 0, default, default, out saida), Is.False);
+        Assert.That(saida, Is.EqualTo(novo));
+
+        pareamento.Limpar();
+        pareamento.RegistrarAnterior(anterior, 0);
+        pareamento.RegistrarNovo(novo, 0);
+        pareamento.RegistrarNovo(Triangulo(0, 150), 0);
+        Assert.That(pareamento.Avaliar(default, default), Is.EqualTo((0, 0, true)));
+        Assert.That(pareamento.TentarInterpolar(novo, 0, default, default, out _), Is.False);
+    }
+
+    [Test]
+    public void Transparencia_HUD_e_mudanca_de_material_usam_o_quadro_novo()
+    {
+        var pareamento = new Pareamento60();
+        var anterior = Triangulo(0, 10);
+        var novo = Triangulo(0, 20);
+        pareamento.RegistrarAnterior(anterior, 0);
+        foreach (var semPar in new[] { novo with { Semitransparente = true }, novo with { TresD = false },
+                     novo with { Clut = 17 }, novo with { V1 = novo.V1 with { U = 11 } } })
+        {
+            pareamento.RegistrarNovo(semPar, 0);
+            Assert.That(pareamento.TentarInterpolar(semPar, 0, default, default, out var saida), Is.False);
+            Assert.That(saida, Is.EqualTo(semPar));
+        }
+    }
+
+    [Test]
+    public void Corte_considera_pares_distantes_e_primitiva_invertida_e_recusada()
+    {
+        var pareamento = new Pareamento60();
+        var anterior = Triangulo(0, 0);
+        var distante = Triangulo(0, 180);
+        pareamento.RegistrarAnterior(anterior, 0);
+        pareamento.RegistrarNovo(distante, 0);
+        Assert.That(pareamento.Avaliar(default, default), Is.EqualTo((1, 1, true)));
+        Assert.That(pareamento.TentarInterpolar(distante, 0, default, default, out _), Is.False);
+
+        pareamento.Limpar();
+        var invertido = anterior with { V1 = anterior.V1 with { X = -20 } };
+        pareamento.RegistrarAnterior(anterior, 0);
+        pareamento.RegistrarNovo(invertido, 0);
+        Assert.That(pareamento.TentarInterpolar(invertido, 0, default, default, out var saida), Is.False);
+        Assert.That(saida, Is.EqualTo(invertido));
+    }
+
+    private static TrianguloGpu Triangulo(int y, int x) => new(
+        new(x, y, 4200, (byte)x, 100, 80, 0, 0, 11),
+        new(x + 20, y, 4200, 25, 100, 80, 10, 0, 12),
+        new(x, y + 20, 4200, 30, 100, 80, 0, 10, 13),
+        true, false, false, 0, 0, 16, 0, 0, y, 320, y + 240, true);
+
     private static uint Sxy(int x, int y) => ((uint)(ushort)y << 16) | (ushort)x;
 }
