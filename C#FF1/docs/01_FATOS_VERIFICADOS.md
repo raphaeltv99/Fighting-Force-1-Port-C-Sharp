@@ -189,6 +189,13 @@ Limitações descobertas:
 
 ## 7. Acrescentados durante o trabalho
 
+- **Modelos e animação da primeira fase (T15.9).** O rastro nativo/MIPS identificou
+  `STG1WALL.MOD` no slot `0x3C` e `PCARBOD1.MOD` no slot `0x6C` pelos ponteiros
+  de modelo usados na chamada de `FUN_80010b18`. O `HAWK.ACH` traz 363 vértices,
+  296 quadriláteros e 19 blocos associados a 20 juntas com a raiz. `FUN_80011a50`
+  alimenta os 60 componentes da pose usados por `FUN_8001060c`, conferidos no MIPS.
+  [Estruturas e provas](15_MODELOS_HD.md).
+
 - **Sombra de contato e cor de modelo (T15.8).** `SHADOW.MOD` ocupa o slot `0x35C`,
   com ponteiro em `0x80082490`. `FUN_800593fc` configura a matriz da sombra e chama
   `FUN_80010b18`, que emite a primitiva na tabela de ordenação. No recorte 3998–4001
