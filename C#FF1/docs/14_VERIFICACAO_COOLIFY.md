@@ -45,3 +45,16 @@ O build Release da branch main passou com zero avisos e erros.
 Os 34 testes de rede, integração do servidor e fluxo online
 passaram. A referência MIPS coincidiu com o modo nativo em todos os
 90.400 quadros dos três roteiros em 1×, sem quadros forçados.
+
+## Launcher
+
+O fluxo de configuração e do launcher passou nos testes locais do
+servidor. As seis imagens abaixo foram geradas pela rotina de captura
+do launcher a 1280×720, com estados de interface de teste.
+
+[Criar](capturas/t14-5-online-menu.png) ·
+[Entrar](capturas/t14-5-online-entrar.png) ·
+[Código e espera](capturas/t14-5-online-codigo.png) ·
+[Pareado](capturas/t14-5-online-pareado.png) ·
+[Erro](capturas/t14-5-online-erro.png) ·
+[Fim](capturas/t14-5-online-fim.png)

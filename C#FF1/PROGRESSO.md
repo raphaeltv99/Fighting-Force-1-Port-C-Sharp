@@ -179,7 +179,7 @@ iguais nos dois).
 - [x] T14.2 `FF1.Servidor`: salas, repasse, conferência de hash e limites
 - [x] T14.3 Publicação no Coolify (`ff1.signa-app.net`)
 - [x] T14.4 Sessão online no jogo (lockstep, determinismo e dessincronia)
-- [ ] T14.5 Launcher: seção ONLINE (criar e entrar por código) — tela, fluxo, testes e capturas prontos; o "EXP." sai com a T14.6
+- [x] T14.5 Launcher: seção ONLINE (criar e entrar por código)
 - [ ] T14.6 Teste real pela internet e ajustes
 
 ## Futuro — Modo nativo
@@ -373,3 +373,4 @@ estava adiado, virou esta fase).
 2026-11-21 | T14.2 | Servidor `FF1.Servidor` (ASP.NET Core): `/saude`, WebSocket `/sala`, salas em memória (criar, entrar pelo código, conferir identidade, parear com o mesmo atraso e modo, repassar entradas, conferir hashes e encerrar por dessincronia, saída do outro, expiração da sala sem par, inatividade), limites por variável de ambiente (salas, salas por IP, mensagens/s, atraso, tempos). | Build Release 0 avisos; suíte 8640/8640 (`ServidorTests`: 7 testes com o servidor real em porta local e clientes WebSocket); regra 2: fase1 41400, reset 29000 e demo 20000 IGUAIS.
 2026-11-25 | T14.3 | Publicação no Coolify feita pelo usuário. O endpoint público respondeu HTTP 200, serviço ff1-servidor 1.0.0, protocolo 1. | Dois clientes criaram e entraram em uma sala por WSS, receberam pareamento com atraso 4 e a entrada enviada chegou ao segundo cliente. Teste local do contêiner já registrado na fase.
 2026-11-25 | T14.4 | Duas instâncias com o disco e roteiros distintos, em 1×, testaram o lockstep local e pelo Coolify nos modos Clássico e Modificado. | 20.000 quadros por sessão, arquivos de RAM idênticos sem divergências ou quadros forçados. Build Release limpo, 34 testes de rede/servidor/fluxo e regra 2 com 90.400 quadros iguais ao MIPS.
+2026-11-25 | T14.5 | Verificada a configuração e o fluxo ONLINE e regeneradas as capturas em 1280×720. | 34 testes de rede, servidor e fluxo online passaram, regra 2 com 90.400 quadros iguais. Capturas de criar, entrar, aguardar, parear, erro e fim registradas. O selo experimental continua até a T14.6.
