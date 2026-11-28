@@ -256,8 +256,9 @@ public sealed class Opcoes
                     opcoes.OnlineCriar = modoSala switch
                     {
                         "classico" => FF1.Rede.ModoSala.Classico,
-                        "modificado" => FF1.Rede.ModoSala.Modificado,
-                        _ => throw new ArgumentException($"Modo de sala inválido: {modoSala}. Use classico ou modificado.")
+                        // Fase 18: a sala MODIFICADA está desligada nesta versão (volta numa versão futura).
+                        "modificado" => throw new ArgumentException("A sala modificada está desligada nesta versão. Use classico."),
+                        _ => throw new ArgumentException($"Modo de sala inválido: {modoSala}. Use classico.")
                     };
                     break;
                 case "--online-entrar":

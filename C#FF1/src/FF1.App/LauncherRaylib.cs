@@ -217,6 +217,10 @@ public static class LauncherRaylib
                     AvisoJogo = null;
                 if (confirmar)
                 {
+                    // O ENTER (ou clique/botão) que abre a seção ainda contava como "apertado" no primeiro
+                    // quadro dela: VIDEO reaplicava o perfil MODERNO, DISCO fechava e ONLINE confirmava.
+                    // Lê os eventos de novo para a seção começar sem esse toque.
+                    PollInputEvents();
                     configuracao.UltimaSecao = NomePersistente(selecionada);
                     if (selecionada == 0)
                     {
@@ -388,12 +392,8 @@ public static class LauncherRaylib
                 ? new[] { "MODO: NATIVO", "DISCO: " + (disco.Estado == EstadoDisco.ValidoSemMusica ? "OK, SEM MUSICA" : "OK"), "PRONTO PARA INICIAR" }
                 : new[] { "MODO: NATIVO", "DISCO: ESCOLHA A IMAGEM", "ENTER ABRE A SECAO DISCO" },
             1 => new[] { disco.PodeJogar ? "IMAGEM RECONHECIDA" : "NENHUMA IMAGEM VALIDA", "ARRASTE O .CUE PARA ESTA JANELA", "OU CTRL+V NA SECAO DISCO" },
-            2 => new[] { "JOGADOR 1: TECLADO + GAMEPAD 0", "JOGADOR 2: GAMEPAD 1", "MAPEAMENTO CONFIGURAVEL" },
-            3 => new[] { "SAIDA: 1280 × 720", "PROPORCAO: 4:3 ORIGINAL", "FILTRO: NEAREST" },
-            4 => new[] { "PERFIL: PADRAO", "CARTAO 1: ATIVO", "BACKUP ANTES DE SOBRESCREVER" },
-            5 => new[] { "CRIAR SALA OU ENTRAR COM O CODIGO", "MODOS: CLASSICO E MODIFICADO", "SERVIDOR: " + ServidorCurto(configuracao.Online.Servidor) },
             6 => new[] { "PORTE: MODO NATIVO", ".NET 8 + RAYLIB", "F8 ALTERNA MOVIMENTO REDUZIDO" },
-            _ => new[] { "A CONFIGURACAO SERA SALVA", "NENHUM SAVE SERA ALTERADO" }
+            _ => ResumoConfiguracao(secao, configuracao)
         };
         foreach (string linha in linhas)
         {
@@ -401,6 +401,42 @@ public static class LauncherRaylib
             y += (int)(25 * escala);
         }
     }
+
+    /// <summary>Resumo do painel do menu principal, montado da configuração atual (antes era um texto fixo
+    /// que não acompanhava o que o jogador escolhia). Sem Raylib: testável.</summary>
+    internal static string[] ResumoConfiguracao(int secao, ConfiguracaoUsuario c) => secao switch
+    {
+        2 => new[] { "JOGADOR 1: " + ResumoJogador(c.Controles.Jogador1), "JOGADOR 2: " + ResumoJogador(c.Controles.Jogador2), "MAPEAMENTO CONFIGURAVEL" },
+        3 => new[]
+        {
+            $"SAIDA: {c.Video.Largura} x {c.Video.Altura}, {NomeModoTela(c.Video.Modo)}",
+            $"PERFIL: {c.Video.PerfilAtual.ToString().ToUpperInvariant()}, RESOLUCAO INTERNA {(c.Video.EscalaInterna == 1 ? "1x NATIVA" : c.Video.EscalaInterna + "x")}",
+            $"FILTRO: {c.Video.Filtro.ToString().ToUpperInvariant()}, " +
+                (c.Video.Widescreen ? "WIDESCREEN 16:9" : c.Video.Proporcao == ProporcaoVideo.Original4Por3 ? "PROPORCAO 4:3" : "ESTICADO")
+        },
+        4 => new[]
+        {
+            "PERFIL: " + c.Saves.PerfilAtivo.ToUpperInvariant(),
+            $"CARTAO 1: {(c.Saves.CartaoPorta1 ? "ATIVO" : "DESATIVADO")}, CARTAO 2: {(c.Saves.CartaoPorta2 ? "ATIVO" : "DESATIVADO")}",
+            "SAVE STATES: " + (c.Saves.EstadosAtivos ? "ATIVOS" : "DESATIVADOS")
+        },
+        5 => new[] { "CRIAR SALA OU ENTRAR COM O CODIGO", "MODO: CLASSICO (O JOGO COMO NO PS1)", "SERVIDOR: " + ServidorCurto(c.Online.Servidor) },
+        _ => new[] { "A CONFIGURACAO SERA SALVA", "NENHUM SAVE SERA ALTERADO" }
+    };
+
+    private static string ResumoJogador(ConfiguracaoJogador j) => j.Fonte switch
+    {
+        FonteEntrada.Teclado => "TECLADO",
+        FonteEntrada.Gamepad => $"GAMEPAD {j.IndiceGamepad + 1}",
+        _ => $"TECLADO + GAMEPAD {j.IndiceGamepad + 1}"
+    };
+
+    private static string NomeModoTela(ModoTela modo) => modo switch
+    {
+        ModoTela.TelaCheia => "TELA CHEIA",
+        ModoTela.SemBorda => "SEM BORDA",
+        _ => "JANELA"
+    };
 
     private static string ServidorCurto(string endereco) =>
         Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri) ? uri.Host.ToUpperInvariant() : "PADRAO";

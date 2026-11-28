@@ -171,6 +171,18 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T12.7 Widescreen 16:9
 - [x] T12.8 60 FPS por interpolação
 
+## Fase 18 — Versão definitiva (`docs/fases/FASE_18_VERSAO_DEFINITIVA.md`)
+Pedido do usuário em 2026-11-28: versão com tudo funcionando na `main` (Fase 15, correção do save, online só Clássico,
+correções do launcher e campanhas online com saves no servidor), **antes** da T14.6. Branch `feature/fase-18-versao-definitiva`.
+- [x] T18.0 Planejar, criar a branch e juntar a Fase 15 e a correção do save
+- [x] T18.1 Online só com sala CLÁSSICA
+- [x] T18.2 Correções do launcher pedidas pelo usuário
+- [ ] T18.3 Protocolo e servidor das campanhas
+- [ ] T18.4 Jogo: cartão da campanha na partida online
+- [ ] T18.5 Launcher: campanhas
+- [ ] T18.6 Save de 1 jogador em partida de 2
+- [ ] T18.7 Pacote final e publicação
+
 ## Fase 15 — Modernização gráfica opcional (`docs/fases/FASE_15_MODERNIZACAO_GRAFICA.md`)
 
 Prioridade definida pelo usuário em 2026-11-24, numa branch separada. A Fase 14 permanece em `main`
@@ -400,3 +412,6 @@ estava adiado, virou esta fase).
 2026-11-24 | T15.8 | Rastreada a sombra de contato SHADOW.MOD, a modulação de cor do jogador e os modelos LIGHT1–3.MOD. Proposta para suavizar só o contorno da sombra confirmada. Iluminação dinâmica e sombras de pose ficam condicionadas aos dados ainda sem prova. | Build Release limpo. Nativo e MIPS com 4.004 hashes de RAM e 388 linhas de rastro idênticos, incluindo oito sombras e 360 pacotes do jogador. Sonda reaproveitável, sem mudanças no código do porte.
 2026-11-24 | T15.9 | Estruturas WAD/MOD/ACH/ADT verificadas para parede, carroceria e Hawk. Manifesto externo proposto com identidade por recurso, materiais e juntas, separado dos dados de colisão e da pose original. | Build Release limpo. Parede (8 pacotes), carroceria (38), Hawk (360) e poses coincidiram nativo/MIPS com 4.004 hashes de RAM iguais. Ferramentas de leitura e rastro reproduzíveis; código do jogo sem mudanças.
 2026-11-25 | T15.10 | Integração técnica do perfil MODERNO, galeria em 4:3 e 16:9, instalação do pacote e fallback de pacote, shader GPU e FXAA. O usuário aprovou continuar a direção em uma prova mais ambiciosa, restrita à rua inicial, sua calçada e objetos, um personagem jogável e os três primeiros NPCs; a expansão ao restante do jogo dependerá do resultado. | Build limpo, 8.679 testes, 90.400 quadros FIEL iguais ao MIPS. MODERNO com 41.400 hashes iguais ao FIEL, oito texturas carregadas na auditoria e medições de 1080p/4K.
+2026-11-28 | T18.0 | Criada a Fase 18 e a branch `feature/fase-18-versao-definitiva` a partir da `main`; merge da Fase 15 (conflito só nas linhas do Diário, mantidas as duas) e cherry-pick da correção do cartão (`open` só com FCREAT). Protótipo da Godot descartado pelo usuário (`_backup/fase16_godot_2026-11-28.zip`); branch 17 enviada ao GitHub. | Build Release 0 avisos; suíte 8680/8680. Regra 2 dispensada pelo usuário.
+2026-11-28 | T18.1 | Online só com sala CLÁSSICA: tela ONLINE sem a escolha do modo (quadro informativo), `UltimoModo` sempre Clássico, `--online-criar modificado` recusado; protocolo e servidor mantêm o modo. | `OnlineTests`, `RedeTests`, `ServidorTests` e `LauncherResumoTests`: 62/62.
+2026-11-28 | T18.2 | Segunda partida pelo mesmo launcher parava com "endereço registrado duas vezes" (`Boot` agora faz `Despacho.Limpar`); o ENTER que abre uma seção do launcher contava no primeiro quadro dela (VIDEO reaplicava o perfil MODERNO, DISCO fechava, ONLINE confirmava): `PollInputEvents` antes de abrir; resumos do menu principal montados da configuração. | Teste novo de duas partidas seguidas; ciclo launcher→jogo→launcher→jogo com janela 4x GPU: 900 quadros nas duas, prints idênticos (MD5 F0D7AE3C).

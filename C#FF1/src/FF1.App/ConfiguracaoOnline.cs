@@ -16,7 +16,8 @@ public sealed class ConfiguracaoOnline
     {
         Servidor = (Servidor ?? string.Empty).Trim();
         if (!EnderecoServidor.Valido(Servidor)) Servidor = Protocolo.EnderecoPadrao;
-        if (!Enum.IsDefined(UltimoModo)) UltimoModo = ModoSala.Classico;
+        // Fase 18: só salas CLÁSSICAS por enquanto; um Modificado salvo por uma versão anterior volta ao Clássico.
+        UltimoModo = ModoSala.Classico;
         UltimoCodigo = CodigoSala.Normalizar(UltimoCodigo);
         if (UltimoCodigo.Length > CodigoSala.Tamanho || !UltimoCodigo.All(c => CodigoSala.Alfabeto.Contains(c)))
             UltimoCodigo = string.Empty;

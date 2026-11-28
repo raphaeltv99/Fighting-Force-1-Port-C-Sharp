@@ -292,13 +292,13 @@ public class OnlineTests
         using var fluxo = new FluxoOnline(config, () => Id);
         Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Criar));
 
-        // Na aba CRIAR, letras não viram código; esquerda/direita na opção troca o modo.
+        // Na aba CRIAR, letras não viram código; o modo é fixo (CLÁSSICO, Fase 18) e o quadro do modo não recebe foco.
         fluxo.Teclar('K');
         Assert.That(fluxo.Codigo, Is.Empty);
-        fluxo.Focar(FocoOnline.Opcao);
+        fluxo.Focar(FocoOnline.Abas);
+        fluxo.Mover(1);
+        Assert.That(fluxo.Foco, Is.EqualTo(FocoOnline.Botao));
         fluxo.Alternar(1);
-        Assert.That(config.UltimoModo, Is.EqualTo(ModoSala.Modificado));
-        fluxo.Escolher(ModoSala.Classico);
         Assert.That(fluxo.Modo, Is.EqualTo(ModoSala.Classico));
 
         // Nas abas, esquerda/direita troca de aba.
@@ -341,7 +341,7 @@ public class OnlineTests
     public async Task Fluxo_da_tela_cria_entra_e_entrega_as_sessoes()
     {
         await Subir();
-        var configA = new ConfiguracaoOnline { Servidor = _ws, UltimoModo = ModoSala.Modificado };
+        var configA = new ConfiguracaoOnline { Servidor = _ws, UltimoModo = ModoSala.Modificado }; // de uma versão anterior
         var configB = new ConfiguracaoOnline { Servidor = _ws };
         using var a = new FluxoOnline(configA, () => Id) { PausaAoParear = TimeSpan.Zero };
         using var b = new FluxoOnline(configB, () => Id) { PausaAoParear = TimeSpan.Zero };
@@ -365,7 +365,9 @@ public class OnlineTests
         Assert.That(sb, Is.Not.Null);
         using (sa) using (sb)
         {
-            Assert.That(sb!.Modo, Is.EqualTo(ModoSala.Modificado));
+            // Fase 18: o launcher só cria salas CLÁSSICAS, mesmo com um Modificado salvo antes.
+            Assert.That(sa!.Modo, Is.EqualTo(ModoSala.Classico));
+            Assert.That(sb!.Modo, Is.EqualTo(ModoSala.Classico));
             Assert.That(configB.UltimoCodigo, Is.EqualTo(codigo));
         }
 
@@ -410,8 +412,10 @@ public class OnlineTests
     [Test]
     public void Linha_de_comando_online()
     {
-        Opcoes criar = Opcoes.Ler(new[] { "--online-criar", "modificado", "--online-servidor", "ws://127.0.0.1:9/sala", "--sem-janela" });
-        Assert.That(criar.OnlineCriar, Is.EqualTo(ModoSala.Modificado));
+        Opcoes criar = Opcoes.Ler(new[] { "--online-criar", "classico", "--online-servidor", "ws://127.0.0.1:9/sala", "--sem-janela" });
+        Assert.That(criar.OnlineCriar, Is.EqualTo(ModoSala.Classico));
+        // Fase 18: a sala modificada está desligada nesta versão.
+        Assert.That(Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--online-criar", "modificado" }))!.Message, Does.Contain("desligada"));
         Assert.That(criar.DeveAbrirLauncher, Is.False);
         Opcoes entrar = Opcoes.Ler(new[] { "--online-entrar", "k7m-4q" });
         Assert.That(entrar.OnlineEntrar, Is.EqualTo("K7M4Q"));

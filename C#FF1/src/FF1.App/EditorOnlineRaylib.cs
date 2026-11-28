@@ -1,5 +1,7 @@
 #nullable enable
-// T14.5 — Seção ONLINE do launcher, em duas abas: CRIAR SALA (Clássico ou Modificado) e ENTRAR NA SALA (código).
+// T14.5 — Seção ONLINE do launcher, em duas abas: CRIAR SALA e ENTRAR NA SALA (código).
+// Fase 18: só salas CLÁSSICAS por enquanto. O protocolo e o servidor continuam com o modo da sala
+// para o MODIFICADO voltar numa versão futura, mas o launcher não oferece mais a escolha.
 // FluxoOnline guarda o estado da tela sem Raylib (testável); EditorOnlineRaylib lê teclado, mouse e gamepad e desenha.
 using FF1.Rede;
 using Raylib_cs;
@@ -35,7 +37,7 @@ public sealed class FluxoOnline : IDisposable
 
     public AbaOnline Aba { get; private set; }
     public FocoOnline Foco { get; private set; }
-    public ModoSala Modo => _config.UltimoModo;
+    public ModoSala Modo => ModoSala.Classico;
     public string Codigo { get; private set; }
     public string Servidor => _config.Servidor;
     public string Estado { get; private set; }
@@ -58,17 +60,17 @@ public sealed class FluxoOnline : IDisposable
         if (Preparacao != null) return;
         int i = Array.IndexOf(Ordem, Foco);
         Foco = Ordem[(i + passo + Ordem.Length) % Ordem.Length];
+        // Na aba CRIAR o modo é fixo (CLÁSSICO): o quadro só informa, não recebe o foco.
+        if (Aba == AbaOnline.Criar && Foco == FocoOnline.Opcao)
+            Foco = Ordem[(Array.IndexOf(Ordem, Foco) + passo + Ordem.Length) % Ordem.Length];
     }
 
-    /// <summary>Esquerda/direita: troca a aba (nas abas) ou o modo (na opção da aba CRIAR).</summary>
+    /// <summary>Esquerda/direita: troca a aba (nas abas).</summary>
     public void Alternar(int passo)
     {
         if (Preparacao != null || passo == 0) return;
         if (Foco == FocoOnline.Abas) Aba = Aba == AbaOnline.Criar ? AbaOnline.Entrar : AbaOnline.Criar;
-        else if (Foco == FocoOnline.Opcao && Aba == AbaOnline.Criar) Escolher(_config.UltimoModo == ModoSala.Classico ? ModoSala.Modificado : ModoSala.Classico);
     }
-
-    public void Escolher(ModoSala modo) { if (Preparacao == null) _config.UltimoModo = modo; }
 
     /// <summary>Letra digitada: vai para o endereço (com o foco no SERVIDOR) ou, na aba ENTRAR, para o código.</summary>
     public void Teclar(char c)
@@ -132,7 +134,7 @@ public sealed class FluxoOnline : IDisposable
     {
         if (Preparacao != null || !ServidorValido()) return;
         Aba = AbaOnline.Criar;
-        Preparacao = PreparacaoOnline.Criar(_config.Servidor, _config.UltimoModo, _identidade);
+        Preparacao = PreparacaoOnline.Criar(_config.Servidor, ModoSala.Classico, _identidade);
     }
 
     /// <summary>Botão ENTRAR.</summary>
@@ -292,8 +294,6 @@ public static class EditorOnlineRaylib
         }
         if (CheckCollisionPointRec(m, l.AbaCriar)) { f.TrocarAba(AbaOnline.Criar); f.Focar(FocoOnline.Abas); }
         else if (CheckCollisionPointRec(m, l.AbaEntrar)) { f.TrocarAba(AbaOnline.Entrar); f.Focar(FocoOnline.Abas); }
-        else if (f.Aba == AbaOnline.Criar && CheckCollisionPointRec(m, l.OpcaoClassico)) { f.Escolher(ModoSala.Classico); f.Focar(FocoOnline.Opcao); }
-        else if (f.Aba == AbaOnline.Criar && CheckCollisionPointRec(m, l.OpcaoModificado)) { f.Escolher(ModoSala.Modificado); f.Focar(FocoOnline.Opcao); }
         else if (f.Aba == AbaOnline.Entrar && CheckCollisionPointRec(m, l.CampoCodigo)) f.Focar(FocoOnline.Opcao);
         else if (CheckCollisionPointRec(m, l.Botao)) { f.Focar(FocoOnline.Botao); if (f.Aba == AbaOnline.Criar) f.CriarSala(); else f.Entrar(); }
         else if (CheckCollisionPointRec(m, l.CampoServidor)) f.Focar(FocoOnline.Servidor);
@@ -308,7 +308,7 @@ public static class EditorOnlineRaylib
         Rectangle[] alvos = t.Sala != null
             ? new[] { l.Cancelar, l.Copiar }
             : new[] { l.AbaCriar, l.AbaEntrar, l.Botao, l.CampoServidor, l.Testar, l.Voltar,
-                t.Aba == AbaOnline.Criar ? l.OpcaoClassico : l.CampoCodigo, t.Aba == AbaOnline.Criar ? l.OpcaoModificado : default };
+                t.Aba == AbaOnline.Criar ? default : l.CampoCodigo };
         return alvos.Any(r => r.Width > 0 && CheckCollisionPointRec(m, r));
     }
 
@@ -321,10 +321,10 @@ public static class EditorOnlineRaylib
         {
             "menu" or "criar" => new Tela(AbaOnline.Criar, FocoOnline.Botao, ModoSala.Classico, "", padrao, Inicial, false, null),
             "entrar" => new Tela(AbaOnline.Entrar, FocoOnline.Opcao, ModoSala.Classico, "K7M", padrao, Inicial, false, null),
-            "codigo" => new Tela(AbaOnline.Criar, FocoOnline.Botao, ModoSala.Modificado, "", padrao, "", false,
-                new Sala(EstadoPreparacao.AguardandoSegundo, "Aguardando o segundo jogador...", "K7M4Q", ModoSala.Modificado, 38, TimeSpan.FromSeconds(521))),
-            "pareado" => new Tela(AbaOnline.Criar, FocoOnline.Botao, ModoSala.Modificado, "", padrao, "", false,
-                new Sala(EstadoPreparacao.Pareado, "Pareado! Você é o jogador 1.", "K7M4Q", ModoSala.Modificado, 41, null)),
+            "codigo" => new Tela(AbaOnline.Criar, FocoOnline.Botao, ModoSala.Classico, "", padrao, "", false,
+                new Sala(EstadoPreparacao.AguardandoSegundo, "Aguardando o segundo jogador...", "K7M4Q", ModoSala.Classico, 38, TimeSpan.FromSeconds(521))),
+            "pareado" => new Tela(AbaOnline.Criar, FocoOnline.Botao, ModoSala.Classico, "", padrao, "", false,
+                new Sala(EstadoPreparacao.Pareado, "Pareado! Você é o jogador 1.", "K7M4Q", ModoSala.Classico, 41, null)),
             "erro" => new Tela(AbaOnline.Entrar, FocoOnline.Botao, ModoSala.Classico, "K7M4Q", padrao,
                 "A sala K7M4Q não existe (confira o código ou peça um novo).", true, null),
             "fim" => new Tela(AbaOnline.Criar, FocoOnline.Botao, ModoSala.Classico, "", padrao,
@@ -423,8 +423,8 @@ public static class EditorOnlineRaylib
         if (t.Aba == AbaOnline.Criar)
         {
             Texto("MODO DA SALA", x, E(122), E(18), Cinza);
-            Opcao(l.OpcaoClassico, "CLÁSSICO", "O jogo como no PlayStation.", t.Modo == ModoSala.Classico, t.Foco == FocoOnline.Opcao);
-            Opcao(l.OpcaoModificado, "MODIFICADO", "Widescreen 16:9 nos dois PCs.", t.Modo == ModoSala.Modificado, t.Foco == FocoOnline.Opcao);
+            Opcao(new Rectangle(l.OpcaoClassico.X, l.OpcaoClassico.Y, l.OpcaoModificado.X + l.OpcaoModificado.Width - l.OpcaoClassico.X, l.OpcaoClassico.Height),
+                "CLÁSSICO", "O jogo como no PlayStation, em 4:3, nos dois PCs.", true, false);
             Texto("Resolução, filtros, 60 FPS e texturas HD ficam livres para cada um.", x, E(276), E(17), Cinza);
             Botao(l.Botao, "CRIAR SALA", t.Foco == FocoOnline.Botao);
             Texto("Você recebe um código para passar ao outro jogador.", (int)(l.Botao.X + l.Botao.Width) + E(24), (int)l.Botao.Y + E(22), E(16), Cinza);
@@ -485,7 +485,7 @@ public static class EditorOnlineRaylib
             Texto(string.Join(' ', s.Codigo.ToCharArray()), x + E(40), E(102), E(120), Color.White);
             if (!pareado) BotaoSecundario(l.Copiar, "COPIAR CÓDIGO (C)", false);
             Texto(s.Mensagem, x + E(40), E(340), E(30), pareado ? new Color(120, 230, 140, 255) : Color.White);
-            string detalhes = (s.Modo == ModoSala.Modificado ? "MODO MODIFICADO (WIDESCREEN)" : "MODO CLÁSSICO")
+            string detalhes = "MODO CLÁSSICO"
                 + (s.Ping is double ping ? $"   PING {ping:0} MS" : "");
             Texto(detalhes, x + E(40), E(390), E(20), Cinza);
             if (!pareado && s.Restante is TimeSpan restante) DesenharContador(restante, x + E(40), E(438), largura - E(80));

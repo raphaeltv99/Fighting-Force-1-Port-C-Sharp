@@ -42,6 +42,9 @@ public static class Boot
             Plataforma.RelogioPorQuadro = relogioPorQuadro;
             Mips.LimiteInstrucoesSemVSync = relogioPorQuadro ? Mips.LimiteRelogioPorQuadro : Mips.InstrucoesPorQuadro;
 
+            // A segunda partida aberta pelo mesmo launcher registrava tudo de novo e parava com
+            // "endereço registrado duas vezes": a tabela recomeça vazia em cada partida.
+            Despacho.Limpar();
             int psyQRegistradas = Despacho.Registrar(typeof(PsyQ).Assembly);
             Log.Info($"Funções PsyQ registradas: {psyQRegistradas}");
             int jogoRegistradas = Despacho.Registrar(typeof(Jogo).Assembly);

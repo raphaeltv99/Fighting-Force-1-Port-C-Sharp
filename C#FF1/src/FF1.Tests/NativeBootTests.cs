@@ -1,5 +1,6 @@
 using FF1.App;
 using FF1.Game;
+using FF1.Psx;
 using FF1.Runtime;
 
 namespace FF1.Tests;
@@ -33,6 +34,27 @@ public class NativeBootTests
             Assert.That(Cpu.R[Cpu.RA], Is.EqualTo(Mips.Sentinela));
             Assert.That(Cpu.Pc, Is.EqualTo(0x80015C6C));
         });
+    }
+
+    [Test]
+    public void Duas_partidas_seguidas_no_mesmo_processo_rodam()
+    {
+        // O launcher chama Boot.Rodar a cada JOGAR; a segunda parava com "endereço registrado duas vezes".
+        string dados = Path.GetDirectoryName(Path.GetDirectoryName(CarregadorExeTests.CaminhoGameExe()))!;
+        string[] args = { "--sem-launcher", "--sem-janela", "--dados", dados, "--quadros", "120" };
+        try
+        {
+            for (int partida = 1; partida <= 2; partida++)
+            {
+                int codigo = Boot.Rodar(Opcoes.Ler(args));
+                Assert.That(codigo, Is.Zero, $"partida {partida}: {Boot.UltimoErro}");
+                Assert.That(Plataforma.Quadros, Is.EqualTo(120), $"partida {partida}");
+            }
+        }
+        finally
+        {
+            Despacho.Limpar();
+        }
     }
 
     [Test]
