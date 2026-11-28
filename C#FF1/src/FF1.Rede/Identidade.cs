@@ -26,7 +26,12 @@ public static class CodigoSala
 {
     /// <summary>Sem 0/O, 1/I/L: fácil de ditar e de digitar.</summary>
     public const string Alfabeto = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    public const int Tamanho = 5;
+    /// <summary>Fase 18: 8 letras (31^8 ≈ 850 bilhões): o código é a chave da campanha e dos saves no servidor.</summary>
+    public const int Tamanho = 8;
+
+    /// <summary>Como mostrar e ditar: dois grupos de 4 (K7P2-XM4Q).</summary>
+    public static string Formatar(string codigo) =>
+        codigo is { Length: Tamanho } ? codigo[..4] + "-" + codigo[4..] : codigo;
 
     public static string Gerar()
     {
@@ -62,4 +67,44 @@ public static class OpcoesDaSala
     public static readonly string[] SoApresentacao = { "Interpolar60" };
 
     public static bool Ligadas(ModoSala modo) => modo == ModoSala.Modificado;
+}
+
+/// <summary>Fase 18: o arquivo de save do jogo no cartão (BASLUS-00433, 0x2000 bytes). O cabeçalho do cartão começa
+/// com "SC"; os dados da partida ficam em +0x200 (FUN_80068850 / do_memorycard_load): +0 fase, +1 jogadores.</summary>
+public static class ArquivoSave
+{
+    public const string Nome = "BASLUS-00433";
+    public const int InicioDados = 0x200;
+
+    /// <summary>Em português, por que não é um save do jogo; null se for.</summary>
+    public static string? Problema(ReadOnlySpan<byte> dados)
+    {
+        if (dados.Length != Protocolo.TamanhoSave)
+            return $"O save do Fighting Force tem {Protocolo.TamanhoSave} bytes; este tem {dados.Length}.";
+        if (dados[0] != (byte)'S' || dados[1] != (byte)'C')
+            return "O arquivo não é um save de cartão de memória do PlayStation.";
+        if (dados[InicioDados + 1] is not (1 or 2))
+            return "O save não tem uma partida gravada (quantidade de jogadores inválida).";
+        return null;
+    }
+
+    public static int Fase(ReadOnlySpan<byte> dados) => dados[InicioDados];
+    public static int Jogadores(ReadOnlySpan<byte> dados) => dados[InicioDados + 1];
+    public static string Hash(ReadOnlySpan<byte> dados) => Convert.ToHexString(SHA256.HashData(dados));
+
+    /// <summary>Base64 de um save (com a validação); devolve null e o motivo se não servir.</summary>
+    public static byte[]? DeBase64(string? texto, out string? problema)
+    {
+        problema = null;
+        if (string.IsNullOrEmpty(texto) || texto.Length > (Protocolo.TamanhoSave + 2) / 3 * 4)
+        {
+            problema = "Save ausente ou grande demais.";
+            return null;
+        }
+        byte[] dados;
+        try { dados = Convert.FromBase64String(texto); }
+        catch (FormatException) { problema = "Save em formato inválido."; return null; }
+        problema = Problema(dados);
+        return problema == null ? dados : null;
+    }
 }

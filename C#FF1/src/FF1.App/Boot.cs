@@ -74,7 +74,20 @@ public static class Boot
                 // T14.4: cartões de memória vazios e virtuais na sessão (os saves de cada um dariam RAMs diferentes).
                 pastaCartoesOnline = Path.Combine(Path.GetTempPath(), $"ff1-online-{Guid.NewGuid():N}");
                 Directory.CreateDirectory(pastaCartoesOnline);
-                Log.Info($"Online: sala {online.Codigo}, jogador {online.Jogador}, modo {online.Modo}, atraso {online.Atraso} quadros.");
+                // Fase 18: o save da campanha escolhido por quem abriu a sala, igual nos dois PCs, no cartão 1.
+                if (online.Cartao != null)
+                {
+                    Directory.CreateDirectory(Path.Combine(pastaCartoesOnline, "bu00"));
+                    File.WriteAllBytes(Path.Combine(pastaCartoesOnline, "bu00", ArquivoSave.Nome), online.Cartao);
+                }
+                // O que o jogo gravar no cartão volta para a campanha (o servidor confere os dois lados).
+                PsyQ.AoGravarArquivoCartao = (dispositivo, nome, caminho) =>
+                {
+                    if (dispositivo == "bu00" && nome == ArquivoSave.Nome)
+                        online.CartaoGravado(File.ReadAllBytes(caminho));
+                };
+                Log.Info($"Online: sala {online.Codigo}, jogador {online.Jogador}, modo {online.Modo}, atraso {online.Atraso} quadros, "
+                    + (online.Cartao == null ? "começando do início." : $"save da fase {ArquivoSave.Fase(online.Cartao)}."));
             }
             PsyQ.ConfigurarPastaCartoes(pastaCartoesOnline ?? o.Configuracao?.Saves.PastaPerfilAtivo);
 
@@ -98,6 +111,11 @@ public static class Boot
                 online.PastaDessincronia = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FightingForce1", "dessincronias");
                 online.MostrarEspera = janelaReal == null ? null : janelaReal.DesenharEspera;
+                online.AoGuardarSave = save =>
+                {
+                    Log.Info($"Online: save guardado na sala {online.Codigo} ({save.Id}, fase {save.Fase}).");
+                    janelaReal?.MostrarMensagem($"Save guardado na sala {CodigoSala.Formatar(online.Codigo)}");
+                };
                 online.DeveFechar = janelaReal == null ? null : () => janelaReal.DeveFechar;
             }
             Plataforma.Janela = janela;
@@ -209,6 +227,7 @@ public static class Boot
             GeometriaPrecisa.PerspectivaAtiva = false;
             GeometriaPrecisa.Limpar();
             PsyQ.ConfigurarPastaCartoes(null);
+            PsyQ.AoGravarArquivoCartao = null;
         }
     }
 

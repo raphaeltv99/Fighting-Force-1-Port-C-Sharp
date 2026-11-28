@@ -16,4 +16,19 @@ public sealed class ConfiguracaoServidor
     public TimeSpan ExpiracaoSalaSemPar { get; set; } = TimeSpan.FromMinutes(10);
     /// <summary>Conexão sem nenhuma mensagem cai depois disto (o jogo manda lotes e pings o tempo todo).</summary>
     public TimeSpan Inatividade { get; set; } = TimeSpan.FromSeconds(30);
+
+    // Fase 18 — campanhas.
+    /// <summary>Pasta das campanhas (no contêiner, /data, num volume persistente do Coolify). Vazio: "dados" ao lado do programa.</summary>
+    public string PastaDados { get; set; } = string.Empty;
+    /// <summary>Os saves de uma campanha são apagados depois disto sem partidas (pedido do usuário: 6 meses).</summary>
+    public TimeSpan VidaSaves { get; set; } = TimeSpan.FromDays(183);
+    /// <summary>Saves guardados por campanha (os mais antigos saem).</summary>
+    public int SavesPorCampanha { get; set; } = 10;
+    /// <summary>Códigos errados por IP dentro de JanelaTentativas antes de recusar.</summary>
+    public int TentativasErradasPorIp { get; set; } = 10;
+    public TimeSpan JanelaTentativas { get; set; } = TimeSpan.FromMinutes(10);
+    /// <summary>Campanhas novas por IP em 24 horas.</summary>
+    public int CampanhasNovasPorIpPorDia { get; set; } = 20;
+    /// <summary>De quanto em quanto tempo a limpeza dos saves vencidos roda.</summary>
+    public TimeSpan IntervaloLimpeza { get; set; } = TimeSpan.FromHours(24);
 }

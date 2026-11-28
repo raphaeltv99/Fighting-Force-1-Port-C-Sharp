@@ -13,11 +13,17 @@ public static partial class PsyQ
     }
 
     private static readonly Dictionary<int, FileStream> ArquivosAbertos = new();
+    private static readonly Dictionary<int, (string Dispositivo, string Arquivo, string Caminho)> NomesAbertos = new();
+    private static readonly HashSet<int> DescritoresEscritos = new();
     private static readonly Dictionary<uint, BuscaArquivos> BuscasArquivos = new();
     private static string _pastaCartoes;
 
     public static void ConfigurarPastaCartoes(string pasta) =>
         _pastaCartoes = string.IsNullOrWhiteSpace(pasta) ? null : Path.GetFullPath(pasta);
+
+    /// <summary>Fase 18 (camada de PC, fora do jogo): chamado no close de um arquivo do cartão que recebeu write,
+    /// com (dispositivo, nome, caminho no disco). O online usa para mandar o save gravado à campanha.</summary>
+    public static Action<string, string, string> AoGravarArquivoCartao { get; set; }
 
     [Ps1(0x8006CEA0)]
     public static int open(uint nome, int modo)
@@ -50,6 +56,7 @@ public static partial class PsyQ
 
             descritor = ProximoDescritor();
             ArquivosAbertos.Add(descritor, stream);
+            NomesAbertos[descritor] = (dispositivo, arquivo, caminho);
             stream = null;
         }
         catch (FileNotFoundException)
@@ -109,6 +116,7 @@ public static partial class PsyQ
         for (int i = 0; i < n; i++)
             dados[i] = Mem.U8(unchecked(buf + (uint)i));
         stream.Write(dados, 0, dados.Length);
+        DescritoresEscritos.Add(fd);
 
         DispararEvento(0xF4000001, 0x0004);
         Log.Info($"write fd={fd} bytes={n} origem=0x{buf:X8}");
@@ -121,7 +129,10 @@ public static partial class PsyQ
         FileStream stream = ObterArquivo(fd);
         stream.Dispose();
         ArquivosAbertos.Remove(fd);
+        NomesAbertos.Remove(fd, out var nome);
         Log.Info($"close fd={fd}");
+        if (DescritoresEscritos.Remove(fd))
+            AoGravarArquivoCartao?.Invoke(nome.Dispositivo, nome.Arquivo, nome.Caminho);
         return fd;
     }
 

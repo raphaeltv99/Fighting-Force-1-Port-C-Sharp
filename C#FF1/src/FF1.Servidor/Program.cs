@@ -1,6 +1,6 @@
 // T14.2 — Servidor de salas do Fighting Force 1 (C#).
 //   GET  /saude  → estado (healthcheck do Coolify)
-//   WS   /sala   → criar/entrar na sala e jogar (mensagens de FF1.Rede)
+//   WS   /sala   → abrir a campanha, criar/entrar na sala e jogar (mensagens de FF1.Rede)
 // O TLS fica no proxy do Coolify; aqui é HTTP simples na porta 8080 (ASPNETCORE_HTTP_PORTS no contêiner).
 using System.Net.WebSockets;
 using System.Reflection;
@@ -23,19 +23,21 @@ public static class ServidorFf1
         builder.Configuration.GetSection("Servidor").Bind(configuracao);
         ajustar?.Invoke(configuracao);
         builder.Services.AddSingleton(configuracao);
+        builder.Services.AddSingleton<ArmazemCampanhas>();
         builder.Services.AddSingleton<GerenciadorSalas>();
         builder.Services.AddHostedService<FaxinaSalas>();
 
         WebApplication app = builder.Build();
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 
-        app.MapGet(Protocolo.CaminhoSaude, (GerenciadorSalas salas) => Results.Ok(new
+        app.MapGet(Protocolo.CaminhoSaude, (GerenciadorSalas salas, ArmazemCampanhas campanhas) => Results.Ok(new
         {
             servico = "ff1-servidor",
             versao = Versao,
             protocolo = Protocolo.Versao,
             salas = salas.Salas,
             emJogo = salas.SalasEmJogo,
+            campanhas = campanhas.Quantidade,
         }));
 
         app.Map(Protocolo.CaminhoSala, async (HttpContext http, GerenciadorSalas salas, ConfiguracaoServidor cfg, ILogger<GerenciadorSalas> log) =>
@@ -91,13 +93,22 @@ public static class ServidorFf1
                     case Ping p:
                         await conexao.Enviar(new Pong(p.Marca));
                         break;
+                    case AbrirCampanha a when conexao.Sala is null:
+                        await conexao.Enviar(salas.AbrirCampanha(conexao, a));
+                        break;
+                    case EnviarSave s when conexao.Sala is null && conexao.Campanha is not null:
+                        await conexao.Enviar(salas.EnviarSave(conexao, s));
+                        break;
+                    case BaixarSave b when conexao.Sala is null && conexao.Campanha is not null:
+                        await conexao.Enviar(salas.BaixarSave(conexao, b));
+                        break;
                     case CriarSala c when conexao.Sala is null:
                         await conexao.Enviar(salas.Criar(conexao, c));
                         break;
                     case EntrarSala e when conexao.Sala is null:
                         if (await salas.Entrar(conexao, e) is Mensagem erro) await conexao.Enviar(erro);
                         break;
-                    case Entradas or HashQuadro when conexao.Sala?.Jogador2 is not null:
+                    case Entradas or HashQuadro or SaveFeito when conexao.Sala?.Jogador2 is not null:
                         await salas.Repassar(conexao, mensagem);
                         break;
                     case Saida s:
@@ -124,17 +135,24 @@ public static class ServidorFf1
         await conexao.Enviar(new Erro(codigo, texto));
 }
 
-/// <summary>A cada poucos segundos fecha as salas que expiraram sem o segundo jogador.</summary>
-public sealed class FaxinaSalas(GerenciadorSalas salas, ConfiguracaoServidor cfg) : BackgroundService
+/// <summary>A cada poucos segundos fecha as salas que expiraram sem o segundo jogador; uma vez por dia (e logo que o
+/// servidor sobe) apaga os saves das campanhas sem partidas há 6 meses.</summary>
+public sealed class FaxinaSalas(GerenciadorSalas salas, ArmazemCampanhas campanhas, ConfiguracaoServidor cfg) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         TimeSpan intervalo = TimeSpan.FromMilliseconds(Math.Clamp(cfg.ExpiracaoSalaSemPar.TotalMilliseconds / 4, 50, 30_000));
+        DateTime ultimaLimpeza = DateTime.MinValue;
         while (!stoppingToken.IsCancellationRequested)
         {
             try { await Task.Delay(intervalo, stoppingToken); }
             catch (OperationCanceledException) { return; }
             await salas.ExpirarSalasSemPar();
+            if (DateTime.UtcNow - ultimaLimpeza >= cfg.IntervaloLimpeza)
+            {
+                ultimaLimpeza = DateTime.UtcNow;
+                campanhas.Limpar(salas.Agora());
+            }
         }
     }
 }

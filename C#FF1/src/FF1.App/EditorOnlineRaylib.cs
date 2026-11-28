@@ -134,7 +134,7 @@ public sealed class FluxoOnline : IDisposable
     {
         if (Preparacao != null || !ServidorValido()) return;
         Aba = AbaOnline.Criar;
-        Preparacao = PreparacaoOnline.Criar(_config.Servidor, ModoSala.Classico, _identidade);
+        Preparacao = PreparacaoOnline.CriarNova(_config.Servidor, _identidade);
     }
 
     /// <summary>Botão ENTRAR.</summary>

@@ -10,6 +10,30 @@ namespace FF1.Tests;
 public class RedeTests
 {
     private static readonly Identidade Id = new(Protocolo.Versao, "abc1234", "AA11");
+    private static readonly InfoSave Info = new("20261128-101500-AB12CD", new DateTime(2026, 11, 28, 10, 15, 0, DateTimeKind.Utc), 5, 2, "partida");
+
+    [Test]
+    public void Save_do_cartao_e_validado_antes_de_ir_ao_servidor()
+    {
+        var save = new byte[Protocolo.TamanhoSave];
+        save[0] = (byte)'S'; save[1] = (byte)'C';
+        save[ArquivoSave.InicioDados] = 5; save[ArquivoSave.InicioDados + 1] = 2;
+        string base64 = Convert.ToBase64String(save);
+        Assert.Multiple(() =>
+        {
+            Assert.That(ArquivoSave.Problema(save), Is.Null);
+            Assert.That((ArquivoSave.Fase(save), ArquivoSave.Jogadores(save)), Is.EqualTo((5, 2)));
+            Assert.That(ArquivoSave.DeBase64(base64, out _), Is.EqualTo(save));
+            Assert.That(ArquivoSave.Problema(new byte[100]), Does.Contain("bytes"));
+            Assert.That(ArquivoSave.Problema(new byte[Protocolo.TamanhoSave]), Does.Contain("não é um save"));
+            Assert.That(ArquivoSave.DeBase64("não é base64!", out string? problema), Is.Null);
+            Assert.That(problema, Does.Contain("formato"));
+            // O cartão inteiro em base64 cabe numa mensagem do protocolo.
+            Assert.DoesNotThrow(() => CodecMensagens.Decodificar(CodecMensagens.Codificar(new Pareado(1, 4, ModoSala.Classico, base64))));
+        });
+        save[ArquivoSave.InicioDados + 1] = 0;
+        Assert.That(ArquivoSave.Problema(save), Does.Contain("jogadores"));
+    }
 
     [Test]
     public void Todas_as_mensagens_vao_e_voltam_pelo_codec()
@@ -19,6 +43,12 @@ public class RedeTests
             new CriarSala(ModoSala.Modificado, Id), new SalaCriada("K7Q2M", ModoSala.Classico), new EntrarSala("K7Q2M", Id),
             new Pareado(2, 3, ModoSala.Modificado), new Entradas(10, new ushort[] { 1, 0x8000, 0xFFFF }, 7),
             new HashQuadro(30, 0xDEADBEEF), new Ping(123), new Pong(123), new Saida("tchau"), new Erro(CodigoErro.SalaCheia, "cheia"),
+            // Fase 18 — campanhas.
+            new CriarSala(ModoSala.Classico, Id, "K7P2XM4Q", "20261128-101500-AB12CD"), new Pareado(1, 4, ModoSala.Classico, "U0M="),
+            new AbrirCampanha(null, Id), new AbrirCampanha("K7P2XM4Q", Id),
+            new Campanha("K7P2XM4Q", new[] { Info }, new DateTime(2027, 5, 30, 0, 0, 0, DateTimeKind.Utc), false, true, false),
+            new EnviarSave("U0M="), new BaixarSave(Info.Id), new SaveBaixado(Info, "U0M="), new SaveFeito("ABCD", "U0M="),
+            new SaveFeito("ABCD"), new SaveGuardado(Info), new Erro(CodigoErro.SalaOcupada, "aberta"),
         };
         foreach (Mensagem m in mensagens)
         {
@@ -26,6 +56,12 @@ public class RedeTests
             Assert.That(volta.GetType(), Is.EqualTo(m.GetType()));
             if (m is Entradas e)
                 Assert.That(((Entradas)volta).Botoes, Is.EqualTo(e.Botoes));
+            else if (m is Campanha campanha)
+            {
+                var c2 = (Campanha)volta;
+                Assert.That(c2.Saves, Is.EqualTo(campanha.Saves));
+                Assert.That(c2 with { Saves = campanha.Saves }, Is.EqualTo(campanha));
+            }
             else if (m is CriarSala c)
                 Assert.That(((CriarSala)volta).Identidade, Is.EqualTo(c.Identidade));
             else
@@ -71,9 +107,10 @@ public class RedeTests
             Assert.That(codigos, Has.All.Matches<string>(CodigoSala.Valido));
             Assert.That(codigos.Distinct().Count(), Is.GreaterThan(990));
             Assert.That(CodigoSala.Alfabeto.Intersect("0O1IL"), Is.Empty);
-            Assert.That(CodigoSala.Normalizar(" k7q-2m "), Is.EqualTo("K7Q2M"));
-            Assert.That(CodigoSala.Valido("K7Q2O"), Is.False, "O não existe no alfabeto");
-            Assert.That(CodigoSala.Valido("K7Q2"), Is.False);
+            Assert.That(CodigoSala.Normalizar(" k7p2-xm4q "), Is.EqualTo("K7P2XM4Q"));
+            Assert.That(CodigoSala.Formatar("K7P2XM4Q"), Is.EqualTo("K7P2-XM4Q"));
+            Assert.That(CodigoSala.Valido("K7P2XM4O"), Is.False, "O não existe no alfabeto");
+            Assert.That(CodigoSala.Valido("K7Q2M"), Is.False, "Fase 18: os códigos antigos de 5 letras não valem mais");
         });
     }
 

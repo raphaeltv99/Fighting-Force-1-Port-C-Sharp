@@ -68,9 +68,14 @@ public sealed class PreparacaoOnline : IDisposable
         _tarefa = Task.Run(() => ExecutarAsync(pedido, identidade));
     }
 
-    /// <summary>Cria uma sala (quem cria é o jogador 1).</summary>
-    public static PreparacaoOnline Criar(string endereco, ModoSala modo, Func<Identidade> identidade) =>
-        new(endereco, new CriarSala(modo, null!), identidade);
+    /// <summary>Abre a sala da campanha do código (quem abre é o jogador 1). Save: o id do save da campanha com que a
+    /// partida começa; null começa do início. Fase 18: só salas clássicas.</summary>
+    public static PreparacaoOnline Criar(string endereco, string codigo, string? save, Func<Identidade> identidade) =>
+        new(endereco, new CriarSala(ModoSala.Classico, null!, CodigoSala.Normalizar(codigo), save), identidade);
+
+    /// <summary>Cria uma campanha nova e já abre a sala dela, começando do início (linha de comando e testes).</summary>
+    public static PreparacaoOnline CriarNova(string endereco, Func<Identidade> identidade) =>
+        new(endereco, new CriarSala(ModoSala.Classico, null!), identidade);
 
     /// <summary>Entra na sala do código (quem entra é o jogador 2).</summary>
     public static PreparacaoOnline Entrar(string endereco, string codigo, Func<Identidade> identidade) =>
@@ -82,6 +87,8 @@ public sealed class PreparacaoOnline : IDisposable
     public string? Codigo { get; private set; }
     public ModoSala? Modo { get; private set; }
     public double? PingMs { get; private set; }
+    /// <summary>O código do erro do servidor quando falhou (ex.: SalaOcupada, para o launcher oferecer CONECTAR).</summary>
+    public CodigoErro? CodigoDoErro { get; private set; }
     /// <summary>Quando a sala expira se o segundo jogador não chegar (só para quem criou).</summary>
     public DateTime? ExpiraEm { get; private set; }
 
@@ -133,9 +140,10 @@ public sealed class PreparacaoOnline : IDisposable
             };
 
             _cliente = await ClienteSala.ConectarAsync(new Uri(Endereco.Trim()), TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
-            _cliente.Enviar(pedido);
+            // Fase 18: a sala pertence a uma campanha; primeiro a campanha é aberta (ou criada, sem código).
+            _cliente.Enviar(pedido is CriarSala abrir ? new AbrirCampanha(abrir.Codigo, identidade) : pedido);
             Mudar(pedido is CriarSala ? EstadoPreparacao.Conectando : EstadoPreparacao.Entrando,
-                pedido is CriarSala ? "Criando a sala..." : "Entrando na sala...");
+                pedido is CriarSala ? "Abrindo a sala..." : "Entrando na sala...");
             var relogio = Stopwatch.StartNew();
             long ultimoPing = -10_000;
             while (!ct.IsCancellationRequested)
@@ -154,6 +162,11 @@ public sealed class PreparacaoOnline : IDisposable
                 }
                 switch (m)
                 {
+                    case Campanha campanha when pedido is CriarSala sala:
+                        // O código só aparece na tela com a sala aberta (SalaCriada).
+                        pedido = sala with { Codigo = campanha.Codigo };
+                        _cliente.Enviar(pedido);
+                        break;
                     case SalaCriada criada:
                         Codigo = criada.Codigo;
                         Modo = criada.Modo;
@@ -171,6 +184,7 @@ public sealed class PreparacaoOnline : IDisposable
                         Mudar(EstadoPreparacao.Pareado, $"Pareado! Você é o jogador {par.Jogador}.");
                         return;
                     case Erro erro:
+                        CodigoDoErro = erro.Codigo;
                         Mudar(EstadoPreparacao.Falhou, erro.Texto);
                         return;
                 }
@@ -232,6 +246,26 @@ public sealed class SessaoOnline : IEntradasSincronizadas, IDisposable
         Modo = pareado.Modo;
         Codigo = codigo;
         PingMs = pingMs;
+        if (pareado.Cartao != null)
+            Cartao = ArquivoSave.DeBase64(pareado.Cartao, out string? problema)
+                ?? throw new SessaoOnlineEncerradaException($"O servidor mandou um save inválido: {problema}");
+    }
+
+    /// <summary>Fase 18: o save da campanha com que os dois começam (null: cartão vazio). O Boot o põe no cartão 1.</summary>
+    public byte[]? Cartao { get; }
+    /// <summary>Saves desta partida que o servidor já guardou na campanha.</summary>
+    public int SavesGuardados { get; private set; }
+    /// <summary>Chamado quando o servidor confirma um save guardado (o Boot mostra um aviso na tela).</summary>
+    public Action<InfoSave>? AoGuardarSave { get; set; }
+
+    /// <summary>O jogo gravou o save no cartão: os dois mandam o hash e o jogador 1 manda o arquivo. O servidor só
+    /// guarda quando os hashes batem. Nada disso entra na RAM do jogo.</summary>
+    public void CartaoGravado(byte[] dados)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+        if (_encerrada || ArquivoSave.Problema(dados) != null) return;
+        string hash = ArquivoSave.Hash(dados);
+        _cliente.Enviar(new SaveFeito(hash, Jogador == 1 ? Convert.ToBase64String(dados) : null));
     }
 
     public int Jogador => _lockstep.JogadorLocal;
@@ -376,6 +410,10 @@ public sealed class SessaoOnline : IEntradasSincronizadas, IDisposable
                     break;
                 case Pong p:
                     PingMs = _relogio.ElapsedMilliseconds - p.Marca;
+                    break;
+                case SaveGuardado guardado:
+                    SavesGuardados++;
+                    AoGuardarSave?.Invoke(guardado.Save);
                     break;
                 case Erro { Codigo: CodigoErro.OutroSaiu } erro:
                     // As entradas que o outro mandou antes de sair ainda valem: só encerra quando faltar alguma.

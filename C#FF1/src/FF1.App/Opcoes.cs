@@ -55,6 +55,10 @@ public sealed class Opcoes
     public string? OnlineServidor { get; private set; }
     /// <summary>T14.4: --online-codigo-arquivo: grava ali o código da sala criada (para o roteiro de teste).</summary>
     public string? OnlineCodigoArquivo { get; private set; }
+    /// <summary>Fase 18: --online-campanha CODIGO com --online-criar: abre a sala dessa campanha (sem ele, cria uma nova).</summary>
+    public string? OnlineCampanha { get; private set; }
+    /// <summary>Fase 18: --online-save ID: o save da campanha com que a partida começa (sem ele, do início).</summary>
+    public string? OnlineSave { get; private set; }
     public bool PedeOnline => OnlineCriar != null || OnlineEntrar != null;
 
     public bool DeveAbrirLauncher => !SemLauncher && !SemJanela && Quadros == 0 && !PedeOnline
@@ -274,6 +278,14 @@ public sealed class Opcoes
                 case "--online-codigo-arquivo":
                     opcoes.OnlineCodigoArquivo = Path.GetFullPath(ObterValor(args, ref i, argumento));
                     break;
+                case "--online-campanha":
+                    opcoes.OnlineCampanha = FF1.Rede.CodigoSala.Normalizar(ObterValor(args, ref i, argumento));
+                    if (!FF1.Rede.CodigoSala.Valido(opcoes.OnlineCampanha))
+                        throw new ArgumentException($"Código de sala inválido: {opcoes.OnlineCampanha}.");
+                    break;
+                case "--online-save":
+                    opcoes.OnlineSave = ObterValor(args, ref i, argumento);
+                    break;
                 case "--hash-quadros":
                     opcoes.HashQuadros = ObterValor(args, ref i, argumento);
                     break;
@@ -294,6 +306,10 @@ public sealed class Opcoes
             throw new ArgumentException("--capturar-interna requer uma janela.");
         if (opcoes.OnlineCriar != null && opcoes.OnlineEntrar != null)
             throw new ArgumentException("Use --online-criar ou --online-entrar, não os dois.");
+        if ((opcoes.OnlineCampanha != null || opcoes.OnlineSave != null) && opcoes.OnlineCriar == null)
+            throw new ArgumentException("--online-campanha e --online-save valem com --online-criar.");
+        if (opcoes.OnlineSave != null && opcoes.OnlineCampanha == null)
+            throw new ArgumentException("--online-save precisa de --online-campanha (o código da sala).");
         if (opcoes.PedeOnline && (opcoes.Modo != "nativo" || opcoes.PedidosEstado.Count > 0))
             throw new ArgumentException("O jogo online exige o modo nativo e não aceita save states.");
         if ((opcoes.CapturarTela != null || opcoes.CapturarInterna != null) && opcoes.CapturarNoQuadro == 0)

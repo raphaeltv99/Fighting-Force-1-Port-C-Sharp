@@ -19,10 +19,15 @@ public class OnlineTests
     private static readonly Identidade Id = new(Protocolo.Versao, "abc1234", "AA11");
     private WebApplication? _app;
     private string _ws = "";
+    private readonly string _dados = Path.Combine(Path.GetTempPath(), "ff1-online-teste-" + Guid.NewGuid().ToString("N"));
 
     private async Task Subir(Action<ConfiguracaoServidor>? ajustar = null)
     {
-        _app = ServidorFf1.Criar(new[] { "--urls", "http://127.0.0.1:0", "--Logging:LogLevel:Default=Warning" }, ajustar);
+        _app = ServidorFf1.Criar(new[] { "--urls", "http://127.0.0.1:0", "--Logging:LogLevel:Default=Warning" }, c =>
+        {
+            c.PastaDados = _dados;
+            ajustar?.Invoke(c);
+        });
         await _app.StartAsync();
         string endereco = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         _ws = endereco.Replace("http://", "ws://") + Protocolo.CaminhoSala;
@@ -32,6 +37,7 @@ public class OnlineTests
     public async Task Descer()
     {
         if (_app != null) { await _app.StopAsync(); await _app.DisposeAsync(); _app = null; }
+        if (Directory.Exists(_dados)) Directory.Delete(_dados, true);
     }
 
     private static void Esperar(PreparacaoOnline p)
@@ -39,13 +45,13 @@ public class OnlineTests
         Assert.That(p.Esperar(TimeSpan.FromSeconds(10)), Is.True, "a preparação não terminou");
     }
 
-    private async Task<(SessaoOnline A, SessaoOnline B)> Parear(ModoSala modo = ModoSala.Classico)
+    private async Task<(SessaoOnline A, SessaoOnline B)> Parear(string? codigo = null, string? save = null)
     {
-        var a = PreparacaoOnline.Criar(_ws, modo, () => Id);
+        var a = codigo == null ? PreparacaoOnline.CriarNova(_ws, () => Id) : PreparacaoOnline.Criar(_ws, codigo, save, () => Id);
         for (int i = 0; i < 500 && a.Codigo == null && !a.Terminou; i++) await Task.Delay(10);
         Assert.That(a.Codigo, Is.Not.Null, a.Mensagem);
         Assert.That(a.Estado, Is.EqualTo(EstadoPreparacao.AguardandoSegundo));
-        var b = PreparacaoOnline.Entrar(_ws, a.Codigo!.ToLowerInvariant(), () => Id);
+        var b = PreparacaoOnline.Entrar(_ws, CodigoSala.Formatar(a.Codigo!).ToLowerInvariant(), () => Id);
         Esperar(a); Esperar(b);
         Assert.That(a.Estado, Is.EqualTo(EstadoPreparacao.Pareado), a.Mensagem);
         Assert.That(b.Estado, Is.EqualTo(EstadoPreparacao.Pareado), b.Mensagem);
@@ -141,12 +147,14 @@ public class OnlineTests
     public async Task Criar_e_entrar_pareiam_os_dois_com_o_mesmo_modo()
     {
         await Subir();
-        (SessaoOnline a, SessaoOnline b) = await Parear(ModoSala.Modificado);
+        (SessaoOnline a, SessaoOnline b) = await Parear();
         using (a) using (b)
         {
             Assert.That((a.Jogador, b.Jogador), Is.EqualTo((1, 2)));
-            Assert.That(a.Modo, Is.EqualTo(ModoSala.Modificado));
-            Assert.That(b.Modo, Is.EqualTo(ModoSala.Modificado));
+            Assert.That(a.Modo, Is.EqualTo(ModoSala.Classico));
+            Assert.That(b.Modo, Is.EqualTo(ModoSala.Classico));
+            Assert.That(a.Cartao, Is.Null, "sala nova começa do início");
+            Assert.That(b.Cartao, Is.Null);
             Assert.That(a.Codigo, Is.EqualTo(b.Codigo));
             Assert.That(a.Atraso, Is.EqualTo(b.Atraso));
         }
@@ -156,7 +164,7 @@ public class OnlineTests
     public async Task Erros_de_preparacao_vem_em_portugues()
     {
         await Subir();
-        using var naoExiste = PreparacaoOnline.Entrar(_ws, "ZZZZZ", () => Id);
+        using var naoExiste = PreparacaoOnline.Entrar(_ws, "ZZZZZZZZ", () => Id);
         Esperar(naoExiste);
         Assert.That(naoExiste.Estado, Is.EqualTo(EstadoPreparacao.Falhou));
         Assert.That(naoExiste.Mensagem, Does.Contain("não existe"));
@@ -165,7 +173,7 @@ public class OnlineTests
         Esperar(codigoRuim);
         Assert.That(codigoRuim.Mensagem, Does.Contain("Código inválido"));
 
-        using var a = PreparacaoOnline.Criar(_ws, ModoSala.Classico, () => Id);
+        using var a = PreparacaoOnline.CriarNova(_ws, () => Id);
         for (int i = 0; i < 500 && a.Codigo == null; i++) await Task.Delay(10);
         using var outroDisco = PreparacaoOnline.Entrar(_ws, a.Codigo!, () => Id with { Jogo = "BB22" });
         Esperar(outroDisco);
@@ -174,12 +182,12 @@ public class OnlineTests
         Esperar(outraVersao);
         Assert.That(outraVersao.Mensagem, Does.Contain("Versões do programa diferentes"));
 
-        using var semDisco = PreparacaoOnline.Criar(_ws, ModoSala.Classico,
+        using var semDisco = PreparacaoOnline.CriarNova(_ws,
             () => throw new FF1.Psx.Cd.DiscoNaoSuportadoException("Escolha a imagem do disco."));
         Esperar(semDisco);
         Assert.That(semDisco.Mensagem, Is.EqualTo("Escolha a imagem do disco."));
 
-        using var fora = PreparacaoOnline.Criar("ws://127.0.0.1:1/sala", ModoSala.Classico, () => Id);
+        using var fora = PreparacaoOnline.CriarNova("ws://127.0.0.1:1/sala", () => Id);
         Esperar(fora);
         Assert.That(fora.Estado, Is.EqualTo(EstadoPreparacao.Falhou));
         Assert.That(fora.Mensagem, Does.Contain("servidor"));
@@ -207,6 +215,74 @@ public class OnlineTests
                 Assert.That(va[q], Is.EqualTo(esperado), $"quadro {q}");
             }
         }
+    }
+
+    /// <summary>Um save do jogo inventado para o teste: cabeçalho "SC", fase e jogadores em +0x200.</summary>
+    private static byte[] SaveDeTeste(int fase)
+    {
+        var dados = new byte[Protocolo.TamanhoSave];
+        for (int i = 0; i < dados.Length; i++) dados[i] = (byte)(i * 13 + fase);
+        dados[0] = (byte)'S'; dados[1] = (byte)'C';
+        dados[ArquivoSave.InicioDados] = (byte)fase;
+        dados[ArquivoSave.InicioDados + 1] = 2;
+        return dados;
+    }
+
+    /// <summary>Joga os quadros e, no quadro pedido, avisa que o jogo gravou o cartão (como o Boot faz no close).</summary>
+    private static Task<Exception?> JogarGravando(SessaoOnline s, int quadros, Func<long, ushort> local, long quadroDoSave, byte[] save) =>
+        Task.Run(() =>
+        {
+            try
+            {
+                for (long q = 0; q < quadros; q++)
+                {
+                    long quadro = q;
+                    s.NovoQuadro(() => local(quadro));
+                    if (q == quadroDoSave) s.CartaoGravado(save);
+                    s.QuadroCompleto(q + 1, false, () => 1);
+                }
+                return (Exception?)null;
+            }
+            catch (Exception ex) { return ex; }
+        });
+
+    [Test]
+    public async Task Save_gravado_na_partida_vai_para_a_campanha_e_a_proxima_sala_comeca_com_ele()
+    {
+        await Subir();
+        byte[] save = SaveDeTeste(5);
+        string codigo;
+        (SessaoOnline a, SessaoOnline b) = await Parear();
+        using (a) using (b)
+        {
+            codigo = a.Codigo;
+            var ja = JogarGravando(a, 400, BotoesA, 100, save);
+            var jb = JogarGravando(b, 400, BotoesB, 100, save);
+            await Task.WhenAll(ja, jb);
+            Assert.That(ja.Result, Is.Null, ja.Result?.ToString());
+            Assert.That(jb.Result, Is.Null, jb.Result?.ToString());
+            Assert.That((a.SavesGuardados, b.SavesGuardados), Is.EqualTo((1, 1)), "o servidor confirmou o save aos dois");
+        }
+
+        // Quem abre a sala de novo (de qualquer PC, com o código) vê o save e começa com ele nos dois.
+        ResultadoCampanha campanha = await OperacoesCampanha.AbrirAsync(_ws, CodigoSala.Formatar(codigo), Id);
+        Assert.That(campanha.Erro, Is.Null);
+        InfoSave info = campanha.Campanha!.Saves.Single();
+        Assert.That((info.Fase, info.Jogadores, info.Origem), Is.EqualTo((5, 2, "partida")));
+        (SessaoOnline a2, SessaoOnline b2) = await Parear(codigo, info.Id);
+        using (a2) using (b2)
+        {
+            Assert.That(a2.Cartao, Is.EqualTo(save));
+            Assert.That(b2.Cartao, Is.EqualTo(save));
+        }
+
+        // Enviar um save do PC e baixar uma cópia.
+        ResultadoCampanha enviado = await OperacoesCampanha.EnviarSaveAsync(_ws, codigo, Id, SaveDeTeste(7));
+        Assert.That(enviado.Campanha!.Saves.Select(s => s.Fase), Is.EqualTo(new[] { 7, 5 }));
+        ResultadoCampanha baixado = await OperacoesCampanha.BaixarSaveAsync(_ws, codigo, Id, info.Id);
+        Assert.That(Convert.FromBase64String(baixado.Baixado!.Dados), Is.EqualTo(save));
+        ResultadoCampanha ruim = await OperacoesCampanha.EnviarSaveAsync(_ws, codigo, Id, new byte[10]);
+        Assert.That(ruim.CodigoDoErro, Is.EqualTo(CodigoErro.SaveInvalido));
     }
 
     [Test]
@@ -305,20 +381,20 @@ public class OnlineTests
         fluxo.Focar(FocoOnline.Abas);
         fluxo.Alternar(1);
         Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Entrar));
-        foreach (char c in "k0o7m1L4qXY") fluxo.Teclar(c);
-        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4Q"));
+        foreach (char c in "k0o7m1L4qXYZW") fluxo.Teclar(c);
+        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4QXYZ"));
         Assert.That(fluxo.Foco, Is.EqualTo(FocoOnline.Botao), "código completo leva ao botão ENTRAR");
         fluxo.Apagar();
-        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4"));
+        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4QXY"));
         fluxo.Entrar();
         Assert.That(fluxo.EstadoErro, Is.True);
         Assert.That(fluxo.Preparacao, Is.Null);
 
         // Colar um código leva para a aba ENTRAR, de qualquer lugar.
         fluxo.TrocarAba(AbaOnline.Criar);
-        fluxo.Colar(" k7m-4q ");
+        fluxo.Colar(" k7m4-qxyz ");
         Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Entrar));
-        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4Q"));
+        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4QXYZ"));
 
         // Servidor: digitar, colar, inválido, DELETE volta ao padrão.
         fluxo.Focar(FocoOnline.Servidor);
@@ -380,7 +456,7 @@ public class OnlineTests
         await Task.Delay(200);
         using var tarde = PreparacaoOnline.Entrar(_ws, fechada, () => Id);
         Esperar(tarde);
-        Assert.That(tarde.Mensagem, Does.Contain("não existe"));
+        Assert.That(tarde.Mensagem, Does.Contain("ainda não foi aberta"));
     }
 
     [Test]
@@ -417,11 +493,11 @@ public class OnlineTests
         // Fase 18: a sala modificada está desligada nesta versão.
         Assert.That(Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--online-criar", "modificado" }))!.Message, Does.Contain("desligada"));
         Assert.That(criar.DeveAbrirLauncher, Is.False);
-        Opcoes entrar = Opcoes.Ler(new[] { "--online-entrar", "k7m-4q" });
-        Assert.That(entrar.OnlineEntrar, Is.EqualTo("K7M4Q"));
+        Opcoes entrar = Opcoes.Ler(new[] { "--online-entrar", "k7m4-qxyz" });
+        Assert.That(entrar.OnlineEntrar, Is.EqualTo("K7M4QXYZ"));
         Assert.That(entrar.DeveAbrirLauncher, Is.False);
         Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--online-entrar", "OI" }));
-        Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--online-criar", "classico", "--online-entrar", "K7M4Q" }));
+        Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--online-criar", "classico", "--online-entrar", "K7M4QXYZ" }));
         Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--online-criar", "classico", "--modo", "hibrido" }));
         Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--online-criar", "outro" }));
         Assert.Throws<ArgumentException>(() => Opcoes.Ler(new[] { "--online-criar", "classico", "--online-servidor", "http://x" }));

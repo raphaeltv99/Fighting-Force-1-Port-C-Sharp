@@ -123,9 +123,11 @@ public static class Program
     {
         string servidor = opcoes.OnlineServidor ?? configuracao.Online.Servidor;
         Func<FF1.Rede.Identidade> identidade = () => IdentidadeLocal.Calcular(opcoes.Disco, opcoes.PastaDados);
-        using PreparacaoOnline preparacao = opcoes.OnlineCriar is FF1.Rede.ModoSala modo
-            ? PreparacaoOnline.Criar(servidor, modo, identidade)
-            : PreparacaoOnline.Entrar(servidor, opcoes.OnlineEntrar!, identidade);
+        using PreparacaoOnline preparacao = opcoes.OnlineCriar == null
+            ? PreparacaoOnline.Entrar(servidor, opcoes.OnlineEntrar!, identidade)
+            : opcoes.OnlineCampanha != null
+                ? PreparacaoOnline.Criar(servidor, opcoes.OnlineCampanha, opcoes.OnlineSave, identidade)
+                : PreparacaoOnline.CriarNova(servidor, identidade);
         string ultima = null;
         bool codigoGravado = false;
         while (!preparacao.Terminou)

@@ -177,10 +177,10 @@ correções do launcher e campanhas online com saves no servidor), **antes** da 
 - [x] T18.0 Planejar, criar a branch e juntar a Fase 15 e a correção do save
 - [x] T18.1 Online só com sala CLÁSSICA
 - [x] T18.2 Correções do launcher pedidas pelo usuário
-- [ ] T18.3 Protocolo e servidor das campanhas
-- [ ] T18.4 Jogo: cartão da campanha na partida online
+- [x] T18.3 Protocolo e servidor das campanhas
+- [x] T18.4 Jogo: cartão da campanha na partida online
 - [ ] T18.5 Launcher: campanhas
-- [ ] T18.6 Save de 1 jogador em partida de 2
+- [x] T18.6 Save de 1 jogador em partida de 2
 - [ ] T18.7 Pacote final e publicação
 
 ## Fase 15 — Modernização gráfica opcional (`docs/fases/FASE_15_MODERNIZACAO_GRAFICA.md`)
@@ -415,3 +415,6 @@ estava adiado, virou esta fase).
 2026-11-28 | T18.0 | Criada a Fase 18 e a branch `feature/fase-18-versao-definitiva` a partir da `main`; merge da Fase 15 (conflito só nas linhas do Diário, mantidas as duas) e cherry-pick da correção do cartão (`open` só com FCREAT). Protótipo da Godot descartado pelo usuário (`_backup/fase16_godot_2026-11-28.zip`); branch 17 enviada ao GitHub. | Build Release 0 avisos; suíte 8680/8680. Regra 2 dispensada pelo usuário.
 2026-11-28 | T18.1 | Online só com sala CLÁSSICA: tela ONLINE sem a escolha do modo (quadro informativo), `UltimoModo` sempre Clássico, `--online-criar modificado` recusado; protocolo e servidor mantêm o modo. | `OnlineTests`, `RedeTests`, `ServidorTests` e `LauncherResumoTests`: 62/62.
 2026-11-28 | T18.2 | Segunda partida pelo mesmo launcher parava com "endereço registrado duas vezes" (`Boot` agora faz `Despacho.Limpar`); o ENTER que abre uma seção do launcher contava no primeiro quadro dela (VIDEO reaplicava o perfil MODERNO, DISCO fechava, ONLINE confirmava): `PollInputEvents` antes de abrir; resumos do menu principal montados da configuração. | Teste novo de duas partidas seguidas; ciclo launcher→jogo→launcher→jogo com janela 4x GPU: 900 quadros nas duas, prints idênticos (MD5 F0D7AE3C).
+2026-11-28 | T18.6 | Save de 1 jogador: `do_memorycard_load` copia o byte +1 do save para `0x80094816` e o laço do título (`FUN_8004fbcc`, linhas 247–250) põe esse valor em `0x800940B0` e vai direto para a fase: um save de 1 jogador começa uma partida de 1 jogador. Nomes das fases: tabela em `0x8007F79C` (26 entradas). Registrado em `01_FATOS_VERIFICADOS.md`. | Leitura de `referencia/GAME` e da tabela no `GAME.EXE`.
+2026-11-28 | T18.3 | Protocolo 2: código de 8 letras (`K7P2-XM4Q`), `AbrirCampanha`/`Campanha`, `EnviarSave`, `BaixarSave`/`SaveBaixado`, `SaveFeito`/`SaveGuardado`, cartão no `Pareado`, mensagens até 16 KB. Servidor: `ArmazemCampanhas` em arquivos (`codigos.txt` nunca apagado, `campanha.json` e `.sav` por campanha, 10 saves, limpeza diária dos parados há 6 meses), limite de códigos errados e de campanhas novas por IP, sala ocupada, só sala clássica; Dockerfiles com `/data` (precisa de volume no Coolify). | `ServidorTests` 14/14 (campanha, save da partida e da próxima sala, hashes diferentes, 10 saves, enviar/baixar, bloqueio de IP, sala não aberta, limpeza e reinício), `RedeTests` (codec, código, save).
+2026-11-28 | T18.4 | Jogo: o `Boot` põe o cartão do `Pareado` em `bu00/BASLUS-00433`; `PsyQ.AoGravarArquivoCartao` (close de arquivo gravado) manda `SaveFeito` (hash nos dois, arquivo do jogador 1) e o aviso "Save guardado" aparece na tela; `PreparacaoOnline.Criar(código, save)` e `CriarNova`; `--online-campanha`/`--online-save`; `OperacoesCampanha` para a tela. | `OnlineTests` com servidor local: save gravado no quadro 100 pelos dois, guardado e confirmado aos dois, próxima sala com o mesmo cartão nos dois, enviar/baixar; 50/50 nos testes de online, servidor, rede, cartão e estados.
