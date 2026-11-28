@@ -41,6 +41,7 @@ public readonly record struct AmostraTexturaHd(byte R, byte G, byte B, byte A);
 
 public interface ITexturaHdAmostravel
 {
+    bool Detalhe => false;
     bool Amostrar(double u, double v, out AmostraTexturaHd amostra);
 }
 
@@ -48,7 +49,15 @@ public interface ITexturaHdAmostravel
 public interface IProvedorTexturasHd
 {
     ITexturaHdAmostravel? ObterTexturaHd(ushort[] vram, int texpage, int profundidade,
-        int clutX, int clutY);
+        int clutX, int clutY, bool tresD, LimitesUvHd? limites);
+}
+
+/// <summary>Limites inclusivos dos vértices UV de uma primitiva sem janela de textura.</summary>
+public readonly record struct LimitesUvHd(float U0, float V0, float U1, float V1)
+{
+    public static LimitesUvHd Triangulo(float u0, float v0, float u1, float v1, float u2, float v2) => new(
+        Math.Min(u0, Math.Min(u1, u2)), Math.Min(v0, Math.Min(v1, v2)),
+        Math.Max(u0, Math.Max(u1, u2)), Math.Max(v0, Math.Max(v1, v2)));
 }
 
 /// <summary>Implementação sem janela (testes e verificação em lote).</summary>

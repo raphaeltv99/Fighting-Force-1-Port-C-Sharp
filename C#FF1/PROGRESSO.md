@@ -171,6 +171,22 @@ Progresso real: `python -I "C#FF1\ferramentas\fila.py" status`
 - [x] T12.7 Widescreen 16:9
 - [x] T12.8 60 FPS por interpolação
 
+## Fase 15 — Modernização gráfica opcional (`docs/fases/FASE_15_MODERNIZACAO_GRAFICA.md`)
+
+Prioridade definida pelo usuário em 2026-11-24, numa branch separada. A Fase 14 permanece em `main`
+aguardando publicação e testes externos; não misturar suas mudanças nesta branch.
+- [x] T15.0 Planejar a fase e criar a branch `feature/fase-15-modernizacao-grafica`
+- [x] T15.1 Auditoria visual e linha de base reproduzível
+- [x] T15.2 Perfil moderno e infraestrutura de comparação
+- [x] T15.3 HUD, fontes e elementos 2D em alta resolução
+- [x] T15.4 Pacote de texturas HD piloto da primeira fase
+- [x] T15.5 Pós-processamento e anti-aliasing
+- [x] T15.6 Estabilidade geométrica e costuras
+- [x] T15.7 Revisão dos 60 FPS interpolados
+- [x] T15.8 Viabilidade de sombras e iluminação
+- [x] T15.9 Viabilidade de modelos de maior resolução
+- [x] T15.10 Integração do protótipo e decisão de expansão
+
 ## Fase 14 — Jogo online com salas (`docs/fases/FASE_14_ONLINE.md`)
 Pedido do usuário em 2026-11-21: servidor próprio (VPS Ubuntu com Coolify, `ff1.signa-app.net`), WebSocket com
 TLS, mesmo repositório, modos de sala Clássico (nada que altere a RAM) e Modificado (opções que alteram a RAM
@@ -374,3 +390,13 @@ estava adiado, virou esta fase).
 2026-11-25 | T14.3 | Publicação no Coolify feita pelo usuário. O endpoint público respondeu HTTP 200, serviço ff1-servidor 1.0.0, protocolo 1. | Dois clientes criaram e entraram em uma sala por WSS, receberam pareamento com atraso 4 e a entrada enviada chegou ao segundo cliente. Teste local do contêiner já registrado na fase.
 2026-11-25 | T14.4 | Duas instâncias com o disco e roteiros distintos, em 1×, testaram o lockstep local e pelo Coolify nos modos Clássico e Modificado. | 20.000 quadros por sessão, arquivos de RAM idênticos sem divergências ou quadros forçados. Build Release limpo, 34 testes de rede/servidor/fluxo e regra 2 com 90.400 quadros iguais ao MIPS.
 2026-11-25 | T14.5 | Verificada a configuração e o fluxo ONLINE e regeneradas as capturas em 1280×720. | 34 testes de rede, servidor e fluxo online passaram, regra 2 com 90.400 quadros iguais. Capturas de criar, entrar, aguardar, parear, erro e fim registradas. O selo experimental continua até a T14.6.
+2026-11-24 | T15.0 | Criada a branch `feature/fase-15-modernizacao-grafica` e documentada a Fase 15: auditoria visual, perfil moderno, HUD/texturas HD, pós-processamento, estabilidade geométrica, revisão dos 60 FPS e portões de viabilidade para sombras, iluminação e modelos. A primeira fase será o protótipo antes de expandir o conteúdo. | Documentação apenas; branch e prioridade conferidas; `git diff --check` sem erros.
+2026-11-24 | T15.1 | Auditoria gráfica reproduzível com roteiro curto e capturas de título, menus, seleção, primeira fase, widescreen, pausa e 60 FPS. Priorizados HUD/fontes, texturas e desempenho; sombras/modelos continuam atrás de portões de dados 3D. Achado crítico: interpolação gerou triângulos pretos no quadro 4000; 60 FPS fica fora do perfil recomendado. | Build Release 0 avisos/0 erros; nenhuma alteração em `src`; 4x no título 2D = 0,00% de mudança; jogo 1x→4x = 56,57%; 60 FPS = 32,39% diferente; desempenho ponta a ponta 42,2–51,5 quadros/s em 1080p/4K.
+2026-11-24 | T15.3 | Catálogo HD com chaves por contexto e piloto local de seis páginas do HUD em 4×. Capturas em título, fase e pausa, incluindo o par em 16:9. O piloto segue desligado por padrão, com 54,5 quadros/s em 1080p e 24 MiB estimados de VRAM. | Build Release com 0 avisos e 0 erros, 8.659 testes aprovados, 4.050 hashes de RAM iguais e estado salvo idêntico com e sem o piloto. Perfil FIEL igual ao MIPS em fase1 (41.400), reset (29.000) e demo (20.000), com zero quadros forçados.
+2026-11-24 | T15.4 | Recortes HD em CPU/GPU, manifesto local e piloto procedural com oito PNGs próprios nas cinco categorias. Composição de cor com alfa nas bordas, instrumentação UV e scripts de geração, medição e regressão. | Build Release limpo, 8.665 testes, 90.400 quadros FIEL iguais à referência MIPS, RAM/VRAM canônica iguais com e sem pacote. Pares 4:3 e 16:9, 0,17% de diferença CPU/GPU, fallback no PNG inválido e redução 8× por mipmaps confirmada. Piloto opcional, 464 KiB de textura e 53,7 quadros/s ponta a ponta em 1080p.
+2026-11-24 | T15.5 | Bilinear, bicúbico e FXAA limitam as amostras ao quadro exibido, bicúbico limita os extremos para evitar halo e o shader tem fallback bilinear. Sonda e medições em configuração isolada. | Controle sem vazamento de magenta nem valores fora da faixa, 8.672 testes e 90.400 quadros FIEL iguais ao MIPS. FXAA preservou o HUD do quadro 4000 e mediu 55,7 quadros/s em 1080p e 54,0 em 4K.
+2026-11-24 | T15.6 | Sonda por cena e proteção do cache contra projeções diferentes para o mesmo SXY na mesma geração. Em caso de colisão, o desenho ampliado usa a coordenada inteira do GP0 e não fornece identidade para interpolação. | 8.673 testes, build Release limpo, 90.400 quadros FIEL iguais ao MIPS. RAM e VRAM canônica idênticas em 4:3 e 16:9. Pares da primeira fase e da pausa, com 28.327 rejeições comprovadas no trecho do quadro 4000.
+2026-11-24 | T15.7 | Pareamento único por triângulo inteiro e material, fallback em corte, transparência, ausência e inversão. Título, menu, seleção e pausa seguem a apresentação original. Opção continua experimental. | 8.677 testes, build Release limpo e 90.400 quadros FIEL iguais ao MIPS. RAM e VRAM canônica iguais. Pares 4:3 e 16:9 e sequência 3999–4001 confirmadas. Em 8×, 196 intermediários contra 2.145 e 267,46 VBlanks/s sem limitadores.
+2026-11-24 | T15.8 | Rastreada a sombra de contato SHADOW.MOD, a modulação de cor do jogador e os modelos LIGHT1–3.MOD. Proposta para suavizar só o contorno da sombra confirmada. Iluminação dinâmica e sombras de pose ficam condicionadas aos dados ainda sem prova. | Build Release limpo. Nativo e MIPS com 4.004 hashes de RAM e 388 linhas de rastro idênticos, incluindo oito sombras e 360 pacotes do jogador. Sonda reaproveitável, sem mudanças no código do porte.
+2026-11-24 | T15.9 | Estruturas WAD/MOD/ACH/ADT verificadas para parede, carroceria e Hawk. Manifesto externo proposto com identidade por recurso, materiais e juntas, separado dos dados de colisão e da pose original. | Build Release limpo. Parede (8 pacotes), carroceria (38), Hawk (360) e poses coincidiram nativo/MIPS com 4.004 hashes de RAM iguais. Ferramentas de leitura e rastro reproduzíveis; código do jogo sem mudanças.
+2026-11-25 | T15.10 | Integração técnica do perfil MODERNO, galeria em 4:3 e 16:9, instalação do pacote e fallback de pacote, shader GPU e FXAA. O usuário aprovou continuar a direção em uma prova mais ambiciosa, restrita à rua inicial, sua calçada e objetos, um personagem jogável e os três primeiros NPCs; a expansão ao restante do jogo dependerá do resultado. | Build limpo, 8.679 testes, 90.400 quadros FIEL iguais ao MIPS. MODERNO com 41.400 hashes iguais ao FIEL, oito texturas carregadas na auditoria e medições de 1080p/4K.

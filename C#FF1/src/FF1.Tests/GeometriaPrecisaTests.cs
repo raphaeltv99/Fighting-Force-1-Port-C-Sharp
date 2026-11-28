@@ -67,6 +67,25 @@ public class GeometriaPrecisaTests
     }
 
     [Test]
+    public void Sxy_compartilhado_na_fase1_usa_coordenada_inteira_ate_outra_geracao()
+    {
+        GeometriaPrecisa.Ativa = true;
+        // auditoria_grafica, VBlank 3980: duas projeções válidas para a mesma palavra do pacote.
+        const uint sxy = 0x005100D4;
+        GeometriaPrecisa.Registrar(sxy, 212.74916459830877, 81.99155465299938, 5816.8125, 0x8000FD000000FE00UL);
+        GeometriaPrecisa.Registrar(sxy, 212.35066093585272, 81.11783310356013, 6165.5, 0x8000FE000000FF00UL);
+        GeometriaPrecisa.NovoQuadro(); // o pacote pode chegar depois da projeção
+        Assert.Multiple(() =>
+        {
+            Assert.That(GeometriaPrecisa.TentarObter(sxy, out _), Is.False);
+            Assert.That(GeometriaPrecisa.VeioDoGte(sxy), Is.True, "widescreen ainda recebe a classificação 3D");
+            Assert.That(GeometriaPrecisa.Identidade(sxy), Is.Zero);
+        });
+        GeometriaPrecisa.Registrar(sxy, 212.35, 81.12, 6165.5, 0x8000FE000000FF00UL);
+        Assert.That(GeometriaPrecisa.TentarObter(sxy, out _), Is.True);
+    }
+
+    [Test]
     public void Valor_distante_do_inteiro_do_hardware_e_descartado()
     {
         GeometriaPrecisa.Ativa = true;

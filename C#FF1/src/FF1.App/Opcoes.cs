@@ -32,6 +32,7 @@ public sealed class Opcoes
     public bool TexturasPerspectivaExplicita { get; private set; }
     public bool WidescreenExplicito { get; private set; }
     public bool Interpolar60Explicito { get; private set; }
+    public PerfilGrafico? PerfilGraficoExplicito { get; private set; }
     /// <summary>T12.4: pedidos de save state por quadro (testes): salvar/carregar no quadro Q, no arquivo.</summary>
     public List<(FF1.Psx.TipoPedidoEstado Tipo, long Quadro, string Caminho)> PedidosEstado { get; } = new();
     public string? PastaTexturasHdExplicita { get; private set; }
@@ -68,6 +69,8 @@ public sealed class Opcoes
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         configuracao.Normalizar();
+        if (PerfilGraficoExplicito is PerfilGrafico perfil)
+            configuracao.Video.AplicarPerfil(perfil);
         if (EscalaInternaExplicita is int escala)
             configuracao.Video.EscalaInterna = escala;
         if (RenderizadorGpuExplicito)
@@ -135,6 +138,15 @@ public sealed class Opcoes
                     break;
                 case "--sem-launcher":
                     opcoes.SemLauncher = true;
+                    break;
+                case "--perfil-grafico":
+                    string perfil = ObterValor(args, ref i, argumento).ToLowerInvariant();
+                    opcoes.PerfilGraficoExplicito = perfil switch
+                    {
+                        "fiel" => PerfilGrafico.Fiel,
+                        "moderno" => PerfilGrafico.Moderno,
+                        _ => throw new ArgumentException($"Perfil gráfico inválido: {perfil}. Use fiel ou moderno.")
+                    };
                     break;
                 case "--escala-interna":
                     opcoes.EscalaInternaExplicita = LerInteiro(args, ref i, argumento, minimo: 1);

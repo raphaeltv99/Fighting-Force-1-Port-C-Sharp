@@ -189,6 +189,33 @@ Limitações descobertas:
 
 ## 7. Acrescentados durante o trabalho
 
+- **Modelos e animação da primeira fase (T15.9).** O rastro nativo/MIPS identificou
+  `STG1WALL.MOD` no slot `0x3C` e `PCARBOD1.MOD` no slot `0x6C` pelos ponteiros
+  de modelo usados na chamada de `FUN_80010b18`. O `HAWK.ACH` traz 363 vértices,
+  296 quadriláteros e 19 blocos associados a 20 juntas com a raiz. `FUN_80011a50`
+  alimenta os 60 componentes da pose usados por `FUN_8001060c`, conferidos no MIPS.
+  [Estruturas e provas](15_MODELOS_HD.md).
+
+- **Sombra de contato e cor de modelo (T15.8).** `SHADOW.MOD` ocupa o slot `0x35C`,
+  com ponteiro em `0x80082490`. `FUN_800593fc` configura a matriz da sombra e chama
+  `FUN_80010b18`, que emite a primitiva na tabela de ordenação. No recorte 3998–4001
+  da primeira fase, o GP0 recebeu oito quadriláteros `0x2F` da sombra, todos com página
+  `0x4B` e CLUT `(64, 257)`. O rastro dos pacotes e o RGB modulado do jogador
+  coincidiram no nativo e no MIPS. [Fontes e reprodução](15_SOMBRAS_ILUMINACAO.md).
+
+- **SXY no caminho da geometria (T15.6).** `FUN_8001060c` grava as palavras SXY do RTPT no
+  buffer de projeção e consulta os índices da face. `FUN_80010b18` copia as palavras inteiras
+  para os pacotes de desenho. No VBlank 3980 do roteiro de auditoria, duas projeções válidas
+  diferentes foram registradas para a palavra `005100D4`. O pacote GP0 não traz a identidade
+  dessa emissão. Ver [referências, medidas e teste reduzido](15_ESTABILIDADE_GEOMETRICA.md).
+
+- **Recortes de atlas (T15.4).** No porte nativo, no roteiro `auditoria_grafica.txt`, a página GP0
+  254 com CLUT (0, 501) é compartilhada entre partes do carro e um objeto à direita. No quadro 4000,
+  os recortes observados são distintos. Prova: rastro de XY/UV com `ferramentas/sondar_uv.ps1` e
+  comparação de captura com uma sonda sintética. Ao limitar a sonda aos quatro recortes UV do carro,
+  os 2.125 pixels do carro mudaram e a região protegida à direita teve zero diferenças.
+  Ver [resultados da coleta](15_TEXTURAS_HD.md#sonda-limitada-ao-carro).
+
 - Fase 9 T9.3 (2026-11-18, lote 50) — `80055574` forma o prazo com o contador signed +0x4A deslocado aritmeticamente por dois; negativos não podem usar divisão C# truncada para zero. `80055770` calcula o prazo das ações EA/EB com HP e HP máximo signed e, em EE com prazo vencido, trunca HP+32 para short antes de limitar ao máximo. Fontes: C/MIPS de ambas; encaminhadores 800553A4/80055528/80055918 preservam a0 (jals 800553D8/8005555C/8005594C). Os 624 casos dirigidos incluem contadores -32768/-5/-4/-1, HP+32 com overflow e prazo antes/igual/depois, comparando RAM e SP. `80067E20` mantém os três sprites de largura 128/128/64 e o polígono de 320×256 conforme o C; não está coberta por esses testes dirigidos de personagens.
 
 - Fase 9 T9.3 (2026-11-18, lote 49) — Os encaminhadores `80053298/80053CA0/80053DD0` passam o slot em a0 para `80053558` (jals `0x800532A0/0x80053CD4/0x80053E04`). `80053E1C` desfaz os vínculos +0x7A/+0x78 mesmo com quadro ativo; `80053FC4` incrementa `80093D24` antes de testar quadro e HP, preserva os curto-circuitos de identidade das tabelas 80082A08/80082E8C/80083794/800849A4 e calcula o prazo com HP/HP máximo signed. Fontes: C de ambas as funções, rótulos 8005436C e instruções MIPS correspondentes. `80053A70` aceita IDs de arma 499–503 por comparação unsigned; `80055100/800551F0` preservam a ação em variável local antes das transições. Os 988 casos dirigidos comparam RAM e SP em C# direto/MIPS integral, cobrindo IDs limítrofes, vida -1/0/1/50/100, contador 32/33, prazos 999/1000/1001, cinco tabelas e vínculos; as tabelas de animação sintéticas não substituem os roteiros completos.

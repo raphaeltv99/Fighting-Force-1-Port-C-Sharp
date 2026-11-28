@@ -14,10 +14,9 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
     private const int QuadrosAudio = 735;
     private const int CapacidadeAudioQuadros = 44100 * 2;
     private Texture2D _textura;
-    private readonly Shader _shaderBicubico;
-    private readonly bool _usarShaderBicubico;
-    private readonly Shader _shaderFxaa;
-    private readonly bool _usarShaderFxaa;
+    private readonly Shader _shaderSaida;
+    private readonly int _locLimitesSaida;
+    private readonly FiltroVideo _filtroSaida;
     private Color[] _pixels = Array.Empty<Color>();
     private int _larguraTextura;
     private int _alturaTextura;
@@ -40,7 +39,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         _pastaTrabalhoInicial = Directory.GetCurrentDirectory();
         // T12.9: com a placa de vídeo a imagem ampliada fica na GPU; a textura de saída da CPU só precisa do
         // tamanho nativo (telas de 24 bits). Em 8x isso evita reservar 84 MB à toa.
-        bool tentarGpu = _video.RenderizadorModerno && _video.EscalaInterna > 1 && pastaCatalogoTexturas == null;
+        bool tentarGpu = _video.RenderizadorModerno && _video.EscalaInterna > 1;
         DimensionarSaidaCpu(tentarGpu ? 1 : _video.EscalaInterna);
         ConfigFlags flags = ConfigFlags.ResizableWindow;
         if (_video.RenderizadorModerno && _video.EscalaInterna is 2 or 3) flags |= ConfigFlags.Msaa4xHint;
@@ -61,27 +60,14 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
             throw new InvalidOperationException("Não foi possível inicializar o fluxo de áudio Raylib.");
         PlayAudioStream(_audioStream);
 
+        (_shaderSaida, _locLimitesSaida, _filtroSaida) = CarregarFiltroSaida(_video.Filtro);
         CriarTexturaSaida();
-        _usarShaderBicubico = _video.Filtro == FiltroVideo.Bicubico;
-        _usarShaderFxaa = _video.Filtro == FiltroVideo.Fxaa;
-        if (_usarShaderBicubico)
-        {
-            _shaderBicubico = LoadShaderFromMemory(null, FragmentoBicubico);
-            if (!IsShaderValid(_shaderBicubico))
-                throw new InvalidOperationException("Não foi possível carregar o filtro bicúbico de vídeo.");
-        }
-        if (_usarShaderFxaa)
-        {
-            _shaderFxaa = LoadShaderFromMemory(null, FragmentoFxaa);
-            if (!IsShaderValid(_shaderFxaa))
-                throw new InvalidOperationException("Não foi possível carregar o filtro FXAA de vídeo.");
-        }
         InicializarRenderizacaoModerna(pastaCatalogoTexturas);
         // T12.10: substituições HD para a placa de vídeo e para o ampliado em CPU.
         if (_catalogoTexturas == null && _video.TexturasHd && _video.EscalaInterna > 1)
             _catalogoTexturas = new CatalogoTexturasHd(_video, null);
-        // T12.6: a placa de vídeo desenha a VRAM ampliada, exceto com um pacote de texturas HD instalado ou no
-        // modo de catálogo (esses continuam no caminho antigo, com o desenho ampliado na CPU).
+        // T15.3: o catálogo também acompanha o caminho normal da placa para registrar com segurança se a
+        // primitiva é 2D ou 3D; a captura não precisa mais cair no compositor antigo da T12.6.
         if (tentarGpu)
         {
             try { InicializarGpu(); }
@@ -113,8 +99,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         Image imagem = GenImageColor(_larguraTextura, _alturaTextura, Color.Black);
         _textura = LoadTextureFromImage(imagem);
         UnloadImage(imagem);
-        SetTextureFilter(_textura, _video.Filtro is FiltroVideo.Bilinear or FiltroVideo.Fxaa
-            ? TextureFilter.Bilinear : TextureFilter.Point);
+        SetTextureFilter(_textura, FiltroNormal());
     }
 
     public bool DeveFechar => WindowShouldClose();
@@ -155,10 +140,11 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
             {
                 Rectangle destino = ApresentacaoVideo.CalcularDestino(larguraJanela, alturaJanela, _video);
 
-                IniciarFiltroSaida();
+                var fonte = new Rectangle(0, 0, larguraVisivel, alturaVisivel);
+                IniciarFiltroSaida(fonte);
                 DrawTexturePro(
                     _textura,
-                    new Rectangle(0, 0, larguraVisivel, alturaVisivel),
+                    fonte,
                     destino,
                     Vector2.Zero,
                     0,
@@ -194,8 +180,9 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         if (exibicaoLigada && larguraVisivel > 0 && alturaVisivel > 0)
         {
             Rectangle destino = ApresentacaoVideo.CalcularDestino(GetScreenWidth(), GetScreenHeight(), _video);
-            IniciarFiltroSaida();
-            DrawTexturePro(_textura, new Rectangle(0, 0, larguraVisivel, alturaVisivel), destino,
+            var fonte = new Rectangle(0, 0, larguraVisivel, alturaVisivel);
+            IniciarFiltroSaida(fonte);
+            DrawTexturePro(_textura, fonte, destino,
                 Vector2.Zero, 0, Color.White);
             EncerrarFiltroSaida();
         }
@@ -266,8 +253,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         _catalogoTexturas?.Dispose();
         _catalogoTexturas = null;
         DescartarGpu();
-        if (_usarShaderBicubico) UnloadShader(_shaderBicubico);
-        if (_usarShaderFxaa) UnloadShader(_shaderFxaa);
+        if (_locLimitesSaida >= 0) UnloadShader(_shaderSaida);
         CloseAudioDevice();
         CloseWindow();
         _disposed = true;
@@ -337,16 +323,58 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         (byte)(((pixel >> 10) & 0x1F) << 3),
         (byte)255);
 
-    private void IniciarFiltroSaida()
+    private static (Shader Shader, int Limites, FiltroVideo Filtro) CarregarFiltroSaida(FiltroVideo filtro)
     {
-        if (_usarShaderBicubico) BeginShaderMode(_shaderBicubico);
-        else if (_usarShaderFxaa) BeginShaderMode(_shaderFxaa);
+        string? fragmento = filtro switch
+        {
+            FiltroVideo.Bilinear => FragmentoBilinear,
+            FiltroVideo.Bicubico => FragmentoBicubico,
+            FiltroVideo.Fxaa => FragmentoFxaa,
+            _ => null,
+        };
+        if (fragmento == null) return (default, -1, filtro);
+
+        Shader shader = LoadShaderFromMemory(null, fragmento);
+        bool valido = IsShaderValid(shader) && shader.Id != Rlgl.GetShaderIdDefault();
+        int limites = valido ? GetShaderLocation(shader, "limitesTexel") : -1;
+        if (limites >= 0) return (shader, limites, filtro);
+        if (valido) UnloadShader(shader);
+        FF1.Runtime.Log.Aviso($"Filtro {filtro} indisponível. Usando amostragem bilinear.");
+        return (default, -1, FiltroComFallback(filtro, false));
+    }
+
+    internal static FiltroVideo FiltroComFallback(FiltroVideo pedido, bool shaderDisponivel) =>
+        shaderDisponivel || pedido == FiltroVideo.Nearest ? pedido : FiltroVideo.Bilinear;
+
+    internal static System.Numerics.Vector4 LimitesDaFonte(Rectangle fonte) =>
+        new(fonte.X + 0.5f, fonte.Y + 0.5f, fonte.X + fonte.Width - 0.5f, fonte.Y + fonte.Height - 0.5f);
+
+    private void IniciarFiltroSaida(Rectangle fonte)
+    {
+        if (_locLimitesSaida < 0) return;
+        SetShaderValue(_shaderSaida, _locLimitesSaida, LimitesDaFonte(fonte), ShaderUniformDataType.Vec4);
+        BeginShaderMode(_shaderSaida);
     }
 
     private void EncerrarFiltroSaida()
     {
-        if (_usarShaderBicubico || _usarShaderFxaa) EndShaderMode();
+        if (_locLimitesSaida >= 0) EndShaderMode();
     }
+
+    private const string FragmentoBilinear = """
+        #version 330
+        in vec2 fragTexCoord;
+        in vec4 fragColor;
+        uniform sampler2D texture0;
+        uniform vec4 colDiffuse;
+        uniform vec4 limitesTexel;
+        out vec4 finalColor;
+        void main() {
+            vec2 tamanho = vec2(textureSize(texture0, 0));
+            vec2 uv = clamp(fragTexCoord * tamanho, limitesTexel.xy, limitesTexel.zw) / tamanho;
+            finalColor = texture(texture0, uv) * colDiffuse * fragColor;
+        }
+        """;
 
     private const string FragmentoBicubico = """
         #version 330
@@ -354,6 +382,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         in vec4 fragColor;
         uniform sampler2D texture0;
         uniform vec4 colDiffuse;
+        uniform vec4 limitesTexel;
         out vec4 finalColor;
 
         float pesoCubic(float x) {
@@ -369,16 +398,23 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
             vec2 base = floor(pixel);
             vec2 fracao = pixel - base;
             vec4 cor = vec4(0.0);
+            vec4 minimo = vec4(1.0), maximo = vec4(0.0);
             float soma = 0.0;
             for (int y = -1; y <= 2; y++) {
                 for (int x = -1; x <= 2; x++) {
                     float peso = pesoCubic(float(x) - fracao.x) * pesoCubic(float(y) - fracao.y);
-                    vec2 uv = (base + vec2(x, y) + vec2(0.5)) / tamanho;
-                    cor += texture(texture0, uv) * peso;
+                    vec2 texel = clamp(base + vec2(x, y) + vec2(0.5), limitesTexel.xy, limitesTexel.zw);
+                    vec4 amostra = texture(texture0, texel / tamanho);
+                    if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+                        minimo = min(minimo, amostra);
+                        maximo = max(maximo, amostra);
+                    }
+                    cor += amostra * peso;
                     soma += peso;
                 }
             }
-            finalColor = clamp(cor / max(soma, 0.0001), 0.0, 1.0) * colDiffuse * fragColor;
+            // Os pesos negativos da cúbica não podem criar um halo fora das quatro cores centrais.
+            finalColor = clamp(cor / max(soma, 0.0001), minimo, maximo) * colDiffuse * fragColor;
         }
         """;
 
@@ -388,18 +424,23 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         in vec4 fragColor;
         uniform sampler2D texture0;
         uniform vec4 colDiffuse;
+        uniform vec4 limitesTexel;
         out vec4 finalColor;
 
         float luma(vec3 cor) { return dot(cor, vec3(0.299, 0.587, 0.114)); }
+        vec3 amostrar(vec2 pixel, vec2 passo) {
+            return texture(texture0, clamp(pixel, limitesTexel.xy, limitesTexel.zw) * passo).rgb;
+        }
 
         void main() {
             vec2 passo = 1.0 / vec2(textureSize(texture0, 0));
-            vec3 centro = texture(texture0, fragTexCoord).rgb;
+            vec2 pixel = fragTexCoord / passo;
+            vec3 centro = amostrar(pixel, passo);
             float m = luma(centro);
-            float n = luma(texture(texture0, fragTexCoord + vec2(0.0, -passo.y)).rgb);
-            float s = luma(texture(texture0, fragTexCoord + vec2(0.0,  passo.y)).rgb);
-            float o = luma(texture(texture0, fragTexCoord + vec2(-passo.x, 0.0)).rgb);
-            float l = luma(texture(texture0, fragTexCoord + vec2( passo.x, 0.0)).rgb);
+            float n = luma(amostrar(pixel + vec2(0.0, -1.0), passo));
+            float s = luma(amostrar(pixel + vec2(0.0,  1.0), passo));
+            float o = luma(amostrar(pixel + vec2(-1.0, 0.0), passo));
+            float l = luma(amostrar(pixel + vec2( 1.0, 0.0), passo));
             float minimo = min(m, min(min(n, s), min(o, l)));
             float maximo = max(m, max(max(n, s), max(o, l)));
             float contraste = maximo - minimo;
@@ -410,11 +451,11 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
             vec2 direcao = vec2(-(n - s), o - l);
             float reducao = max((n + s + o + l) * 0.03125, 0.0078125);
             float inverso = 1.0 / (min(abs(direcao.x), abs(direcao.y)) + reducao);
-            direcao = clamp(direcao * inverso, vec2(-8.0), vec2(8.0)) * passo;
-            vec3 a = 0.5 * (texture(texture0, fragTexCoord + direcao * (1.0/3.0 - 0.5)).rgb
-                           + texture(texture0, fragTexCoord + direcao * (2.0/3.0 - 0.5)).rgb);
-            vec3 b = a * 0.5 + 0.25 * (texture(texture0, fragTexCoord + direcao * -0.5).rgb
-                                      + texture(texture0, fragTexCoord + direcao * 0.5).rgb);
+            direcao = clamp(direcao * inverso, vec2(-8.0), vec2(8.0));
+            vec3 a = 0.5 * (amostrar(pixel + direcao * (1.0/3.0 - 0.5), passo)
+                           + amostrar(pixel + direcao * (2.0/3.0 - 0.5), passo));
+            vec3 b = a * 0.5 + 0.25 * (amostrar(pixel + direcao * -0.5, passo)
+                                      + amostrar(pixel + direcao * 0.5, passo));
             float lb = luma(b);
             finalColor = vec4(lb < minimo || lb > maximo ? a : b, 1.0) * colDiffuse * fragColor;
         }

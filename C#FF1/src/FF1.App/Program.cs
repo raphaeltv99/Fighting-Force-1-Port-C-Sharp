@@ -11,6 +11,12 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        if (args.Length == 4 && args[0] == "--comparar-capturas")
+        {
+            MetricasCapturas metricas = ComparadorCapturas.Comparar(args[1], args[2], args[3]);
+            Console.WriteLine(metricas);
+            return 0;
+        }
         if (args.Length == 4 && args[0] == "--capturar-launcher"
             && int.TryParse(args[2], out int largura) && int.TryParse(args[3], out int altura))
         {

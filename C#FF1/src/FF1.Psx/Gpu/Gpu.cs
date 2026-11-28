@@ -515,6 +515,7 @@ public static partial class Gpu
         int x = Assinar11((int)(xy & 0x7FF)) + OffsetX;
         int y = Assinar11((int)((xy >> 16) & 0x7FF)) + OffsetY;
         double px = double.NaN, py = double.NaN, z = 0;
+        ulong id = 0;
         if (_escalaInterna > 1 && GeometriaPrecisa.TentarObter(xy, out VerticePreciso preciso))
         {
             // Só a fração muda: soma ao inteiro já deslocado (OffsetX/Y e 11 bits) a diferença entre o
@@ -522,16 +523,18 @@ public static partial class Gpu
             px = x + (preciso.X - (short)xy);
             py = y + (preciso.Y - (short)(xy >> 16));
             z = preciso.Z;
+            if (CamadaPc.Interpolar60) id = preciso.Id;
         }
-        // T12.7: no widescreen, a placa precisa saber se o vértice é 3D (saiu do GTE) ou 2D (HUD, textos).
-        bool doGte = _escalaInterna > 1 && (CamadaPc.Widescreen || CamadaPc.Interpolar60) && GeometriaPrecisa.VeioDoGte(xy);
+        // T15.3: além de widescreen/60 FPS, o catálogo HD usa esta origem comprovada para não aplicar uma
+        // substituição de HUD a uma página que também apareça num modelo ou cenário.
+        bool doGte = _escalaInterna > 1 && GeometriaPrecisa.VeioDoGte(xy);
         return new VerticeGpu(x, y,
             (int)(cor & 0xFF),
             (int)((cor >> 8) & 0xFF),
             (int)((cor >> 16) & 0xFF),
             (int)(uv & 0xFF),
             (int)((uv >> 8) & 0xFF),
-            px, py, z, doGte, CamadaPc.Interpolar60 ? GeometriaPrecisa.Identidade(xy) : 0);
+            px, py, z, doGte, id);
     }
 
     private static void DesenharTriangulo(
