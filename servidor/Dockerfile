@@ -22,7 +22,11 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_HTTP_PORTS=8080 \
-    DOTNET_RUNNING_IN_CONTAINER=true
+    DOTNET_RUNNING_IN_CONTAINER=true \
+    Servidor__PastaDados=/data
+# Fase 18: campanhas e saves. No Coolify, /data precisa de um volume persistente (Storages), senão some a cada deploy.
+RUN mkdir -p /data && chown $APP_UID /data
+VOLUME /data
 EXPOSE 8080
 USER $APP_UID
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
