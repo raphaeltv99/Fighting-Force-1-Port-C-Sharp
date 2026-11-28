@@ -17,14 +17,14 @@ public enum AbaOnline { Criar, Entrar }
 
 /// <summary>O que está com o foco do teclado/gamepad. Opcao = o campo do código; Botao = o botão principal da aba
 /// (CRIAR SALA NOVA ou CONECTAR). Na aba CRIAR, ENTER no campo do código abre a sala existente.</summary>
-public enum FocoOnline { Abas, Opcao, Botao, Servidor, Testar }
+public enum FocoOnline { Abas, Opcao, Botao, Servidor, Testar, Nome }
 
 /// <summary>Inicio: as abas. Campanha: a lista dos saves da sala aberta (só para quem cria ou abre).</summary>
 public enum EtapaOnline { Inicio, Campanha }
 
 public sealed class FluxoOnline : IDisposable
 {
-    private static readonly FocoOnline[] Ordem = { FocoOnline.Abas, FocoOnline.Botao, FocoOnline.Opcao, FocoOnline.Servidor, FocoOnline.Testar };
+    private static readonly FocoOnline[] Ordem = { FocoOnline.Abas, FocoOnline.Botao, FocoOnline.Opcao, FocoOnline.Servidor, FocoOnline.Testar, FocoOnline.Nome };
     private enum Operacao { Abrir, Enviar, Baixar }
     private const string Inicial = "Crie uma sala nova ou abra a sua com o código. Quem vai entrar usa CONECTAR.";
 
@@ -41,7 +41,8 @@ public sealed class FluxoOnline : IDisposable
     public FluxoOnline(ConfiguracaoOnline config, Func<Identidade> identidade, string? aviso = null, ContextoOnlineLocal? local = null)
     {
         _config = config;
-        _identidade = identidade;
+        // T18.8: o nome do jogador vai junto (só para o painel do servidor).
+        _identidade = () => identidade() with { Nome = config.Nome.Length > 0 ? config.Nome : null };
         _local = local;
         Codigo = config.UltimoCodigo;
         Foco = FocoOnline.Botao;
@@ -56,6 +57,8 @@ public sealed class FluxoOnline : IDisposable
     public ModoSala Modo => ModoSala.Classico;
     public string Codigo { get; private set; }
     public string Servidor => _config.Servidor;
+    /// <summary>T18.8: o nome que aparece no painel do servidor.</summary>
+    public string Nome => _config.Nome;
     public string Estado { get; private set; }
     public bool EstadoErro { get; private set; }
     public bool Testando => _teste != null;
@@ -112,6 +115,11 @@ public sealed class FluxoOnline : IDisposable
     public void Teclar(char c)
     {
         if (!Livre || Etapa != EtapaOnline.Inicio) return;
+        if (Foco == FocoOnline.Nome)
+        {
+            if (!char.IsControl(c) && _config.Nome.Length < ConfiguracaoOnline.TamanhoMaximoNome) _config.Nome += c;
+            return;
+        }
         if (Foco == FocoOnline.Servidor)
         {
             if (c >= ' ' && c < 127 && _config.Servidor.Length < 200) _config.Servidor += c;
@@ -128,7 +136,8 @@ public sealed class FluxoOnline : IDisposable
     public void Apagar()
     {
         if (!Livre || Etapa != EtapaOnline.Inicio) return;
-        if (Foco == FocoOnline.Servidor) { if (_config.Servidor.Length > 0) _config.Servidor = _config.Servidor[..^1]; }
+        if (Foco == FocoOnline.Nome) { if (_config.Nome.Length > 0) _config.Nome = _config.Nome[..^1]; }
+        else if (Foco == FocoOnline.Servidor) { if (_config.Servidor.Length > 0) _config.Servidor = _config.Servidor[..^1]; }
         else if (Codigo.Length > 0) { Codigo = Codigo[..^1]; Foco = FocoOnline.Opcao; }
     }
 
@@ -137,6 +146,7 @@ public sealed class FluxoOnline : IDisposable
     {
         if (!Livre || Etapa != EtapaOnline.Inicio || string.IsNullOrWhiteSpace(texto)) return;
         if (Foco == FocoOnline.Servidor) { _config.Servidor = texto.Trim(); return; }
+        if (Foco == FocoOnline.Nome) { _config.Nome = texto.Trim(); _config.Normalizar(); return; }
         UsarCodigo(texto);
     }
 
@@ -160,6 +170,7 @@ public sealed class FluxoOnline : IDisposable
         if (!Livre) return;
         if (Etapa == EtapaOnline.Campanha) { if (Campanha?.SalaAberta == true) ConectarNaSalaAberta(); else CriarSala(); return; }
         if (Foco is FocoOnline.Servidor or FocoOnline.Testar) { TestarServidor(); return; }
+        if (Foco == FocoOnline.Nome) { Foco = FocoOnline.Botao; return; }
         if (Aba == AbaOnline.Entrar) Entrar();
         else if (Foco == FocoOnline.Opcao) AbrirExistente();
         else CriarNova();
@@ -540,6 +551,7 @@ public static class EditorOnlineRaylib
         else if (f.Aba == AbaOnline.Entrar && CheckCollisionPointRec(m, l.CodigoEntrar)) f.Focar(FocoOnline.Opcao);
         else if (f.Aba == AbaOnline.Entrar && CheckCollisionPointRec(m, l.BotaoConectar)) { f.Focar(FocoOnline.Botao); f.Entrar(); }
         else if (CheckCollisionPointRec(m, l.CampoServidor)) f.Focar(FocoOnline.Servidor);
+        else if (CheckCollisionPointRec(m, l.CampoNome)) f.Focar(FocoOnline.Nome);
         else if (CheckCollisionPointRec(m, l.Testar)) { f.Focar(FocoOnline.Testar); f.TestarServidor(); }
         else if (f.Aba == AbaOnline.Criar)
         {
@@ -561,7 +573,7 @@ public static class EditorOnlineRaylib
         }
         else
         {
-            alvos.AddRange(new[] { l.Voltar, l.AbaCriar, l.AbaEntrar, l.CampoServidor, l.Testar });
+            alvos.AddRange(new[] { l.Voltar, l.AbaCriar, l.AbaEntrar, l.CampoServidor, l.Testar, l.CampoNome });
             if (t.Aba == AbaOnline.Criar)
             {
                 alvos.AddRange(new[] { l.BotaoNova, l.CodigoCriar, l.BotaoAbrir });
@@ -587,7 +599,7 @@ public static class EditorOnlineRaylib
         var campanha = new VistaCampanha("K7P2XM4Q", linhas, 1, false, "Os saves ficam guardados até 30/05/2027 (6 meses depois da última partida).");
         Tela tela = cena switch
         {
-            "menu" or "criar" => new Tela(AbaOnline.Criar, FocoOnline.Botao, "", padrao, Inicial, false, null, null, recentes),
+            "menu" or "criar" => new Tela(AbaOnline.Criar, FocoOnline.Botao, "", padrao, Inicial, false, null, null, recentes, "Alana"),
             "entrar" => new Tela(AbaOnline.Entrar, FocoOnline.Opcao, "K7P2X", padrao, Inicial, false, null, null, recentes),
             "campanha" => new Tela(AbaOnline.Criar, FocoOnline.Botao, "K7P2XM4Q", padrao,
                 "Escolha o save e clique em CRIAR SALA. Depois passe o código ao outro jogador.", false, null, campanha, recentes),
@@ -624,7 +636,7 @@ public static class EditorOnlineRaylib
     private sealed record VistaCampanha(string Codigo, string[] Linhas, int Selecionado, bool SalaAberta, string Prazo);
 
     private sealed record Tela(AbaOnline Aba, FocoOnline Foco, string Codigo, string Servidor, string Estado, bool Erro,
-        Sala? Sala, VistaCampanha? Campanha, string[] Recentes)
+        Sala? Sala, VistaCampanha? Campanha, string[] Recentes, string Nome = "")
     {
         public static Tela De(FluxoOnline f) => new(f.Aba, f.Foco, f.Codigo, f.Servidor, f.Estado, f.EstadoErro,
             f.Preparacao is PreparacaoOnline p ? new Sala(p.Estado, p.Mensagem, p.Codigo, p.PingMs, p.TempoRestante) : null,
@@ -633,7 +645,7 @@ public static class EditorOnlineRaylib
                     c.Saves.Length == 0 ? "Os saves gravados nas partidas desta sala aparecem aqui."
                         : $"Os saves ficam guardados até {c.ExpiraEm.ToLocalTime():dd/MM/yyyy} (6 meses depois da última partida).")
                 : null,
-            f.Recentes.Select(r => r.Codigo).ToArray());
+            f.Recentes.Select(r => r.Codigo).ToArray(), f.Nome);
     }
 
     // Desenhado para 1280×720; em outras janelas tudo escala junto (o launcher aceita a partir de 960×540).
@@ -648,7 +660,8 @@ public static class EditorOnlineRaylib
         Rectangle CodigoEntrar, Rectangle BotaoConectar,
         Rectangle CampoServidor, Rectangle Testar, Rectangle Estado, Rectangle Voltar,
         Rectangle Copiar, Rectangle Cancelar,
-        Rectangle CopiarCampanha, Rectangle BotaoCriarSala, Rectangle BotaoEnviar, Rectangle BotaoBaixar, Rectangle EstadoCampanha)
+        Rectangle CopiarCampanha, Rectangle BotaoCriarSala, Rectangle BotaoEnviar, Rectangle BotaoBaixar, Rectangle EstadoCampanha,
+        Rectangle CampoNome)
     {
         public const int CaixaCodigo = 60, PassoCodigo = 68;
 
@@ -680,7 +693,8 @@ public static class EditorOnlineRaylib
                 BotaoCriarSala: new(x + 30 * e, 552 * e, 230 * e, 52 * e),
                 BotaoEnviar: new(x + 30 * e + 246 * e, 552 * e, 270 * e, 52 * e),
                 BotaoBaixar: new(x + 30 * e + 532 * e, 552 * e, 210 * e, 52 * e),
-                EstadoCampanha: new(x, 626 * e, largura, 62 * e));
+                EstadoCampanha: new(x, 626 * e, largura, 62 * e),
+                CampoNome: new(48 * e, 470 * e, 300 * e, 46 * e));
         }
     }
 
@@ -705,8 +719,20 @@ public static class EditorOnlineRaylib
         if (t.Sala != null) DesenharSala(t.Sala, l);
         else if (t.Campanha != null) DesenharCampanha(t, t.Campanha, l);
         else DesenharAbas(t, l);
+        if (t.Sala == null && t.Campanha == null) DesenharNome(t, l);
         if (t.Sala == null) BotaoSecundario(l.Voltar, "VOLTAR", false);
         EndDrawing();
+    }
+
+    /// <summary>T18.8: SEU NOME, na coluna da esquerda (aparece no painel do servidor).</summary>
+    private static void DesenharNome(Tela t, Layout l)
+    {
+        bool foco = t.Foco == FocoOnline.Nome;
+        Texto("SEU NOME (APARECE NO PAINEL)", (int)l.CampoNome.X, (int)l.CampoNome.Y - E(26), E(16), Cinza);
+        DrawRectangleRec(l.CampoNome, CaixaClara);
+        DrawRectangleLinesEx(l.CampoNome, Math.Max(1, E(foco ? 3 : 1)), foco ? Laranja : Borda);
+        string texto = t.Nome.Length > 0 ? t.Nome + (foco ? "_" : "") : (foco ? "_" : "Jogador");
+        Texto(texto, (int)l.CampoNome.X + E(12), (int)l.CampoNome.Y + E(12), E(20), t.Nome.Length > 0 ? Valor : new Color(108, 115, 121, 255));
     }
 
     private static void DesenharCodigo(Rectangle campo, string codigo, bool foco, int tamanho)

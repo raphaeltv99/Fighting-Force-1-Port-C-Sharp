@@ -6,8 +6,18 @@ namespace FF1.Rede;
 /// <summary>Tudo que precisa ser igual nos dois lados para a simulação dar a mesma RAM.</summary>
 /// <param name="Programa">Versão do programa (o commit do código); jogos de versões diferentes podem divergir.</param>
 /// <param name="Jogo">SHA-256 (hex) do GAME.EXE lido do disco do jogador.</param>
-public sealed record Identidade(int Protocolo, string Programa, string Jogo)
+/// <param name="Nome">Fase 18: o nome que o jogador escreveu no launcher (opcional), só para o painel do servidor.
+/// Não entra na conferência de compatibilidade.</param>
+public sealed record Identidade(int Protocolo, string Programa, string Jogo, string? Nome = null)
 {
+    /// <summary>Nome limpo para guardar e mostrar: sem controles, no máximo 24 caracteres; vazio vira "Jogador".</summary>
+    public static string NomeExibido(string? nome)
+    {
+        string limpo = new string((nome ?? "").Where(c => !char.IsControl(c) && c != '<' && c != '>').ToArray()).Trim();
+        if (limpo.Length > 24) limpo = limpo[..24].Trim();
+        return limpo.Length == 0 ? "Jogador" : limpo;
+    }
+
     /// <summary>Em português, o que impede os dois de jogarem juntos; null se forem compatíveis.</summary>
     public string? Incompatibilidade(Identidade outra)
     {

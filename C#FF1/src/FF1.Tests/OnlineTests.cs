@@ -394,8 +394,17 @@ public class OnlineTests
         fluxo.RestaurarServidor();
         Assert.That(config.Servidor, Is.EqualTo(Protocolo.EnderecoPadrao));
 
+        // T18.8: SEU NOME (aparece no painel do servidor), com espaço e acento, no máximo 24.
+        fluxo.Focar(FocoOnline.Nome);
+        foreach (char c in "Alana Mc'Grath") fluxo.Teclar(c);
+        fluxo.Apagar();
+        Assert.That(config.Nome, Is.EqualTo("Alana Mc'Grat"));
+        fluxo.Colar(new string('é', 40));
+        Assert.That(config.Nome, Has.Length.EqualTo(ConfiguracaoOnline.TamanhoMaximoNome));
+        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4QXYZ"), "digitar o nome não mexe no código");
+
         // A navegação dá a volta.
-        fluxo.Focar(FocoOnline.Testar);
+        fluxo.Focar(FocoOnline.Nome);
         fluxo.Mover(1);
         Assert.That(fluxo.Foco, Is.EqualTo(FocoOnline.Abas));
         Assert.That(fluxo.Voltar(), Is.True);

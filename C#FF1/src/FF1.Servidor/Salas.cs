@@ -43,8 +43,14 @@ public sealed class Conexao(WebSocket socket, string ip)
     }
 }
 
-public sealed class Sala(string codigo, ModoSala modo, Identidade identidade, Conexao criador, byte[]? cartao)
+public sealed class Sala(string codigo, ModoSala modo, Identidade identidade, Conexao criador, byte[]? cartao, InfoSave? saveInicial = null)
 {
+    /// <summary>T18.8 (painel): identidade de quem entrou, hora do pareamento, último quadro conferido e saves gravados.</summary>
+    public Identidade? Identidade2 { get; set; }
+    public DateTime? PareadaEm { get; set; }
+    public long UltimoQuadro { get; set; }
+    public int SavesGravados { get; set; }
+    public InfoSave? SaveInicial { get; } = saveInicial;
     public string Codigo { get; } = codigo;
     public ModoSala Modo { get; } = modo;
     public Identidade Identidade { get; } = identidade;
@@ -60,8 +66,11 @@ public sealed class Sala(string codigo, ModoSala modo, Identidade identidade, Co
     public Conexao? Outro(Conexao c) => ReferenceEquals(c, Jogador1) ? Jogador2 : Jogador1;
 }
 
-public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ArmazemCampanhas campanhas, ILogger<GerenciadorSalas> log)
+public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ArmazemCampanhas campanhas, RegistroPartidas partidas, ILogger<GerenciadorSalas> log)
 {
+    /// <summary>T18.8: as salas de agora, para o painel.</summary>
+    public IReadOnlyList<Sala> Abertas => _salas.Values.Where(s => !s.Encerrada).OrderBy(s => s.CriadaEm).ToList();
+
     private readonly ConcurrentDictionary<string, Sala> _salas = new();
     private readonly object _trava = new();
     private readonly LimitePorIp _codigosErrados = new(configuracao.TentativasErradasPorIp, configuracao.JanelaTentativas);
@@ -150,6 +159,7 @@ public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ArmazemC
         byte[]? cartao = null;
         if (pedido.Save != null && (cartao = campanhas.LerSave(codigo, pedido.Save)) == null)
             return new Erro(CodigoErro.SaveInvalido, "Esse save não existe mais na campanha.");
+        InfoSave? saveInicial = pedido.Save == null ? null : campanhas.Ler(codigo)?.Saves.FirstOrDefault(s => s.Id == pedido.Save);
         lock (_trava)
         {
             if (_salas.TryGetValue(codigo, out Sala? aberta) && !aberta.Encerrada)
@@ -160,7 +170,7 @@ public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ArmazemC
                 return new Erro(CodigoErro.ServidorCheio, "O servidor está cheio agora. Tente de novo em alguns minutos.");
             if (_salas.Values.Count(s => s.Jogador1.Ip == conexao.Ip || s.Jogador2?.Ip == conexao.Ip) >= configuracao.MaxSalasPorIp)
                 return new Erro(CodigoErro.Limite, "Muitas salas abertas a partir desta conexão.");
-            var sala = new Sala(codigo, pedido.Modo, pedido.Identidade, conexao, cartao);
+            var sala = new Sala(codigo, pedido.Modo, pedido.Identidade, conexao, cartao, saveInicial);
             _salas[codigo] = sala;
             conexao.Sala = sala;
             conexao.Jogador = 1;
@@ -188,6 +198,8 @@ public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ArmazemC
             if (diferenca != null)
                 return new Erro(CodigoErro.Incompativel, diferenca);
             sala.Jogador2 = conexao;
+            sala.Identidade2 = pedido.Identidade;
+            sala.PareadaEm = DateTime.UtcNow;
             conexao.Sala = sala;
             conexao.Jogador = 2;
         }
@@ -214,6 +226,7 @@ public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ArmazemC
             case HashQuadro h:
                 long? divergencia;
                 lock (sala.Hashes) divergencia = sala.Hashes.Receber(conexao.Jogador, h.Quadro, h.Valor);
+                if (h.Quadro > sala.UltimoQuadro) sala.UltimoQuadro = h.Quadro;
                 if (divergencia is long quadro)
                 {
                     log.LogWarning("Sala {Codigo}: dessincronia no quadro {Quadro}", sala.Codigo, quadro);
@@ -254,6 +267,7 @@ public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ArmazemC
             return;
         }
         InfoSave info = campanhas.Guardar(sala.Codigo, p1.Dados!, "partida", Agora());
+        sala.SavesGravados++;
         log.LogInformation("Sala {Codigo}: save da partida guardado ({Id})", sala.Codigo, info.Id);
         await sala.Jogador1.Enviar(new SaveGuardado(info)).ConfigureAwait(false);
         if (sala.Jogador2 != null) await sala.Jogador2.Enviar(new SaveGuardado(info)).ConfigureAwait(false);
@@ -298,5 +312,9 @@ public sealed class GerenciadorSalas(ConfiguracaoServidor configuracao, ArmazemC
             _salas.TryRemove(new KeyValuePair<string, Sala>(sala.Codigo, sala));
         }
         log.LogInformation("Sala {Codigo} encerrada: {Motivo}", sala.Codigo, motivo);
+        if (sala.PareadaEm is DateTime inicio)
+            partidas.Registrar(new Partida(sala.Codigo, inicio, DateTime.UtcNow, Identidade.NomeExibido(sala.Identidade.Nome),
+                Identidade.NomeExibido(sala.Identidade2?.Nome), sala.Identidade.Programa, sala.UltimoQuadro,
+                sala.SaveInicial?.Fase, sala.SavesGravados, motivo));
     }
 }

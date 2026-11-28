@@ -29,6 +29,8 @@ public sealed class ConfiguracaoServidor
     public TimeSpan JanelaTentativas { get; set; } = TimeSpan.FromMinutes(10);
     /// <summary>Campanhas novas por IP em 24 horas.</summary>
     public int CampanhasNovasPorIpPorDia { get; set; } = 20;
+    /// <summary>T18.8: senha do painel /painel (Servidor__SenhaPainel no Coolify). Vazia: o painel não existe.</summary>
+    public string SenhaPainel { get; set; } = string.Empty;
     /// <summary>De quanto em quanto tempo a limpeza dos saves vencidos roda.</summary>
     public TimeSpan IntervaloLimpeza { get; set; } = TimeSpan.FromHours(24);
 }

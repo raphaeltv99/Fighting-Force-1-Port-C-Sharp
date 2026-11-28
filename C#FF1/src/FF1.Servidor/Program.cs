@@ -24,6 +24,7 @@ public static class ServidorFf1
         ajustar?.Invoke(configuracao);
         builder.Services.AddSingleton(configuracao);
         builder.Services.AddSingleton<ArmazemCampanhas>();
+        builder.Services.AddSingleton<RegistroPartidas>();
         builder.Services.AddSingleton<GerenciadorSalas>();
         builder.Services.AddHostedService<FaxinaSalas>();
 
@@ -39,6 +40,8 @@ public static class ServidorFf1
             emJogo = salas.SalasEmJogo,
             campanhas = campanhas.Quantidade,
         }));
+
+        PainelServidor.Mapear(app);
 
         app.Map(Protocolo.CaminhoSala, async (HttpContext http, GerenciadorSalas salas, ConfiguracaoServidor cfg, ILogger<GerenciadorSalas> log) =>
         {
@@ -137,7 +140,7 @@ public static class ServidorFf1
 
 /// <summary>A cada poucos segundos fecha as salas que expiraram sem o segundo jogador; uma vez por dia (e logo que o
 /// servidor sobe) apaga os saves das campanhas sem partidas há 6 meses.</summary>
-public sealed class FaxinaSalas(GerenciadorSalas salas, ArmazemCampanhas campanhas, ConfiguracaoServidor cfg) : BackgroundService
+public sealed class FaxinaSalas(GerenciadorSalas salas, ArmazemCampanhas campanhas, RegistroPartidas partidas, ConfiguracaoServidor cfg) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -152,6 +155,7 @@ public sealed class FaxinaSalas(GerenciadorSalas salas, ArmazemCampanhas campanh
             {
                 ultimaLimpeza = DateTime.UtcNow;
                 campanhas.Limpar(salas.Agora());
+                partidas.Limpar(salas.Agora());
             }
         }
     }

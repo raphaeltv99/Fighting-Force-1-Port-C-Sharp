@@ -404,6 +404,76 @@ public class ServidorTests
     }
 
     [Test]
+    public async Task Painel_so_existe_com_senha_e_mostra_a_sala_ao_vivo_e_depois_a_partida()
+    {
+        await Subir();
+        using (var semSenha = new HttpClient { BaseAddress = _http })
+            Assert.That((int)(await semSenha.GetAsync("/painel")).StatusCode, Is.EqualTo(404), "sem senha configurada o painel não existe");
+        await _app.StopAsync(); await _app.DisposeAsync();
+        await Subir(c => c.SenhaPainel = "senha-do-teste");
+
+        using var anonimo = new HttpClient { BaseAddress = _http };
+        var pedido = await anonimo.GetAsync("/painel-dados");
+        Assert.That((int)pedido.StatusCode, Is.EqualTo(401));
+        Assert.That(pedido.Headers.WwwAuthenticate.ToString(), Does.Contain("Basic"));
+        using var errado = new HttpClient { BaseAddress = _http };
+        errado.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("admin:errada")));
+        Assert.That((int)(await errado.GetAsync("/painel")).StatusCode, Is.EqualTo(401));
+
+        using var admin = new HttpClient { BaseAddress = _http };
+        admin.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("admin:senha-do-teste")));
+        string pagina = await admin.GetStringAsync("/painel");
+        Assert.That(pagina, Does.Contain("FIGHTING").And.Contain("/painel-dados"));
+        Assert.That((await admin.GetByteArrayAsync("/painel/barlow-bold.ttf")).Length, Is.GreaterThan(50_000));
+        Assert.That((await admin.GetByteArrayAsync("/painel/fundo.jpg")).Length, Is.GreaterThan(50_000));
+
+        // Uma partida com nomes: aparece ao vivo e, quando acaba, no histórico.
+        await using Cliente a = await Cliente.Conectar(_ws), b = await Cliente.Conectar(_ws);
+        Campanha campanha;
+        await a.Enviar(new AbrirCampanha(null, Id with { Nome = "Alana" }));
+        campanha = await a.Esperar<Campanha>();
+        await a.Enviar(new CriarSala(ModoSala.Classico, Id with { Nome = "Alana" }, campanha.Codigo));
+        await a.Esperar<SalaCriada>();
+        await b.Enviar(new EntrarSala(campanha.Codigo, Id with { Nome = "  Hawk <b>\u0007 " }));
+        await a.Esperar<Pareado>(); await b.Esperar<Pareado>();
+        await a.Enviar(new HashQuadro(300, 1)); await b.Enviar(new HashQuadro(300, 1));
+        await Task.Delay(200);
+
+        JsonElement ao = await admin.GetFromJsonAsync<JsonElement>("/painel-dados");
+        JsonElement sala = ao.GetProperty("salas")[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(sala.GetProperty("codigo").GetString(), Is.EqualTo(CodigoSala.Formatar(campanha.Codigo)));
+            Assert.That(sala.GetProperty("estado").GetString(), Is.EqualTo("jogando"));
+            Assert.That(sala.GetProperty("jogador1").GetString(), Is.EqualTo("Alana"));
+            Assert.That(sala.GetProperty("jogador2").GetString(), Is.EqualTo("Hawk b"), "nome limpo: sem controles nem < >");
+            Assert.That(sala.GetProperty("quadro").GetInt64(), Is.EqualTo(300));
+            Assert.That(ao.GetProperty("totais").GetProperty("emJogo").GetInt32(), Is.EqualTo(1));
+            Assert.That(ao.GetRawText(), Does.Not.Contain("127.0.0.1"), "nenhum IP no painel");
+        });
+
+        await b.DisposeAsync();
+        await a.Esperar<Erro>();
+        await Task.Delay(200);
+        JsonElement depois = await admin.GetFromJsonAsync<JsonElement>("/painel-dados");
+        JsonElement partida = depois.GetProperty("partidas")[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(depois.GetProperty("salas").GetArrayLength(), Is.Zero);
+            Assert.That(partida.GetProperty("jogador1").GetString(), Is.EqualTo("Alana"));
+            Assert.That(partida.GetProperty("motivo").GetString(), Is.EqualTo("um jogador saiu"));
+            Assert.That(depois.GetProperty("campanhas")[0].GetProperty("partidas").GetInt32(), Is.EqualTo(1));
+            Assert.That(File.ReadAllText(Path.Combine(_dados, "partidas.jsonl")), Does.Contain("Alana"));
+        });
+
+        // O histórico some depois de 6 meses, como os saves.
+        RegistroPartidas registro = _app.Services.GetRequiredService<RegistroPartidas>();
+        Assert.That(registro.Limpar(DateTime.UtcNow.AddDays(100)), Is.Zero);
+        Assert.That(registro.Limpar(DateTime.UtcNow.AddDays(200)), Is.EqualTo(1));
+        Assert.That(registro.Todas, Is.Empty);
+    }
+
+    [Test]
     public async Task Limpeza_apaga_os_saves_parados_e_o_codigo_continua_reservado_depois_de_reiniciar()
     {
         await Subir();

@@ -95,6 +95,9 @@ public class RedeTests
             Assert.That(Id.Incompatibilidade(Id with { Protocolo = 99 }), Does.Contain("protocolo"));
             Assert.That(Id.Incompatibilidade(Id with { Programa = "zzz" }), Does.Contain("mesma versão"));
             Assert.That(Id.Incompatibilidade(Id with { Jogo = "BB22" }), Does.Contain("SLUS-00433"));
+            Assert.That(Id.Incompatibilidade(Id with { Nome = "Outro" }), Is.Null, "o nome não entra na compatibilidade");
+            Assert.That(Identidade.NomeExibido(null), Is.EqualTo("Jogador"));
+            Assert.That(Identidade.NomeExibido(new string('x', 40)), Has.Length.EqualTo(24));
         });
     }
 

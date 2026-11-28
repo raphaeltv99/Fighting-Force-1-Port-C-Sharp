@@ -13,4 +13,9 @@
     <ProjectReference Include="..\FF1.Rede\FF1.Rede.csproj" />
   </ItemGroup>
 
+  <!-- T18.8: a página do painel, a fonte Barlow (OFL) e o fundo do launcher vão dentro da DLL. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Painel\**" LogicalName="Painel/%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

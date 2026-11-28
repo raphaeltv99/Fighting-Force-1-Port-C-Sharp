@@ -28,6 +28,7 @@ Jogar online (dois jogadores pela internet)
 -------------------------------------------
 Não precisa configurar IP, porta nem roteador. Os dois precisam deste mesmo pacote e do mesmo disco.
 As salas são clássicas: o jogo como no PlayStation, em 4:3, nos dois PCs.
+O campo SEU NOME (opcional) é o nome que aparece para o administrador do servidor; nenhum outro dado seu é guardado.
 
 1. Quem cria: launcher, ONLINE, aba CRIAR / ABRIR SALA.
    - Primeira vez: CRIAR SALA NOVA. O servidor gera um código de 8 letras (por exemplo K7P2-XM4Q).

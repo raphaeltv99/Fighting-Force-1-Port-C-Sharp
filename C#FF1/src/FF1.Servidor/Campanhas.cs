@@ -54,6 +54,21 @@ public sealed class ArmazemCampanhas
 
     public bool Existe(string codigo) { lock (_trava) return _codigos.Contains(codigo); }
 
+    /// <summary>T18.8: todas as campanhas legíveis, da atividade mais recente para a mais antiga (painel).</summary>
+    public IReadOnlyList<RegistroCampanha> Listar()
+    {
+        var lista = new List<RegistroCampanha>();
+        lock (_trava)
+        {
+            foreach (string codigo in _codigos)
+            {
+                try { if (LerSemTrava(codigo) is RegistroCampanha r) lista.Add(r); }
+                catch (Exception ex) when (ex is IOException or JsonException) { }
+            }
+        }
+        return lista.OrderByDescending(r => r.UltimaAtividade).ToList();
+    }
+
     public DateTime ExpiraEm(RegistroCampanha r) => r.UltimaAtividade + _cfg.VidaSaves;
 
     /// <summary>Gera um código que nunca existiu e cria a campanha vazia.</summary>

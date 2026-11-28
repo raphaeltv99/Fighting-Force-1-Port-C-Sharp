@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fighting Force — Painel do servidor</title>
+<style>
+  @font-face { font-family: "Barlow"; font-weight: 700; src: url("/painel/barlow-bold.ttf") format("truetype"); }
+  @font-face { font-family: "Barlow"; font-weight: 500; src: url("/painel/barlow-medium.ttf") format("truetype"); }
+  :root {
+    --fundo: #08090b; --coluna: #131619; --caixa: #191d20; --caixa-clara: #24292e; --borda: #3a4046;
+    --vermelho: #bf301f; --vermelho-claro: #d64028; --laranja: #f2692f; --ambar: #ffc275; --amarelo: #f2b705;
+    --texto: #eef1f3; --cinza: #aab0b6; --verde: #46be5a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto); font-family: "Barlow", "Segoe UI", sans-serif; font-weight: 500; }
+  a { color: var(--ambar); }
+
+  /* Topo: o fundo do launcher (viaduto, chuva, os quatro lutadores) com a marca do jogo. */
+  header {
+    position: relative; min-height: 260px; padding: 36px 48px 28px;
+    background: linear-gradient(90deg, rgba(8,9,11,.96) 0%, rgba(8,9,11,.82) 38%, rgba(8,9,11,.25) 75%, rgba(8,9,11,.55) 100%),
+                url("/painel/fundo.jpg") center 62% / cover no-repeat;
+    border-bottom: 6px solid var(--vermelho);
+  }
+  header::after { /* faixa de perigo amarela e preta, como as barreiras da fase */
+    content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 12px;
+    background: repeating-linear-gradient(-45deg, var(--amarelo) 0 14px, #111 14px 28px); opacity: .85;
+  }
+  .marca { font-weight: 700; line-height: .9; text-transform: uppercase; letter-spacing: .01em; }
+  .marca .l1 { font-size: 44px; display: block; }
+  .marca .l2 { font-size: 64px; display: block; color: #dc3a22; }
+  .sub { margin-top: 14px; padding-top: 10px; border-top: 3px solid #e05b2b; display: inline-block;
+         color: #b9c0c6; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; }
+  .ao-vivo { position: absolute; top: 34px; right: 48px; display: flex; align-items: center; gap: 10px;
+             font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: #d0d6da; }
+  .ponto { width: 11px; height: 11px; border-radius: 50%; background: var(--laranja); box-shadow: 0 0 0 0 rgba(242,105,47,.7);
+           animation: pulso 1.6s infinite; }
+  .ponto.parado { background: var(--vermelho); animation: none; }
+  @keyframes pulso { 70% { box-shadow: 0 0 0 10px rgba(242,105,47,0); } 100% { box-shadow: 0 0 0 0 rgba(242,105,47,0); } }
+  @media (prefers-reduced-motion: reduce) { .ponto { animation: none; } }
+
+  main { padding: 44px 48px 64px; max-width: 1500px; }
+  h2 { font-weight: 700; text-transform: uppercase; font-size: 24px; letter-spacing: .04em; margin: 44px 0 14px;
+       display: flex; align-items: baseline; gap: 14px; }
+  h2::before { content: ""; width: 6px; height: 22px; background: var(--vermelho-claro); align-self: center; }
+  h2 small { font-size: 14px; color: var(--cinza); font-weight: 500; letter-spacing: .08em; }
+
+  /* Números grandes */
+  .placar { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .numero { background: var(--caixa); border-left: 5px solid var(--laranja); padding: 16px 18px 14px; }
+  .numero b { display: block; font-size: 42px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .numero span { display: block; margin-top: 8px; font-size: 13px; color: var(--cinza); text-transform: uppercase; letter-spacing: .1em; }
+  .numero.alerta { border-left-color: var(--vermelho); }
+  .numero.alerta b { color: #ff826e; }
+
+  /* Salas de agora: cartões no formato de tela de luta */
+  .salas { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+  .sala { background: var(--caixa); border: 1px solid var(--borda); position: relative; overflow: hidden; }
+  .sala .topo { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px;
+                background: var(--caixa-clara); }
+  .codigo { font-weight: 700; font-size: 26px; letter-spacing: .06em; }
+  .selo { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 5px 10px; }
+  .selo.jogando { background: var(--vermelho-claro); color: #fff; }
+  .selo.esperando { background: transparent; color: var(--ambar); border: 1px solid var(--ambar); }
+  .luta { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 18px 18px 8px; gap: 12px; }
+  .jogador { font-weight: 700; font-size: 22px; text-transform: uppercase; overflow-wrap: anywhere; }
+  .jogador small { display: block; font-size: 12px; color: var(--cinza); letter-spacing: .14em; font-weight: 500; }
+  .jogador.p2 { text-align: right; }
+  .jogador.vazio { color: #6c7379; }
+  .vs { font-weight: 700; font-size: 30px; color: var(--laranja); font-style: italic; }
+  .detalhes { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 6px 18px 16px; color: var(--cinza); font-size: 14px; }
+  .detalhes b { color: var(--texto); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .vazia { background: var(--caixa); padding: 22px; color: var(--cinza); border-left: 5px solid var(--borda); }
+
+  /* Tabelas */
+  .tabela { overflow-x: auto; background: var(--caixa); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: left; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--cinza);
+       padding: 12px 14px; background: var(--coluna); white-space: nowrap; }
+  td { padding: 11px 14px; border-top: 1px solid #23282c; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tr:hover td { background: #1f2428; }
+  td.codigo-td { font-weight: 700; letter-spacing: .05em; }
+  td.nomes { white-space: normal; }
+  .problema { color: #ff826e; }
+  .ok { color: var(--cinza); }
+  .expira-logo { color: var(--ambar); }
+  .expirou { color: #6c7379; }
+
+  /* Partidas por dia */
+  .grafico { background: var(--caixa); padding: 18px 18px 10px; }
+  .barras { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; height: 150px; }
+  .barra { background: linear-gradient(180deg, var(--laranja), var(--vermelho)); min-height: 2px; position: relative; }
+  .barra span { position: absolute; top: -20px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--texto); }
+  .dias { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; margin-top: 8px; font-size: 11px; color: var(--cinza); text-align: center; }
+  .linha-dupla { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  @media (max-width: 1000px) { .linha-dupla { grid-template-columns: 1fr; } header, main { padding-left: 20px; padding-right: 20px; } .salas { grid-template-columns: 1fr; } }
+  .versoes { background: var(--caixa); padding: 14px 18px; }
+  .versoes div { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #23282c; font-size: 14px; }
+  .versoes div:first-child { border-top: 0; }
+  footer { margin-top: 48px; color: #6c7379; font-size: 13px; }
+  .erro-carga { background: #3a1410; border-left: 5px solid var(--vermelho); padding: 14px 18px; margin-bottom: 18px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="marca"><span class="l1">FIGHTING</span><span class="l2">FORCE</span></div>
+  <div class="sub">Painel do servidor // ff1.signa-app.net</div>
+  <div class="ao-vivo"><span class="ponto" id="ponto"></span><span id="atualizado">conectando…</span></div>
+</header>
+<main>
+  <div class="erro-carga" id="erro">Não foi possível atualizar os dados. Tentando de novo…</div>
+
+  <div class="placar" id="placar"></div>
+
+  <h2>Agora <small id="resumo-agora"></small></h2>
+  <div class="salas" id="salas"></div>
+
+  <div class="linha-dupla">
+    <div>
+      <h2>Partidas por dia <small>últimos 14 dias</small></h2>
+      <div class="grafico"><div class="barras" id="barras"></div><div class="dias" id="dias"></div></div>
+    </div>
+    <div>
+      <h2>Versões <small>últimos 30 dias</small></h2>
+      <div class="versoes" id="versoes"></div>
+    </div>
+  </div>
+
+  <h2>Partidas <small>as 100 mais recentes</small></h2>
+  <div class="tabela"><table>
+    <thead><tr><th>Início</th><th>Sala</th><th>Jogadores</th><th>Duração</th><th>Começou</th><th>Saves</th><th>Último quadro</th><th>Fim</th><th>Versão</th></tr></thead>
+    <tbody id="partidas"></tbody>
+  </table></div>
+
+  <h2>Campanhas <small id="resumo-campanhas"></small></h2>
+  <div class="tabela"><table>
+    <thead><tr><th>Sala</th><th>Jogadores</th><th>Partidas</th><th>Tempo jogado</th><th>Saves</th><th>Última fase salva</th><th>Última atividade</th><th>Saves apagados em</th></tr></thead>
+    <tbody id="campanhas"></tbody>
+  </table></div>
+
+  <footer>Os nomes são os que cada jogador escreveu no launcher. Nenhum IP é guardado; o histórico e os saves são apagados depois de 6 meses sem partidas.
+    Fonte Barlow (<a href="/painel/OFL-Barlow.txt">licença OFL</a>).</footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const dataHora = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const data = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+function el(tag, classe, texto) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (texto !== undefined && texto !== null) e.textContent = String(texto);   // sempre texto: nomes vêm dos jogadores
+  return e;
+}
+function duracao(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), seg = s % 60;
+  return h > 0 ? `${h}h ${String(m).padStart(2, "0")}min` : `${m}:${String(seg).padStart(2, "0")}`;
+}
+function fase(f) { return f === null || f === undefined ? "do início" : `fase ${f}`; }
+function linha(celulas) {
+  const tr = document.createElement("tr");
+  for (const [texto, classe] of celulas) tr.appendChild(el("td", classe, texto));
+  return tr;
+}
+
+function desenhar(d) {
+  const t = d.totais;
+  const placar = $("placar");
+  placar.replaceChildren(...[
+    [t.emJogo, "partidas agora"], [t.salasEsperando, "salas esperando"], [t.partidas, "partidas no total"],
+    [t.horasJogadas.toLocaleString("pt-BR"), "horas jogadas"], [t.campanhas, "campanhas"], [t.savesGravados, "saves gravados"],
+    [t.dessincronias, "dessincronias", t.dessincronias > 0],
+  ].map(([n, rotulo, alerta]) => { const c = el("div", "numero" + (alerta ? " alerta" : "")); c.append(el("b", null, n), el("span", null, rotulo)); return c; }));
+
+  $("resumo-agora").textContent = `${t.emJogo} em jogo · ${t.salasEsperando} esperando`;
+  const salas = $("salas");
+  if (d.salas.length === 0) salas.replaceChildren(el("div", "vazia", "Nenhuma sala aberta agora."));
+  else salas.replaceChildren(...d.salas.map(s => {
+    const c = el("div", "sala");
+    const topo = el("div", "topo");
+    topo.append(el("span", "codigo", s.codigo), el("span", "selo " + s.estado, s.estado === "jogando" ? "em jogo" : "esperando"));
+    const luta = el("div", "luta");
+    const p1 = el("div", "jogador"); p1.append(el("small", null, "Jogador 1"), document.createTextNode(s.jogador1));
+    const p2 = el("div", "jogador p2" + (s.jogador2 ? "" : " vazio")); p2.append(el("small", null, "Jogador 2"), document.createTextNode(s.jogador2 || "aguardando…"));
+    luta.append(p1, el("div", "vs", "VS"), p2);
+    const det = el("div", "detalhes");
+    const item = (rotulo, valor) => { const sp = el("span", null, rotulo + " "); sp.append(el("b", null, valor)); return sp; };
+    det.append(item(s.estado === "jogando" ? "jogando há" : "esperando há", duracao(s.segundos)), item("começou", fase(s.faseInicial)));
+    if (s.estado === "jogando") det.append(item("quadro", s.quadro.toLocaleString("pt-BR")), item("saves", s.saves));
+    c.append(topo, luta, det);
+    return c;
+  }));
+
+  const max = Math.max(1, ...d.porDia.map(x => x.partidas));
+  $("barras").replaceChildren(...d.porDia.map(x => {
+    const b = el("div", "barra"); b.style.height = (x.partidas / max * 100) + "%";
+    b.title = `${x.partidas} partida(s), ${x.minutos} min`;
+    if (x.partidas > 0) b.append(el("span", null, x.partidas));
+    return b;
+  }));
+  $("dias").replaceChildren(...d.porDia.map(x => el("div", null, x.dia.slice(8, 10) + "/" + x.dia.slice(5, 7))));
+
+  const versoes = $("versoes");
+  versoes.replaceChildren(...(d.versoes.length ? d.versoes.map(v => { const r = el("div"); r.append(el("span", null, v.versao.split("+")[1]?.slice(0, 7) || v.versao), el("b", null, v.partidas)); return r; })
+    : [el("div", null, "Sem partidas no período.")]));
+
+  $("partidas").replaceChildren(...(d.partidas.length ? d.partidas.map(p => linha([
+    [dataHora.format(new Date(p.inicio)), null], [p.codigo, "codigo-td"], [`${p.jogador1} × ${p.jogador2}`, "nomes"],
+    [duracao(p.segundos), null], [fase(p.faseInicial), null], [p.saves, null], [p.quadro.toLocaleString("pt-BR"), null],
+    [p.motivo, p.problema ? "problema" : "ok"], [p.versao.split("+")[1]?.slice(0, 7) || p.versao, "ok"],
+  ])) : [linha([["Nenhuma partida ainda.", "ok"]])]));
+
+  $("resumo-campanhas").textContent = `${d.campanhas.length} no total`;
+  const agora = new Date(d.agora);
+  $("campanhas").replaceChildren(...(d.campanhas.length ? d.campanhas.map(c => {
+    const expira = new Date(c.expiraEm);
+    const logo = (expira - agora) < 30 * 864e5;
+    return linha([
+      [c.codigo, "codigo-td"], [c.jogadores.length ? c.jogadores.join(", ") : "—", "nomes"], [c.partidas, null],
+      [duracao(c.segundosJogados), null], [c.saves, null], [c.ultimaFase === null ? "—" : `fase ${c.ultimaFase}`, null],
+      [dataHora.format(new Date(c.ultimaAtividade)), null],
+      [c.expirou ? "apagados" : (c.saves ? data.format(expira) : "—"), c.expirou ? "expirou" : (logo && c.saves ? "expira-logo" : "ok")],
+    ]);
+  }) : [linha([["Nenhuma campanha ainda.", "ok"]])]));
+
+  $("atualizado").textContent = "ao vivo · " + new Date().toLocaleTimeString("pt-BR");
+}
+
+async function atualizar() {
+  try {
+    // location.origin não leva usuário e senha (o fetch recusa URLs com credenciais embutidas).
+    const r = await fetch(location.origin + "/painel-dados", { cache: "no-store", credentials: "same-origin" });
+    if (!r.ok) throw new Error(r.status);
+    desenhar(await r.json());
+    $("erro").style.display = "none";
+    $("ponto").classList.remove("parado");
+  } catch {
+    $("erro").style.display = "block";
+    $("ponto").classList.add("parado");
+    $("atualizado").textContent = "sem conexão";
+  }
+}
+atualizar();
+setInterval(atualizar, 5000);
+</script>
+</body>
+</html>

@@ -117,6 +117,10 @@ Investigar em `referencia/GAME` como o save restaura a quantidade de jogadores (
 - `gerar_pacote.ps1 -ApenasConferir`;
 - `/saude` com o protocolo novo.
 
+### T18.8 Painel do servidor (pedido do usuário, antes da T18.7)
+`/painel` com senha (variável `Servidor__SenhaPainel` no Coolify, definida pelo usuário): salas de agora, histórico de partidas, campanhas e números, com o visual do jogo. "Quem jogou" vem do campo SEU NOME do launcher; nenhum IP é guardado; o histórico é apagado depois de 6 meses.
+**Verificação:** `ServidorTests` do painel e o painel aberto no navegador com um servidor local e uma partida real.
+
 ### Depois desta fase
 - Tela preta numa fase, informada pelo usuário: fica para depois, com uma gravação dele.
 - T14.6: teste real pela internet.
