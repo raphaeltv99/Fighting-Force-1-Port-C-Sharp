@@ -155,6 +155,39 @@ public class PsyQCartaoTests
             Assert.That(PsyQ.TestEvent(eventos[i]), Is.EqualTo(especificacoes[i] == esperado ? 1 : 0));
     }
 
+    [Test]
+    public void Save_do_jogo_cria_so_com_FCREAT_e_reabre_para_gravar()
+    {
+        // Sequência de FUN_8006b22c: open((1 << 16) | 0x200) cria o bloco, close, open(2) e write de 0x2000.
+        const uint nomeEndereco = 0x80110000;
+        const uint dados = 0x80112000;
+        string nome = "T13S" + Guid.NewGuid().ToString("N").Substring(0, 12);
+        string caminho = Path.Combine(AppContext.BaseDirectory, "saves", "bu00", nome);
+        try
+        {
+            EscreverTexto(nomeEndereco, "bu00:" + nome);
+            int fd = PsyQ.open(nomeEndereco, (1 << 16) | 0x200);
+            Assert.That(fd, Is.GreaterThanOrEqualTo(0));
+            Assert.That(new FileInfo(caminho).Length, Is.EqualTo(8192));
+            Assert.That(PsyQ.close(fd), Is.EqualTo(fd));
+
+            for (int i = 0; i < 0x2000; i++)
+                Mem.W8(dados + (uint)i, (uint)(i * 7));
+            fd = PsyQ.open(nomeEndereco, 2);
+            Assert.That(fd, Is.GreaterThanOrEqualTo(0));
+            Assert.That(PsyQ.write(fd, dados, 0x2000), Is.EqualTo(0x2000));
+            Assert.That(PsyQ.close(fd), Is.EqualTo(fd));
+            byte[] gravado = File.ReadAllBytes(caminho);
+            Assert.That(gravado.Length, Is.EqualTo(0x2000));
+            Assert.That(gravado[0x1234], Is.EqualTo(unchecked((byte)(0x1234 * 7))));
+        }
+        finally
+        {
+            if (File.Exists(caminho))
+                File.Delete(caminho);
+        }
+    }
+
     private static void EscreverTexto(uint destino, string texto)
     {
         byte[] dados = Encoding.ASCII.GetBytes(texto);

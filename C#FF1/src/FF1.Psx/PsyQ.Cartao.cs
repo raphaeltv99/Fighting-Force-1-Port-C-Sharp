@@ -26,15 +26,16 @@ public static partial class PsyQ
         bool criar = (modo & 0x200) != 0;
         bool leitura = (modo & 1) != 0;
         bool escrita = (modo & 2) != 0;
-        if (!leitura && !escrita)
-            throw new ArgumentOutOfRangeException(nameof(modo), "open requer leitura e/ou escrita.");
+        // FUN_8006b22c cria o save com open(nome, (blocos << 16) | 0x200), só com FCREAT, fecha e reabre com 2.
+        if (!leitura && !escrita && !criar)
+            throw new ArgumentOutOfRangeException(nameof(modo), "open requer leitura, escrita ou criação.");
 
         int blocos = modo >> 16;
         if (criar && blocos < 0)
             throw new ArgumentOutOfRangeException(nameof(modo), "Quantidade de blocos inválida.");
 
         FileAccess acesso = leitura && escrita ? FileAccess.ReadWrite
-            : leitura ? FileAccess.Read : FileAccess.Write;
+            : leitura ? FileAccess.Read : FileAccess.Write;   // só criação: grava o arquivo vazio do tamanho pedido
         string caminho = CaminhoArquivo(dispositivo, arquivo);
         if (criar)
             Directory.CreateDirectory(Path.GetDirectoryName(caminho)!);
