@@ -27,17 +27,36 @@ Como jogar
 Jogar online (dois jogadores pela internet)
 -------------------------------------------
 Não precisa configurar IP, porta nem roteador. Os dois precisam deste mesmo pacote e do mesmo disco.
-1. Quem cria: launcher, ONLINE, aba CRIAR SALA. Escolha o modo e clique em CRIAR SALA.
-   - CLASSICO: o jogo como no PlayStation.
-   - MODIFICADO: widescreen 16:9 ligado nos dois.
-   Aparece um código de 5 letras (C copia) e quanto tempo falta para a sala expirar (10 minutos).
-   Passe o código para o outro jogador.
-2. Quem entra: launcher, ONLINE, aba ENTRAR NA SALA. Digite (ou cole com CTRL+V) o código e clique em
-   ENTRAR.
-3. O jogo abre nos dois PCs. Quem criou é o jogador 1 e quem entrou é o jogador 2 (aperte START para
-   entrar na partida). Cada um usa o próprio teclado ou gamepad, o do jogador 1 da seção CONTROLES.
+As salas são clássicas: o jogo como no PlayStation, em 4:3, nos dois PCs.
+
+1. Quem cria: launcher, ONLINE, aba CRIAR / ABRIR SALA.
+   - Primeira vez: CRIAR SALA NOVA. O servidor gera um código de 8 letras (por exemplo K7P2-XM4Q).
+     Guarde esse código: ele é a "chave" da sala e dos saves dela.
+   - Já tem uma sala: digite o código e clique em ABRIR (ou clique numa das SALAS RECENTES).
+   Abre a lista da sala: COMEÇAR DO INÍCIO e os saves guardados. Escolha um e clique em CRIAR SALA.
+   Passe o código para o outro jogador (C copia). A sala fecha em 10 minutos se ninguém conectar.
+2. Quem entra: launcher, ONLINE, aba CONECTAR. Digite (ou cole com CTRL+V) o mesmo código e clique em
+   CONECTAR. Quem conecta não precisa escolher nada.
+3. O jogo abre nos dois PCs. Quem criou é o jogador 1 e quem conectou é o jogador 2. Cada um usa o
+   próprio teclado ou gamepad, o do jogador 1 da seção CONTROLES. Com um save escolhido, os dois começam
+   com ele no cartão de memória: carregue pelo menu do jogo (OPTIONS, LOAD MEMORY CARD DATA).
+
+Saves da sala
+- Quando o jogo oferece salvar no cartão durante a partida online, o save vai para o servidor, guardado
+  na sala (aparece "Save guardado na sala" na tela). Ficam os 10 mais recentes.
+- Com o código, a sala abre de qualquer PC, por qualquer um dos dois.
+- ENVIAR SAVE DESTE PC (E): manda para a sala o save do cartão 1 do seu perfil (o de jogar sozinho).
+  Um save de quem jogou sozinho começa a partida com 1 jogador.
+- BAIXAR CÓPIA (B): grava o save escolhido no perfil Online-CODIGO deste PC (seção SAVES), como reserva.
+- Os saves de uma sala são apagados depois de 6 meses sem nenhuma partida nela; o launcher avisa no
+  último mês. Jogar uma partida renova o prazo.
+- Todo código criado, aberto ou conectado fica anotado em salas.txt, na pasta de configuração
+  (%LOCALAPPDATA%\FightingForce1). O jogo nunca apaga esse arquivo; dá para escrever um apelido no fim
+  de cada linha.
+- Quem tiver o código pode abrir a sala e salvar nela: passe o código só para quem joga com você.
+
 - Resolução, filtros, 60 FPS e texturas HD ficam à escolha de cada um.
-- Os saves e os save states ficam desligados na partida online (os dois começam com cartões vazios).
+- Os save states ficam desligados na partida online.
 - Se a internet de alguém travar, o jogo espera e mostra "Aguardando o outro jogador". Fechar a janela
   encerra a partida para os dois; o launcher mostra o motivo.
 

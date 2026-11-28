@@ -39,6 +39,15 @@ public static class IdentidadeLocal
         return new(Protocolo.Versao, VersaoPrograma, Convert.ToHexString(SHA256.HashData(dados)));
     }
 
+    /// <summary>Só o GAME.EXE (para os nomes das fases na lista de saves).</summary>
+    public static byte[] LerGameExe(string? disco, string pastaDados)
+    {
+        if (string.IsNullOrEmpty(disco) && string.IsNullOrEmpty(pastaDados))
+            throw new DiscoNaoSuportadoException("Escolha a imagem do disco na seção DISCO.");
+        using ImagemCd imagem = !string.IsNullOrEmpty(disco) ? ImagemCd.AbrirImagem(disco) : new ImagemCd(Path.Combine(pastaDados, "DISC01.bin"));
+        return DiscoJogo.LerGameExe(imagem);
+    }
+
     /// <summary>Lê o GAME.EXE da imagem escolhida (ou da pasta de desenvolvimento) e monta a identidade.</summary>
     public static Identidade Calcular(string? disco, string pastaDados)
     {

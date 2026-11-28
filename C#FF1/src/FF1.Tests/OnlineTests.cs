@@ -366,35 +366,23 @@ public class OnlineTests
     {
         var config = new ConfiguracaoOnline();
         using var fluxo = new FluxoOnline(config, () => Id);
-        Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Criar));
+        Assert.That((fluxo.Aba, fluxo.Etapa, fluxo.Modo), Is.EqualTo((AbaOnline.Criar, EtapaOnline.Inicio, ModoSala.Classico)));
 
-        // Na aba CRIAR, letras não viram código; o modo é fixo (CLÁSSICO, Fase 18) e o quadro do modo não recebe foco.
-        fluxo.Teclar('K');
-        Assert.That(fluxo.Codigo, Is.Empty);
-        fluxo.Focar(FocoOnline.Abas);
-        fluxo.Mover(1);
-        Assert.That(fluxo.Foco, Is.EqualTo(FocoOnline.Botao));
-        fluxo.Alternar(1);
-        Assert.That(fluxo.Modo, Is.EqualTo(ModoSala.Classico));
-
-        // Nas abas, esquerda/direita troca de aba.
-        fluxo.Focar(FocoOnline.Abas);
-        fluxo.Alternar(1);
-        Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Entrar));
+        // Na aba CRIAR / ABRIR o código também é digitado (para abrir uma sala existente).
         foreach (char c in "k0o7m1L4qXYZW") fluxo.Teclar(c);
-        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4QXYZ"));
-        Assert.That(fluxo.Foco, Is.EqualTo(FocoOnline.Botao), "código completo leva ao botão ENTRAR");
+        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4QXYZ"), "sem 0/O/1/I/L e no máximo 8");
+        Assert.That(fluxo.Foco, Is.EqualTo(FocoOnline.Opcao), "na aba CRIAR, ENTER no código abre a sala");
         fluxo.Apagar();
         Assert.That(fluxo.Codigo, Is.EqualTo("K7M4QXY"));
-        fluxo.Entrar();
-        Assert.That(fluxo.EstadoErro, Is.True);
-        Assert.That(fluxo.Preparacao, Is.Null);
+        fluxo.AbrirExistente();
+        Assert.That((fluxo.EstadoErro, fluxo.Ocupado), Is.EqualTo((true, false)), "código incompleto não vai ao servidor");
 
-        // Colar um código leva para a aba ENTRAR, de qualquer lugar.
-        fluxo.TrocarAba(AbaOnline.Criar);
-        fluxo.Colar(" k7m4-qxyz ");
+        // Nas abas, esquerda/direita troca de aba; na CONECTAR o código completo leva ao botão.
+        fluxo.Focar(FocoOnline.Abas);
+        fluxo.Alternar(1);
         Assert.That(fluxo.Aba, Is.EqualTo(AbaOnline.Entrar));
-        Assert.That(fluxo.Codigo, Is.EqualTo("K7M4QXYZ"));
+        fluxo.Colar(" k7m4-qxyz ");
+        Assert.That((fluxo.Codigo, fluxo.Foco), Is.EqualTo(("K7M4QXYZ", FocoOnline.Botao)));
 
         // Servidor: digitar, colar, inválido, DELETE volta ao padrão.
         fluxo.Focar(FocoOnline.Servidor);
@@ -413,50 +401,127 @@ public class OnlineTests
         Assert.That(fluxo.Voltar(), Is.True);
     }
 
-    [Test]
-    public async Task Fluxo_da_tela_cria_entra_e_entrega_as_sessoes()
+    /// <summary>Perfil de saves, salas.txt e nomes de fase de mentira numa pasta do teste.</summary>
+    private ContextoOnlineLocal Local(string nome) =>
+        new(new ConfiguracaoSaves { PastaRaiz = Path.Combine(_dados, nome, "saves") }, Path.Combine(_dados, nome, "salas.txt"),
+            () => Enumerable.Range(0, 26).Select(i => i == 5 ? "HIGH STREET LEVEL" : $"FASE{i} LEVEL").ToArray());
+
+    private static async Task<SessaoOnline?[]> AtePararem(params FluxoOnline[] fluxos)
     {
-        await Subir();
-        var configA = new ConfiguracaoOnline { Servidor = _ws, UltimoModo = ModoSala.Modificado }; // de uma versão anterior
-        var configB = new ConfiguracaoOnline { Servidor = _ws };
-        using var a = new FluxoOnline(configA, () => Id) { PausaAoParear = TimeSpan.Zero };
-        using var b = new FluxoOnline(configB, () => Id) { PausaAoParear = TimeSpan.Zero };
-        a.CriarSala();
-        for (int i = 0; i < 500 && a.Preparacao?.Codigo == null; i++) { a.Atualizar(); await Task.Delay(10); }
-        string codigo = a.Preparacao!.Codigo!;
-        Assert.That(a.Preparacao.Estado, Is.EqualTo(EstadoPreparacao.AguardandoSegundo));
-        // Contador da expiração: o servidor dos testes usa o padrão de 10 minutos.
-        Assert.That(a.Preparacao.TempoRestante, Is.GreaterThan(TimeSpan.FromMinutes(9.5)).And.LessThanOrEqualTo(TimeSpan.FromMinutes(10)));
-        b.TrocarAba(AbaOnline.Entrar);
-        foreach (char c in codigo) b.Teclar(c);
-        b.Confirmar();
-        SessaoOnline? sa = null, sb = null;
-        for (int i = 0; i < 500 && (sa == null || sb == null); i++)
+        var sessoes = new SessaoOnline?[fluxos.Length];
+        for (int i = 0; i < 500 && sessoes.Any(s => s == null); i++)
         {
-            sa ??= a.Atualizar();
-            sb ??= b.Atualizar();
+            for (int j = 0; j < fluxos.Length; j++) sessoes[j] ??= fluxos[j].Atualizar();
             await Task.Delay(10);
         }
-        Assert.That(sa, Is.Not.Null);
-        Assert.That(sb, Is.Not.Null);
-        using (sa) using (sb)
+        return sessoes;
+    }
+
+    [Test]
+    public async Task Fluxo_da_tela_cria_a_sala_lista_os_saves_e_quem_conecta_so_conecta()
+    {
+        await Subir();
+        ContextoOnlineLocal localA = Local("a"), localB = Local("b");
+        var configA = new ConfiguracaoOnline { Servidor = _ws, UltimoModo = ModoSala.Modificado }; // de uma versão anterior
+        var configB = new ConfiguracaoOnline { Servidor = _ws };
+        using var a = new FluxoOnline(configA, () => Id, null, localA) { PausaAoParear = TimeSpan.Zero };
+        using var b = new FluxoOnline(configB, () => Id, null, localB) { PausaAoParear = TimeSpan.Zero };
+
+        // CRIAR SALA NOVA: o servidor gera o código e a lista abre com "Começar do início".
+        a.Focar(FocoOnline.Botao);
+        a.Confirmar();
+        Assert.That(a.EsperarOperacao(TimeSpan.FromSeconds(10)), Is.True);
+        Assert.That(a.Etapa, Is.EqualTo(EtapaOnline.Campanha), a.Estado);
+        string codigo = a.Campanha!.Codigo;
+        Assert.Multiple(() =>
         {
-            // Fase 18: o launcher só cria salas CLÁSSICAS, mesmo com um Modificado salvo antes.
-            Assert.That(sa!.Modo, Is.EqualTo(ModoSala.Classico));
-            Assert.That(sb!.Modo, Is.EqualTo(ModoSala.Classico));
-            Assert.That(configB.UltimoCodigo, Is.EqualTo(codigo));
+            Assert.That(a.Campanha.Nova, Is.True);
+            Assert.That(a.LinhasDaCampanha(), Is.EqualTo(new[] { "COMEÇAR DO INÍCIO" }));
+            Assert.That(a.Estado, Does.Contain(CodigoSala.Formatar(codigo)));
+            Assert.That(File.ReadAllText(localA.ArquivoSalas), Does.Contain(CodigoSala.Formatar(codigo)).And.Contain("criei"));
+        });
+
+        // ENVIAR SAVE DESTE PC: o cartão 1 do perfil vai para a campanha e aparece com o nome da fase.
+        a.EnviarSaveDestePc();
+        Assert.That(a.Estado, Does.Contain("Não há save"), "perfil sem save");
+        Directory.CreateDirectory(Path.GetDirectoryName(localA.CaminhoSaveDoPc)!);
+        File.WriteAllBytes(localA.CaminhoSaveDoPc, SaveDeTeste(5));
+        a.EnviarSaveDestePc();
+        Assert.That(a.EsperarOperacao(TimeSpan.FromSeconds(10)), Is.True);
+        Assert.That(a.LinhasDaCampanha(), Has.Length.EqualTo(2));
+        Assert.That(a.LinhasDaCampanha()[1], Does.StartWith("HIGH STREET").And.Contain("2 JOGADORES").And.Contain("enviado"));
+        Assert.That(a.Selecionado, Is.EqualTo(1));
+
+        // BAIXAR CÓPIA: vai para o perfil Online-CODIGO, cartão 1.
+        a.BaixarCopia();
+        Assert.That(a.EsperarOperacao(TimeSpan.FromSeconds(10)), Is.True);
+        string copia = Path.Combine(localA.Saves.PastaRaiz, "Online-" + codigo, "bu00", ArquivoSave.Nome);
+        Assert.That(File.ReadAllBytes(copia), Is.EqualTo(SaveDeTeste(5)), a.Estado);
+
+        // CRIAR SALA com o save escolhido: a sala espera o segundo jogador.
+        a.Confirmar();
+        for (int i = 0; i < 500 && a.Preparacao?.Codigo == null; i++) { a.Atualizar(); await Task.Delay(10); }
+        Assert.That(a.Preparacao!.Estado, Is.EqualTo(EstadoPreparacao.AguardandoSegundo));
+        // Contador da sala aberta: o servidor dos testes usa o padrão de 10 minutos.
+        Assert.That(a.Preparacao.TempoRestante, Is.GreaterThan(TimeSpan.FromMinutes(9.5)).And.LessThanOrEqualTo(TimeSpan.FromMinutes(10)));
+
+        // Outro PC que abre a mesma sala agora é avisado e convidado a CONECTAR.
+        using (var c = new FluxoOnline(new ConfiguracaoOnline { Servidor = _ws }, () => Id, null, Local("c")))
+        {
+            c.UsarCodigo(codigo);
+            c.Confirmar();
+            Assert.That(c.EsperarOperacao(TimeSpan.FromSeconds(10)), Is.True);
+            Assert.That(c.Campanha!.SalaAberta, Is.True);
+            Assert.That(c.Estado, Does.Contain("CONECTAR"));
         }
 
+        // Quem conecta só digita o código: não vê a lista de saves.
+        b.TrocarAba(AbaOnline.Entrar);
+        foreach (char ch in CodigoSala.Formatar(codigo)) b.Teclar(ch);
+        b.Confirmar();
+        Assert.That(b.Etapa, Is.EqualTo(EtapaOnline.Inicio));
+        SessaoOnline?[] sessoes = await AtePararem(a, b);
+        Assert.That(sessoes, Has.All.Not.Null);
+        using (sessoes[0]) using (sessoes[1])
+        {
+            Assert.That(sessoes[0]!.Modo, Is.EqualTo(ModoSala.Classico), "o launcher só cria salas CLÁSSICAS");
+            Assert.That(sessoes[0]!.Cartao, Is.EqualTo(SaveDeTeste(5)));
+            Assert.That(sessoes[1]!.Cartao, Is.EqualTo(SaveDeTeste(5)));
+            Assert.That(configB.UltimoCodigo, Is.EqualTo(codigo));
+            Assert.That(File.ReadAllText(localB.ArquivoSalas), Does.Contain(CodigoSala.Formatar(codigo)).And.Contain("conectei"));
+        }
+
+        // As salas recentes saem do salas.txt.
+        using var depois = new FluxoOnline(new ConfiguracaoOnline { Servidor = _ws }, () => Id, null, localA);
+        Assert.That(depois.Recentes.Select(r => r.Codigo), Is.EqualTo(new[] { codigo }));
+
         // Cancelar enquanto espera o segundo jogador fecha a sala no servidor.
-        a.CriarSala();
+        a.Confirmar();
+        Assert.That(a.EsperarOperacao(TimeSpan.FromSeconds(10)), Is.True);
+        a.Confirmar();
         for (int i = 0; i < 500 && a.Preparacao?.Codigo == null; i++) { a.Atualizar(); await Task.Delay(10); }
-        string fechada = a.Preparacao!.Codigo!;
         Assert.That(a.Voltar(), Is.False);
         Assert.That(a.Preparacao, Is.Null);
         await Task.Delay(200);
-        using var tarde = PreparacaoOnline.Entrar(_ws, fechada, () => Id);
+        using var tarde = PreparacaoOnline.Entrar(_ws, codigo, () => Id);
         Esperar(tarde);
         Assert.That(tarde.Mensagem, Does.Contain("ainda não foi aberta"));
+    }
+
+    [Test]
+    public void Aviso_de_expiracao_aparece_no_ultimo_mes_e_os_nomes_das_fases_vem_do_disco()
+    {
+        var hoje = new DateTime(2027, 5, 10, 12, 0, 0, DateTimeKind.Utc);
+        using var fluxo = new FluxoOnline(new ConfiguracaoOnline(), () => Id) { Agora = () => hoje };
+        var info = new InfoSave("x", hoje.AddMonths(-5), 5, 2, "partida");
+        Assert.That(fluxo.AvisoExpiracao(new Campanha("K7P2XM4Q", new[] { info }, hoje.AddDays(40), false, false, false)), Is.Null);
+        Assert.That(fluxo.AvisoExpiracao(new Campanha("K7P2XM4Q", new[] { info }, hoje.AddDays(12), false, false, false)), Does.Contain("12 dia"));
+        Assert.That(fluxo.AvisoExpiracao(new Campanha("K7P2XM4Q", Array.Empty<InfoSave>(), hoje.AddDays(2), false, false, false)), Is.Null, "sem saves, nada a perder");
+
+        string[] nomes = NomesFases.Ler(File.ReadAllBytes(CarregadorExeTests.CaminhoGameExe()));
+        Assert.That(nomes, Has.Length.EqualTo(26));
+        Assert.That(NomesFases.Curto(nomes, 5), Is.EqualTo("High Street"));
+        Assert.That(NomesFases.Curto(nomes, 99), Is.EqualTo("FASE 99"));
     }
 
     [Test]

@@ -99,6 +99,11 @@ public static class LauncherRaylib
         return IdentidadeLocal.Calcular(configuracao.Disco.Caminho.Length > 0 ? configuracao.Disco.Caminho : null, PastaDados);
     }
 
+    /// <summary>Fase 18: saves do perfil, salas.txt e os nomes das fases (do GAME.EXE do disco do jogador).</summary>
+    private static ContextoOnlineLocal ContextoOnline(ConfiguracaoUsuario configuracao) =>
+        new(configuracao.Saves, RegistroSalas.CaminhoPadrao(), () => NomesFases.Ler(
+            IdentidadeLocal.LerGameExe(configuracao.Disco.Caminho.Length > 0 ? configuracao.Disco.Caminho : null, PastaDados)));
+
     /// <summary>T13.3: há de onde ler o jogo? Com imagem escolhida, ela tem de ser válida.</summary>
     internal static ResultadoDisco EstadoParaJogar(ConfiguracaoUsuario configuracao, bool temDadosDesenvolvimento)
     {
@@ -159,7 +164,7 @@ public static class LauncherRaylib
                 string aviso = AvisoOnline;
                 AvisoOnline = null;
                 selecionada = 5;
-                _sessaoOnline = EditorOnlineRaylib.Executar(configuracao.Online, () => IdentidadeParaOnline(configuracao), aviso);
+                _sessaoOnline = EditorOnlineRaylib.Executar(configuracao.Online, () => IdentidadeParaOnline(configuracao), aviso, ContextoOnline(configuracao));
                 if (_sessaoOnline != null)
                     return ResultadoLauncher.JogarOnline;
             }
@@ -261,7 +266,7 @@ public static class LauncherRaylib
                     }
                     if (selecionada == 5)
                     {
-                        _sessaoOnline = EditorOnlineRaylib.Executar(configuracao.Online, () => IdentidadeParaOnline(configuracao));
+                        _sessaoOnline = EditorOnlineRaylib.Executar(configuracao.Online, () => IdentidadeParaOnline(configuracao), null, ContextoOnline(configuracao));
                         if (_sessaoOnline != null)
                             return ResultadoLauncher.JogarOnline;
                         guardaEscape.Bloquear();
@@ -420,7 +425,7 @@ public static class LauncherRaylib
             $"CARTAO 1: {(c.Saves.CartaoPorta1 ? "ATIVO" : "DESATIVADO")}, CARTAO 2: {(c.Saves.CartaoPorta2 ? "ATIVO" : "DESATIVADO")}",
             "SAVE STATES: " + (c.Saves.EstadosAtivos ? "ATIVOS" : "DESATIVADOS")
         },
-        5 => new[] { "CRIAR SALA OU ENTRAR COM O CODIGO", "MODO: CLASSICO (O JOGO COMO NO PS1)", "SERVIDOR: " + ServidorCurto(c.Online.Servidor) },
+        5 => new[] { "CRIAR OU ABRIR A SALA, OU CONECTAR COM O CODIGO", "SAVES GUARDADOS NO SERVIDOR, SALA CLASSICA", "SERVIDOR: " + ServidorCurto(c.Online.Servidor) },
         _ => new[] { "A CONFIGURACAO SERA SALVA", "NENHUM SAVE SERA ALTERADO" }
     };
 
