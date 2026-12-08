@@ -31,7 +31,6 @@ In phase 9 the task is always the next function: `python -I "C#FF1\ferramentas\f
 - `C#FF1/dados/` — decrypted CD contents (generated in phase 1).
 - `C#FF1/referencia/GAME/` — one Ghidra C file per GAME.EXE function (generated in phase 2).
 - `C#FF1/src/` — the C# port (created in phase 3).
-- `_backup/porte_antigo_2026-11-13.zip` — the old, discarded attempt. Do not use it.
+- `C#FF1/README.md` — technical overview for humans; `servidor/README.md` — the online room server.
 
-The MCP "REA" tools cannot decompile MIPS on this machine; phase 2 uses Ghidra headless directly
-(`C#FF1\ferramentas\descompilar.ps1`). The `libmipsaot-*.dll` files are no longer used.
+Phase 2 decompiles with Ghidra headless (`C#FF1\ferramentas\descompilar.ps1`).

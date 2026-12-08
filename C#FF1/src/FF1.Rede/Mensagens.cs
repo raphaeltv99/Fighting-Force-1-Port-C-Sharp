@@ -11,10 +11,10 @@ public static class Protocolo
     /// <summary>Muda quando o formato das mensagens ou a regra do lockstep mudam.</summary>
     /// <remarks>2: campanhas (Fase 18): código de 8 letras, saves guardados no servidor e cartão no pareamento.</remarks>
     public const int Versao = 2;
-    /// <summary>Caminho do WebSocket no servidor (wss://ff1.signa-app.net/sala).</summary>
+    /// <summary>Caminho do WebSocket no servidor (wss://ff1.raphaeldev.tech/sala).</summary>
     public const string CaminhoSala = "/sala";
     public const string CaminhoSaude = "/saude";
-    public const string EnderecoPadrao = "wss://ff1.signa-app.net/sala";
+    public const string EnderecoPadrao = "wss://ff1.raphaeldev.tech/sala";
     /// <summary>Maior mensagem aceita: um cartão de 8 KB em base64 (≈ 11 KB) cabe com folga.</summary>
     public const int TamanhoMaximoMensagem = 16384;
     /// <summary>Tamanho do arquivo de save do jogo no cartão (BASLUS-00433, um bloco).</summary>

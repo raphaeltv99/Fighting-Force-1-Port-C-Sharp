@@ -172,15 +172,15 @@ public static class EditorControlesRaylib
         if (capturando)
         {
             DrawRectangle(0, h - 112, w, 112, new Color(133, 30, 23, 248));
-            TextoLauncher.Desenhar("PRESSIONE A NOVA TECLA OU BOTAO", 44, h - 82, 25, Color.White);
+            TextoLauncher.Desenhar("PRESSIONE A NOVA TECLA OU BOTÃO", 44, h - 82, 25, Color.White);
             TextoLauncher.Desenhar("ESC CANCELA", 44, h - 45, 15, new Color(236, 193, 175, 255));
         }
         else
         {
             DrawRectangle(0, h - 82, w, 82, new Color(15, 18, 22, 248));
-            TextoLauncher.Desenhar("UP/DOWN SELECIONA   LEFT/RIGHT JOGADOR   ENTER REMAPEAR   T FONTE   G GAMEPAD",
+            TextoLauncher.Desenhar("CIMA/BAIXO SELECIONA   ESQ/DIR JOGADOR   ENTER REMAPEAR   T FONTE   G GAMEPAD",
                 44, h - 57, 14, new Color(201, 207, 212, 255));
-            TextoLauncher.Desenhar(",/. ZONA MORTA   R RESTAURAR PADRAO   ESC VOLTAR", 44, h - 31, 14,
+            TextoLauncher.Desenhar(",/. ZONA MORTA   R RESTAURAR PADRÃO   ESC VOLTAR", 44, h - 31, 14,
                 new Color(151, 160, 168, 255));
         }
     }

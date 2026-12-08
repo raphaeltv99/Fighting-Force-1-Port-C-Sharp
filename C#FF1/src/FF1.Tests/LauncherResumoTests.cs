@@ -27,9 +27,9 @@ public class LauncherResumoTests
         Assert.That(string.Join(" | ", LauncherRaylib.ResumoConfiguracao(3, c)), Does.Contain("PERSONALIZADO").And.Contain("BILINEAR"));
 
         string saves = string.Join(" | ", LauncherRaylib.ResumoConfiguracao(4, c));
-        Assert.That(saves, Does.Contain("AMIGO").And.Contain("CARTAO 2: DESATIVADO").And.Contain("SAVE STATES: ATIVOS"));
+        Assert.That(saves, Does.Contain("AMIGO").And.Contain("CARTÃO 2: DESATIVADO").And.Contain("SAVE STATES: ATIVOS"));
 
         Assert.That(LauncherRaylib.ResumoConfiguracao(2, c)[1], Is.EqualTo("JOGADOR 2: TECLADO"));
-        Assert.That(string.Join(" | ", LauncherRaylib.ResumoConfiguracao(5, c)), Does.Contain("CLASSICA").And.Not.Contain("MODIFICAD"));
+        Assert.That(string.Join(" | ", LauncherRaylib.ResumoConfiguracao(5, c)), Does.Contain("CLÁSSICA").And.Not.Contain("MODIFICAD"));
     }
 }

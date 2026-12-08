@@ -69,6 +69,8 @@ public class ServidorTests
         _app = ServidorFf1.Criar(new[] { "--urls", "http://127.0.0.1:0", "--Logging:LogLevel:Default=Warning" }, c =>
         {
             c.PastaDados = _dados;
+            // Todos os clientes dos testes vêm de 127.0.0.1; o limite por IP tem o seu próprio teste.
+            c.MaxConexoesPorIp = 100;
             ajustar?.Invoke(c);
         });
         await _app.StartAsync();
@@ -283,6 +285,47 @@ public class ServidorTests
         await using Cliente lixo = await Cliente.Conectar(_ws);
         await lixo.EnviarBruto("isto não é uma mensagem");
         Assert.That((await lixo.Esperar<Erro>()).Codigo, Is.EqualTo(CodigoErro.Protocolo));
+    }
+
+    [Test]
+    public async Task Conexoes_abertas_por_ip_tem_limite_e_liberam_ao_fechar()
+    {
+        await Subir(c => c.MaxConexoesPorIp = 2);
+        await using Cliente a = await Cliente.Conectar(_ws), b = await Cliente.Conectar(_ws);
+        var recusada = new ClientWebSocket();
+        var erro = Assert.ThrowsAsync<WebSocketException>(() => recusada.ConnectAsync(_ws, CancellationToken.None));
+        Assert.That(erro!.Message, Does.Contain("429"), "a terceira conexão do mesmo IP é recusada");
+        recusada.Dispose();
+
+        await a.DisposeAsync();
+        for (int i = 0; i < 50; i++)
+        {
+            await using Cliente c = await TentarConectar();
+            if (c != null!) { await Abrir(c); return; }
+            await Task.Delay(20);
+        }
+        Assert.Fail("a conexão fechada não liberou a vaga");
+    }
+
+    private async Task<Cliente> TentarConectar()
+    {
+        try { return await Cliente.Conectar(_ws); }
+        catch (WebSocketException) { return null!; }
+    }
+
+    [Test]
+    public void Ip_do_cliente_so_confia_no_cloudflare_quando_a_conexao_vem_do_cloudflare()
+    {
+        var cloudflare = System.Net.IPAddress.Parse("172.70.1.2");
+        var direto = System.Net.IPAddress.Parse("203.0.113.9");
+        Assert.Multiple(() =>
+        {
+            Assert.That(IpCliente.De(null, "198.51.100.7", cloudflare), Is.EqualTo("198.51.100.7"), "pelo Cloudflare, vale o CF-Connecting-IP");
+            Assert.That(IpCliente.De("172.70.1.2", "198.51.100.7", null), Is.EqualTo("198.51.100.7"), "Traefik com X-Forwarded-For do Cloudflare");
+            Assert.That(IpCliente.De(null, "198.51.100.7", direto), Is.EqualTo("203.0.113.9"), "direto na VPS, o CF-Connecting-IP é ignorado");
+            Assert.That(IpCliente.De("203.0.113.9, 10.0.0.1", null, null), Is.EqualTo("203.0.113.9"));
+            Assert.That(IpCliente.De(null, null, null), Is.EqualTo("?"));
+        });
     }
 
     [Test]

@@ -120,11 +120,11 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
-    public void Tela_video_tem_uma_descricao_ascii_por_opcao()
+    public void Tela_video_tem_uma_descricao_latin1_por_opcao()
     {
         Assert.That(EditorVideoRaylib.Descricoes, Has.Length.EqualTo(17)); // T15.2: perfil gráfico + 16 itens anteriores
-        Assert.That(EditorVideoRaylib.Descricoes, Has.All.Matches<string>(d => d.Length > 0 && d.All(c => c < 128)),
-            "a fonte padrão do Raylib só desenha ASCII");
+        Assert.That(EditorVideoRaylib.Descricoes, Has.All.Matches<string>(d => d.Length > 0 && d.All(c => c < 256)),
+            "a fonte do launcher (Barlow) carrega só ASCII e Latin-1");
     }
 
     [Test]

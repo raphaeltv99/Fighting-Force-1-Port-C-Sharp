@@ -26,6 +26,7 @@ public static class ServidorFf1
         builder.Services.AddSingleton<ArmazemCampanhas>();
         builder.Services.AddSingleton<RegistroPartidas>();
         builder.Services.AddSingleton<GerenciadorSalas>();
+        builder.Services.AddSingleton<ConexoesPorIp>();
         builder.Services.AddHostedService<FaxinaSalas>();
 
         WebApplication app = builder.Build();
@@ -43,7 +44,7 @@ public static class ServidorFf1
 
         PainelServidor.Mapear(app);
 
-        app.Map(Protocolo.CaminhoSala, async (HttpContext http, GerenciadorSalas salas, ConfiguracaoServidor cfg, ILogger<GerenciadorSalas> log) =>
+        app.Map(Protocolo.CaminhoSala, async (HttpContext http, GerenciadorSalas salas, ConfiguracaoServidor cfg, ConexoesPorIp abertas, ILogger<GerenciadorSalas> log) =>
         {
             if (!http.WebSockets.IsWebSocketRequest)
             {
@@ -51,12 +52,24 @@ public static class ServidorFf1
                 await http.Response.WriteAsync("Use WebSocket (wss://.../sala).");
                 return;
             }
-            using WebSocket socket = await http.WebSockets.AcceptWebSocketAsync();
-            // Atrás do proxy do Coolify o IP real vem em X-Forwarded-For.
-            string ip = http.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
-                ?? http.Connection.RemoteIpAddress?.ToString() ?? "?";
-            var conexao = new Conexao(socket, ip);
-            await Atender(conexao, salas, cfg, log, http.RequestAborted);
+            string ip = IpCliente.De(http);
+            if (!abertas.TentarAbrir(ip, cfg.MaxConexoesPorIp))
+            {
+                log.LogWarning("Conexão recusada: {Ip} já tem {Maximo} conexões abertas.", ip, cfg.MaxConexoesPorIp);
+                http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                await http.Response.WriteAsync("Conexões demais a partir deste endereço.");
+                return;
+            }
+            try
+            {
+                using WebSocket socket = await http.WebSockets.AcceptWebSocketAsync();
+                var conexao = new Conexao(socket, ip);
+                await Atender(conexao, salas, cfg, log, http.RequestAborted);
+            }
+            finally
+            {
+                abertas.Fechar(ip);
+            }
         });
         return app;
     }

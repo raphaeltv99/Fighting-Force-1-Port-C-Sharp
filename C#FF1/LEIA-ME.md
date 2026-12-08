@@ -40,7 +40,7 @@ Por isso o jogo funciona desde cedo (fase 8) e cada função portada pode ser te
 | `docs/05_TRADUTOR.md` | o tradutor automático C → C# da fase 9 (decisão, uso, riscos) | não |
 | `docs/06_LOTES_PARALELOS.md` | rodadas de funções em paralelo (sub-lotes, sessões, achados) | só a sessão coordenadora |
 | `docs/07_LAUNCHER_E_RECURSOS_PC.md` | decisões do launcher, configurações e online | sim, conforme a fase 10 |
-| `lotes/` | relatório de cada sub-lote de uma rodada paralela (`subloteN.md`) | só a sessão do sub-lote |
+| `lotes/` | relatório de cada sub-lote de uma rodada paralela (`subloteN.md`); criada quando houver uma rodada | só a sessão do sub-lote |
 | `docs/fases/FASE_*.md` | as tarefas detalhadas, fase por fase | não |
 | `docs/modelos/` | modelos de arquivo para copiar | não |
 | `ferramentas/` | scripts prontos e testados (Python, PowerShell, Ghidra) | não |
@@ -63,6 +63,15 @@ Por isso o jogo funciona desde cedo (fase 8) e cada função portada pode ser te
 | 8 | `docs/fases/FASE_8_PRIMEIRA_EXECUCAO.md` | rodar o jogo original no modo híbrido + modo verificação |
 | 9 | `docs/fases/FASE_9_PORTE_DAS_FUNCOES.md` | porte sob demanda das funções necessárias |
 | 10 | `docs/fases/FASE_10_FINALIZACAO.md` | launcher, configurações de PC e jogo online |
+| 11 | `docs/fases/FASE_11_MODO_NATIVO.md` | modo nativo: o jogo inteiro em C#, sem interpretar MIPS |
+| 12 | `docs/fases/FASE_12_MELHORIAS.md` | melhorias opcionais: GPU, resolução interna, widescreen, 60 FPS |
+| 13 | `docs/fases/FASE_13_DISTRIBUICAO.md` | pacote do jogador: só a imagem do disco é necessária |
+| 14 | `docs/fases/FASE_14_ONLINE.md` | jogo online com salas e servidor próprio |
+| 15 | `docs/fases/FASE_15_MODERNIZACAO_GRAFICA.md` | modernização gráfica opcional (perfil MODERNO) |
+| 18 | `docs/fases/FASE_18_VERSAO_DEFINITIVA.md` | versão definitiva: online Clássico com campanhas e painel |
+
+A fase 16 (protótipo na Godot) foi descartada e a 17 (remaster da rua inicial) está na branch
+`feature/fase-17-remaster-rua-inicial`.
 
 ## Ciclo de trabalho (faça SEMPRE assim)
 

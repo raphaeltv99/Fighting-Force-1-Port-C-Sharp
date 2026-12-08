@@ -25,7 +25,7 @@ public static class LauncherRaylib
 {
     private static readonly string[] Secoes =
     {
-        "JOGAR", "DISCO", "CONTROLES", "VIDEO", "SAVES", "ONLINE  EXP.", "DIAGNOSTICO", "SAIR"
+        "JOGAR", "DISCO", "CONTROLES", "VÍDEO", "SAVES", "ONLINE", "DIAGNÓSTICO", "SAIR"
     };
 
     private static readonly string[] Descricoes =
@@ -33,10 +33,10 @@ public static class LauncherRaylib
         "INICIAR O JOGO NO MODO NATIVO",
         "IMAGEM DO SEU DISCO DE PS1 (.CUE / .BIN)",
         "TECLADO E GAMEPADS DOS JOGADORES",
-        "JANELA, PROPORCAO, ESCALA E FILTRO",
-        "PERFIS E CARTOES DE MEMORIA VIRTUAIS",
-        "DOIS JOGADORES PELA INTERNET, COM CODIGO DE SALA",
-        "VERSAO, DADOS DO JOGO E ESTADO DA PLATAFORMA",
+        "JANELA, PROPORÇÃO, ESCALA E FILTRO",
+        "PERFIS E CARTÕES DE MEMÓRIA VIRTUAIS",
+        "DOIS JOGADORES PELA INTERNET, COM CÓDIGO DE SALA",
+        "VERSÃO, DADOS DO JOGO E ESTADO DA PLATAFORMA",
         "FECHAR O LAUNCHER"
     };
 
@@ -342,7 +342,7 @@ public static class LauncherRaylib
         TextoLauncher.Desenhar("FORCE", margem, (int)(78 * escala), (int)(62 * escala), new Color(220, 58, 34, 255));
         DrawRectangle(margem, (int)(143 * escala), (int)(290 * escala), (int)(3 * escala),
             new Color(224, 91, 43, 255));
-        TextoLauncher.Desenhar("PC CONFIGURATION // SLUS-00433", margem, (int)(156 * escala),
+        TextoLauncher.Desenhar("PORTE PARA PC // SLUS-00433", margem, (int)(156 * escala),
             (int)(15 * escala), new Color(185, 192, 198, 255));
 
         for (int i = 0; i < Secoes.Length; i++)
@@ -361,10 +361,12 @@ public static class LauncherRaylib
 
         int pulso = (int)(170 + (configuracao.ReduzirMovimento ? 0 : (MathF.Sin(tempo * 3) + 1) * 28));
         DrawCircle(w - margem - 8, margem, 5, new Color(224, 78, 40, pulso));
-        TextoLauncher.Desenhar("ONLINE SERVICES: STANDBY", w - (int)(270 * escala), margem - 7,
-            (int)(14 * escala), new Color(208, 214, 218, 255));
+        string servidor = "SERVIDOR: " + ServidorCurto(configuracao.Online.Servidor);
+        int tamanhoServidor = (int)(14 * escala);
+        TextoLauncher.Desenhar(servidor, w - margem - 24 - TextoLauncher.Medir(servidor, tamanhoServidor), margem - 7,
+            tamanhoServidor, new Color(208, 214, 218, 255));
 
-        TextoLauncher.Desenhar("UP/DOWN / ANALOG  NAVEGAR", margem, h - (int)(48 * escala), (int)(15 * escala),
+        TextoLauncher.Desenhar("SETAS / ANALÓGICO  NAVEGAR", margem, h - (int)(48 * escala), (int)(15 * escala),
             new Color(181, 189, 197, 255));
         TextoLauncher.Desenhar("ENTER CONFIRMAR  ESC SAIR  F7 CONTRASTE  F8 MOVIMENTO  +/- ESCALA",
             painelX, h - (int)(48 * escala), (int)(15 * escala), new Color(210, 217, 222, 255));
@@ -394,9 +396,9 @@ public static class LauncherRaylib
         string[] linhas = secao switch
         {
             0 => disco.PodeJogar
-                ? new[] { "MODO: NATIVO", "DISCO: " + (disco.Estado == EstadoDisco.ValidoSemMusica ? "OK, SEM MUSICA" : "OK"), "PRONTO PARA INICIAR" }
-                : new[] { "MODO: NATIVO", "DISCO: ESCOLHA A IMAGEM", "ENTER ABRE A SECAO DISCO" },
-            1 => new[] { disco.PodeJogar ? "IMAGEM RECONHECIDA" : "NENHUMA IMAGEM VALIDA", "ARRASTE O .CUE PARA ESTA JANELA", "OU CTRL+V NA SECAO DISCO" },
+                ? new[] { "MODO: NATIVO", "DISCO: " + (disco.Estado == EstadoDisco.ValidoSemMusica ? "OK, SEM MÚSICA" : "OK"), "PRONTO PARA INICIAR" }
+                : new[] { "MODO: NATIVO", "DISCO: ESCOLHA A IMAGEM", "ENTER ABRE A SEÇÃO DISCO" },
+            1 => new[] { disco.PodeJogar ? "IMAGEM RECONHECIDA" : "NENHUMA IMAGEM VÁLIDA", "ARRASTE O .CUE PARA ESTA JANELA", "OU CTRL+V NA SEÇÃO DISCO" },
             6 => new[] { "PORTE: MODO NATIVO", ".NET 8 + RAYLIB", "F8 ALTERNA MOVIMENTO REDUZIDO" },
             _ => ResumoConfiguracao(secao, configuracao)
         };
@@ -411,22 +413,22 @@ public static class LauncherRaylib
     /// que não acompanhava o que o jogador escolhia). Sem Raylib: testável.</summary>
     internal static string[] ResumoConfiguracao(int secao, ConfiguracaoUsuario c) => secao switch
     {
-        2 => new[] { "JOGADOR 1: " + ResumoJogador(c.Controles.Jogador1), "JOGADOR 2: " + ResumoJogador(c.Controles.Jogador2), "MAPEAMENTO CONFIGURAVEL" },
+        2 => new[] { "JOGADOR 1: " + ResumoJogador(c.Controles.Jogador1), "JOGADOR 2: " + ResumoJogador(c.Controles.Jogador2), "MAPEAMENTO CONFIGURÁVEL" },
         3 => new[]
         {
-            $"SAIDA: {c.Video.Largura} x {c.Video.Altura}, {NomeModoTela(c.Video.Modo)}",
-            $"PERFIL: {c.Video.PerfilAtual.ToString().ToUpperInvariant()}, RESOLUCAO INTERNA {(c.Video.EscalaInterna == 1 ? "1x NATIVA" : c.Video.EscalaInterna + "x")}",
+            $"SAÍDA: {c.Video.Largura} x {c.Video.Altura}, {NomeModoTela(c.Video.Modo)}",
+            $"PERFIL: {c.Video.PerfilAtual.ToString().ToUpperInvariant()}, RESOLUÇÃO INTERNA {(c.Video.EscalaInterna == 1 ? "1x NATIVA" : c.Video.EscalaInterna + "x")}",
             $"FILTRO: {c.Video.Filtro.ToString().ToUpperInvariant()}, " +
-                (c.Video.Widescreen ? "WIDESCREEN 16:9" : c.Video.Proporcao == ProporcaoVideo.Original4Por3 ? "PROPORCAO 4:3" : "ESTICADO")
+                (c.Video.Widescreen ? "WIDESCREEN 16:9" : c.Video.Proporcao == ProporcaoVideo.Original4Por3 ? "PROPORÇÃO 4:3" : "ESTICADO")
         },
         4 => new[]
         {
             "PERFIL: " + c.Saves.PerfilAtivo.ToUpperInvariant(),
-            $"CARTAO 1: {(c.Saves.CartaoPorta1 ? "ATIVO" : "DESATIVADO")}, CARTAO 2: {(c.Saves.CartaoPorta2 ? "ATIVO" : "DESATIVADO")}",
+            $"CARTÃO 1: {(c.Saves.CartaoPorta1 ? "ATIVO" : "DESATIVADO")}, CARTÃO 2: {(c.Saves.CartaoPorta2 ? "ATIVO" : "DESATIVADO")}",
             "SAVE STATES: " + (c.Saves.EstadosAtivos ? "ATIVOS" : "DESATIVADOS")
         },
-        5 => new[] { "CRIAR OU ABRIR A SALA, OU CONECTAR COM O CODIGO", "SAVES GUARDADOS NO SERVIDOR, SALA CLASSICA", "SERVIDOR: " + ServidorCurto(c.Online.Servidor) },
-        _ => new[] { "A CONFIGURACAO SERA SALVA", "NENHUM SAVE SERA ALTERADO" }
+        5 => new[] { "CRIAR OU ABRIR A SALA, OU CONECTAR COM O CÓDIGO", "SAVES GUARDADOS NO SERVIDOR, SALA CLÁSSICA", "SERVIDOR: " + ServidorCurto(c.Online.Servidor) },
+        _ => new[] { "A CONFIGURAÇÃO SERÁ SALVA", "NENHUM SAVE SERÁ ALTERADO" }
     };
 
     private static string ResumoJogador(ConfiguracaoJogador j) => j.Fonte switch
@@ -444,7 +446,7 @@ public static class LauncherRaylib
     };
 
     private static string ServidorCurto(string endereco) =>
-        Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri) ? uri.Host.ToUpperInvariant() : "PADRAO";
+        Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri) ? uri.Host.ToUpperInvariant() : "PADRÃO";
 
     private static Rectangle AreaItem(int indice, float escalaUsuario)
     {

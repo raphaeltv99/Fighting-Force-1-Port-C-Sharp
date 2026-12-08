@@ -1,5 +1,5 @@
-﻿# T14.3 — Testa um servidor de salas do FF1 (local ou publicado): cria uma sala, entra com outro cliente e confere o pareamento e o repasse.
-#   powershell -ExecutionPolicy Bypass -File testar_sala.ps1 -Url wss://ff1.signa-app.net/sala
+﻿# T14.3 (protocolo 2 desde a fase 18) — Testa um servidor de salas do FF1 (local ou publicado): cria uma sala, entra com outro cliente e confere o pareamento e o repasse.
+#   powershell -ExecutionPolicy Bypass -File testar_sala.ps1 -Url wss://ff1.raphaeldev.tech/sala
 param([string]$Url = "ws://127.0.0.1:18080/sala")
 $ErrorActionPreference = "Stop"
 
@@ -19,11 +19,14 @@ function Receber($ws) {
     return [Text.Encoding]::UTF8.GetString($buf, 0, $r.Result.Count)
 }
 
-$id = '{"protocolo":1,"programa":"teste","jogo":"AA11"}'
+$id = '{"protocolo":2,"programa":"teste","jogo":"AA11"}'
 $a = Conectar; $b = Conectar
-Enviar $a "{`"tipo`":`"criar`",`"modo`":`"classico`",`"identidade`":$id}"
-$criada = Receber $a; "A recebeu: $criada"
-$codigo = ($criada | ConvertFrom-Json).codigo
+# Fase 18: a sala nasce de uma campanha. Cada execução cria uma campanha nova (o código fica reservado no servidor).
+Enviar $a "{`"tipo`":`"abrirCampanha`",`"codigo`":null,`"identidade`":$id}"
+$campanha = Receber $a; "A recebeu: $campanha"
+$codigo = ($campanha | ConvertFrom-Json).codigo
+Enviar $a "{`"tipo`":`"criar`",`"modo`":`"classico`",`"identidade`":$id,`"codigo`":`"$codigo`"}"
+"A recebeu: $(Receber $a)"
 Enviar $b "{`"tipo`":`"entrar`",`"codigo`":`"$codigo`",`"identidade`":$id}"
 "A recebeu: $(Receber $a)"
 "B recebeu: $(Receber $b)"

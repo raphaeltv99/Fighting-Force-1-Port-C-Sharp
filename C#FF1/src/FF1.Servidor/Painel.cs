@@ -92,8 +92,7 @@ public static class PainelServidor
     private static IResult? Autorizado(HttpContext http, ConfiguracaoServidor cfg)
     {
         if (string.IsNullOrEmpty(cfg.SenhaPainel)) return Results.NotFound();
-        string ip = http.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
-            ?? http.Connection.RemoteIpAddress?.ToString() ?? "?";
+        string ip = IpCliente.De(http);
         if (SenhasErradas.Estourou(ip, DateTime.UtcNow))
             return Results.Text("Senhas erradas demais. Espere 10 minutos.", "text/plain; charset=utf-8", statusCode: 429);
         string? cabecalho = http.Request.Headers.Authorization.FirstOrDefault();
