@@ -1,0 +1,39 @@
+# Gera o pacote do jogador (Windows x64, .NET embutido) e publica num Release do GitHub.
+# Para publicar uma versão: crie e envie uma tag, por exemplo
+#   git tag v1.0.0
+#   git push origin v1.0.0
+# Também dá para rodar à mão em Actions → Pacote do jogador → Run workflow (só gera o .zip como artefato).
+name: Pacote do jogador
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pacote:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Gerar o pacote
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File "C#FF1\distribuicao\gerar_pacote.ps1"
+      - name: Guardar o .zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: FightingForce1-PC-win-x64
+          path: C#FF1/distribuicao/saida/FightingForce1-PC-win-x64.zip
+      - name: Publicar o Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" "C#FF1/distribuicao/saida/FightingForce1-PC-win-x64.zip" `
+            --title "Fighting Force PC ${{ github.ref_name }}" --generate-notes

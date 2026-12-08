@@ -7,6 +7,9 @@ Este código é a fundação: um erro aqui quebra tudo depois. Por isso ele **j�
 em `docs/codigo_base/fase4/`. Nesta fase você **copia** cada arquivo, **lê** e entende, compila e roda
 os testes. Não altere o conteúdo dos arquivos.
 
+> **Histórico:** a fase está concluída e a pasta `docs/codigo_base/fase4/` foi removida na limpeza de
+> 2026-12. A versão atual desses arquivos está em `src/FF1.Runtime/`.
+
 Leia `docs/02_ARQUITETURA.md`, seção 4, antes de começar.
 
 ---

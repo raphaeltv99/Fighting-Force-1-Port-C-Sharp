@@ -217,10 +217,10 @@ e [`FASE_18_VERSAO_DEFINITIVA.md`](docs/fases/FASE_18_VERSAO_DEFINITIVA.md).
 | [`LEIA-ME.md`](LEIA-ME.md) | ponto de partida de quem vai continuar o trabalho (ciclo de tarefas) |
 | [`PROGRESSO.md`](PROGRESSO.md) | checklist de todas as tarefas, por fase, e o diário |
 | `FILA_DE_FUNCOES.tsv`, `PUREZA.tsv` | as 931 funções do jogo e o estado de cada uma |
-| `BLOQUEIOS.md`, `NOMES_DEDUZIDOS.md`, `DIARIO.md` | registros do trabalho |
+| `BLOQUEIOS.md`, `NOMES_DEDUZIDOS.md` | registros do trabalho |
 | [`docs/`](docs) | regras, fatos verificados, arquitetura, guia de tradução C → C#, glossário do PS1, fases |
-| `docs/capturas/` | capturas de tela usadas nas verificações das tarefas |
-| [`ferramentas/`](ferramentas) | extração do disco, descompilação com Ghidra, fila de funções, desmontador MIPS, tradutor C → C#, comparação de quadros |
+| `docs/imagens/` | as imagens de apresentação usadas nos READMEs |
+| [`ferramentas/`](ferramentas) | extração do disco, descompilação com Ghidra, fila de funções, desmontador MIPS, tradutor C → C#, comparação de quadros ([lista](ferramentas/README.md)) |
 | [`roteiros/`](roteiros) | roteiros de botões usados nas comparações (`demo`, `fase1`, `reset`) |
 | [`src/`](src) | o código C# |
 | [`distribuicao/`](distribuicao) | geração do pacote do jogador e o LEIA-ME dele |

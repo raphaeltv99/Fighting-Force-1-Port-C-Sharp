@@ -61,12 +61,12 @@ public static class EditorVideoRaylib
 
     private static void Desenhar(ConfiguracaoVideo v, int item)
     {
-        string[] nomes = { "PERFIL GRAFICO", "MODO DE TELA", "MONITOR", "RESOLUCAO DE SAIDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORCAO", "RESOLUCAO INTERNA", "RENDERIZADOR", "TEXTURAS HD", "GEOMETRIA PRECISA", "TEXTURAS EM PERSPECTIVA", "WIDESCREEN 16:9", "60 FPS (INTERPOLADO)", "FILTRO", "VOLTAR" };
-        string[] valores = { v.PerfilAtual.ToString().ToUpperInvariant(), v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x", v.RenderizadorModerno ? "GPU (PLACA DE VIDEO)" : "CPU", v.TexturasHd ? "LIGADAS" : "DESLIGADAS", v.GeometriaPrecisa ? "LIGADA" : "DESLIGADA", v.TexturasPerspectiva ? "LIGADAS" : "DESLIGADAS", v.Widescreen ? "LIGADO" : "DESLIGADO", v.Interpolar60 ? "LIGADO" : "DESLIGADO", v.Filtro.ToString(), "ESC" };
+        string[] nomes = { "PERFIL GRÁFICO", "MODO DE TELA", "MONITOR", "RESOLUÇÃO DE SAÍDA", "LIMITE DE FPS", "VSYNC", "ESCALA INTEIRA", "PROPORÇÃO", "RESOLUÇÃO INTERNA", "RENDERIZADOR", "TEXTURAS HD", "GEOMETRIA PRECISA", "TEXTURAS EM PERSPECTIVA", "WIDESCREEN 16:9", "60 FPS (INTERPOLADO)", "FILTRO", "VOLTAR" };
+        string[] valores = { v.PerfilAtual.ToString().ToUpperInvariant(), v.Modo.ToString(), (v.Monitor + 1).ToString(), $"{v.Largura} x {v.Altura}", v.LimiteFps.ToString(), SimNao(v.VSync), SimNao(v.EscalaInteira), v.Proporcao == ProporcaoVideo.Original4Por3 ? "ORIGINAL 4:3" : "ESTICAR", v.EscalaInterna == 1 ? "1x NATIVA" : $"{v.EscalaInterna}x", v.RenderizadorModerno ? "GPU (PLACA DE VÍDEO)" : "CPU", v.TexturasHd ? "LIGADAS" : "DESLIGADAS", v.GeometriaPrecisa ? "LIGADA" : "DESLIGADA", v.TexturasPerspectiva ? "LIGADAS" : "DESLIGADAS", v.Widescreen ? "LIGADO" : "DESLIGADO", v.Interpolar60 ? "LIGADO" : "DESLIGADO", v.Filtro.ToString(), "ESC" };
         BeginDrawing(); ClearBackground(new Color(8, 10, 12, 255));
         DrawRectangle(0, 0, 390, GetScreenHeight(), new Color(19, 22, 25, 255));
         DrawRectangle(390, 0, 7, GetScreenHeight(), new Color(191, 48, 31, 255));
-        TextoLauncher.Desenhar("VIDEO", 48, 42, 48, Color.White); TextoLauncher.Desenhar("APRESENTACAO DO PS1", 49, 98, 16, new Color(220, 92, 47, 255));
+        TextoLauncher.Desenhar("VÍDEO", 48, 42, 48, Color.White); TextoLauncher.Desenhar("APRESENTAÇÃO DO PS1", 49, 98, 16, new Color(220, 92, 47, 255));
         TextoLauncher.Desenhar(Descricoes[item], 440, 46, 18, new Color(185, 191, 196, 255));
         for (int i = 0; i < nomes.Length; i++)
         {
@@ -75,31 +75,31 @@ public static class EditorVideoRaylib
             TextoLauncher.Desenhar(nomes[i], 452, y, 18, ativo ? Color.White : new Color(160, 167, 173, 255));
             TextoLauncher.Desenhar(valores[i], Math.Max(760, GetScreenWidth() - 360), y, 18, ativo ? new Color(255, 194, 117, 255) : Color.LightGray);
         }
-        TextoLauncher.Desenhar("UP/DOWN SELECIONAR   LEFT/RIGHT ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 50, 16, Color.LightGray);
+        TextoLauncher.Desenhar("CIMA/BAIXO SELECIONAR   ESQ/DIR ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 50, 16, Color.LightGray);
         EndDrawing();
     }
 
-    /// <summary>O que cada opção faz, mostrado no topo para o item selecionado (fonte do Raylib: só ASCII).</summary>
+    /// <summary>O que cada opção faz, mostrado no topo para o item selecionado (fonte Barlow: ASCII e Latin-1).</summary>
     internal static readonly string[] Descricoes =
     {
-        "FIEL restaura a apresentacao do PS1. MODERNO liga 4x, geometria,\nperspectiva e FXAA. Ajustes manuais viram PERSONALIZADO.",
+        "FIEL restaura a apresentação do PS1. MODERNO liga 4x, geometria,\nperspectiva e FXAA. Ajustes manuais viram PERSONALIZADO.",
         "Janela, tela cheia ou janela sem borda do tamanho do monitor.",
         "Em qual monitor o jogo abre.",
-        "Tamanho da janela/tela no PC. Nao muda o detalhe do jogo:\npara isso use RESOLUCAO INTERNA.",
-        "Limite de atualizacao da janela. A logica do jogo continua\na 60 quadros por segundo, como no PS1.",
+        "Tamanho da janela/tela no PC. Não muda o detalhe do jogo:\npara isso use RESOLUÇÃO INTERNA.",
+        "Limite de atualização da janela. A lógica do jogo continua\na 60 quadros por segundo, como no PS1.",
         "Sincroniza com o monitor para evitar cortes na imagem (tearing).",
-        "Amplia so por multiplos inteiros: pixels todos iguais,\npode sobrar borda preta.",
-        "ORIGINAL 4:3 mantem a proporcao do PS1 com bordas laterais.\nESTICAR preenche a tela e distorce a imagem.",
-        "Desenha o jogo de 2x a 8x a resolucao do PS1 (acima de 4x so com a GPU):\nbordas e modelos mais nitidos. Acima da tela, a imagem e reduzida sem serrilhar.",
-        "GPU: a placa de video desenha o jogo ampliado (rapido, recomendado, ate 8x).\nCPU: desenho pelo processador (ate 4x).",
-        "Troca texturas do jogo por imagens em alta resolucao da pasta\nde texturas HD (com GPU ou CPU, a partir de 2x).",
-        "Usa a posicao exata dos vertices: tira o tremido dos poligonos\ndo PS1. Exige resolucao interna 2x ou mais.",
-        "Corrige a distorcao das texturas de chao e paredes vistas\nde lado. Liga a GEOMETRIA PRECISA.",
-        "Mostra mais cenario nas laterais em telas 16:9, sem esticar; o HUD fica 4:3.\nExige o renderizador GPU e liga a GEOMETRIA PRECISA.",
-        "Desenha um quadro intermediario entre os quadros do jogo (30 por segundo).\nExperimental e opcional. Exige renderizador GPU e geometria precisa.",
-        "Suavizacao da imagem final: NEAREST (pixels nitidos), BILINEAR,\nBICUBICO (melhor em 1080p e 4K) ou FXAA (serrilhado).",
-        "Volta ao launcher. As opcoes ficam salvas.",
+        "Amplia só por múltiplos inteiros: pixels todos iguais,\npode sobrar borda preta.",
+        "ORIGINAL 4:3 mantém a proporção do PS1 com bordas laterais.\nESTICAR preenche a tela e distorce a imagem.",
+        "Desenha o jogo de 2x a 8x a resolução do PS1 (acima de 4x só com a GPU):\nbordas e modelos mais nítidos. Acima da tela, a imagem é reduzida sem serrilhar.",
+        "GPU: a placa de vídeo desenha o jogo ampliado (rápido, recomendado, até 8x).\nCPU: desenho pelo processador (até 4x).",
+        "Troca texturas do jogo por imagens em alta resolução da pasta\nde texturas HD (com GPU ou CPU, a partir de 2x).",
+        "Usa a posição exata dos vértices: tira o tremido dos polígonos\ndo PS1. Exige resolução interna 2x ou mais.",
+        "Corrige a distorção das texturas de chão e paredes vistas\nde lado. Liga a GEOMETRIA PRECISA.",
+        "Mostra mais cenário nas laterais em telas 16:9, sem esticar; o HUD fica 4:3.\nExige o renderizador GPU e liga a GEOMETRIA PRECISA.",
+        "Desenha um quadro intermediário entre os quadros do jogo (30 por segundo).\nExperimental e opcional. Exige renderizador GPU e geometria precisa.",
+        "Suavização da imagem final: NEAREST (pixels nítidos), BILINEAR,\nBICÚBICO (melhor em 1080p e 4K) ou FXAA (serrilhado).",
+        "Volta ao launcher. As opções ficam salvas.",
     };
 
-    private static string SimNao(bool valor) => valor ? "SIM" : "NAO";
+    private static string SimNao(bool valor) => valor ? "SIM" : "NÃO";
 }
