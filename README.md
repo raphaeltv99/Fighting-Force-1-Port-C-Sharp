@@ -43,7 +43,6 @@ Versão mais recente e notas em [Releases](https://github.com/raphaeltv99/Fighti
 - Windows 10 ou 11, 64 bits (o .NET já vem dentro do pacote, não precisa instalar nada);
 - placa de vídeo com OpenGL 3.3;
 - a imagem do seu disco em `.cue` + `.bin` (Redump com um `.bin` por faixa, `.bin`/`.img` único ou `.ecm`).
-  Uma `.iso` não serve, porque não guarda as faixas de música.
 
 **Passos:**
 
