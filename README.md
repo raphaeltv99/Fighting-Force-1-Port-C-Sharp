@@ -15,6 +15,10 @@ HD) e jogo online para dois jogadores.
 > adds optional PC features (up to 8x internal resolution, widescreen, 60 FPS, HD textures) and online co-op over
 > a small ASP.NET Core server with deterministic lockstep. No game files are included: you need your own disc.
 
+### ⬇️ [Baixar o jogo para Windows (FightingForce1-PC-win-x64.zip)](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/releases/latest/download/FightingForce1-PC-win-x64.zip)
+
+Versão mais recente e notas em [Releases](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/releases/latest).
+
 > **Nenhum arquivo do jogo vem neste repositório.** Para jogar você precisa da imagem do **seu** disco do
 > Fighting Force (versão americana, SLUS-00433).
 
@@ -43,8 +47,7 @@ HD) e jogo online para dois jogadores.
 
 **Passos:**
 
-1. Baixe o `FightingForce1-PC-win-x64.zip` na página de
-   [Releases](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/releases/latest), descompacte em
+1. [Baixe o `FightingForce1-PC-win-x64.zip`](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/releases/latest/download/FightingForce1-PC-win-x64.zip), descompacte em
    qualquer pasta e abra `FF1.App.exe`. Para compilar a partir do código, veja [`C#FF1/README.md`](C%23FF1/README.md).
 2. No launcher, entre em **DISCO**, clique em **PROCURAR** e escolha o `.cue` do jogo (ou arraste o arquivo para
    a janela). A tela confirma se a imagem foi reconhecida.
