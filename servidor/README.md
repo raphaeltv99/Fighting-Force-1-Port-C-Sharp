@@ -4,8 +4,8 @@ Servidor de salas do modo online do porte de Fighting Force 1. Ele junta dois jo
 identificada por um código, repassa os botões de um para o outro, confere se os dois jogos continuam iguais e
 guarda os saves de cada sala (as **campanhas**).
 
-**Já existe um servidor pronto e no ar em `https://ff1.signa-app.net`** (WebSocket em
-`wss://ff1.signa-app.net/sala`), e o jogo já vem apontando para ele. Este documento é para quem quer entender o
+**Já existe um servidor pronto e no ar em `https://ff1.raphaeldev.tech`** (WebSocket em
+`wss://ff1.raphaeldev.tech/sala`), e o jogo já vem apontando para ele. Este documento é para quem quer entender o
 servidor, rodá-lo localmente ou publicar um próprio.
 
 - ASP.NET Core (.NET 8), Kestrel em HTTP simples na porta 8080. O TLS fica no proxy (Coolify/Traefik).
@@ -103,7 +103,9 @@ Códigos de `erro`: `protocolo` (mensagem malformada ou fora de hora), `salaNaoE
 `salaOcupada`, `incompativel`, `saveInvalido`, `dessincronia`, `limite`, `expirada`, `outroSaiu`,
 `servidorCheio`. O `texto` vem em português, pronto para mostrar ao jogador.
 
-O IP do cliente (para os limites por IP) vem de `X-Forwarded-For` quando há proxy na frente.
+O IP do cliente (para os limites por IP) vem de `X-Forwarded-For`, posto pelo proxy do Coolify. Quando a conexão
+chega de um IP do Cloudflare, vale o `CF-Connecting-IP`; vindo de qualquer outro IP, esse cabeçalho é ignorado, para
+que ninguém invente um IP conectando direto na VPS (código em `IpCliente.cs`).
 
 ## Configuração (variáveis `Servidor__*`)
 
@@ -117,6 +119,7 @@ ASP.NET Core) ou por `appsettings.json` na seção `Servidor`. Código em
 | `Servidor__PastaDados` | `dados` ao lado do programa (`/data` no contêiner) | onde ficam campanhas, saves e histórico |
 | `Servidor__MaxSalas` | `500` | salas abertas no servidor inteiro |
 | `Servidor__MaxSalasPorIp` | `4` | salas abertas por um mesmo IP |
+| `Servidor__MaxConexoesPorIp` | `8` | conexões WebSocket abertas ao mesmo tempo por um mesmo IP (a mais recebe `429`) |
 | `Servidor__MensagensPorSegundo` | `240` | mensagens por segundo por conexão |
 | `Servidor__AtrasoEntrada` | `4` | atraso de entrada, em quadros de 60 Hz, mandado no `pareado` |
 | `Servidor__ExpiracaoSalaSemPar` | `00:10:00` | tempo até uma sala sem o segundo jogador fechar |
@@ -151,7 +154,7 @@ segundo, confere o pareamento e manda um lote de entradas do jogador 1 para o 2.
 # servidor local
 powershell -ExecutionPolicy Bypass -File "C#FF1\src\FF1.Servidor\testar_sala.ps1"
 # servidor publicado
-powershell -ExecutionPolicy Bypass -File "C#FF1\src\FF1.Servidor\testar_sala.ps1" -Url wss://ff1.signa-app.net/sala
+powershell -ExecutionPolicy Bypass -File "C#FF1\src\FF1.Servidor\testar_sala.ps1" -Url wss://ff1.raphaeldev.tech/sala
 ```
 
 Resultado esperado (o código muda a cada vez):
@@ -192,10 +195,12 @@ Depois: `http://127.0.0.1:8080/saude`, `http://127.0.0.1:8080/painel` e
 
 ## Publicar no Coolify
 
-O servidor de produção roda numa VPS com Coolify, no domínio `ff1.signa-app.net`, e é publicado de novo a cada
+O servidor de produção roda numa VPS com Coolify, no domínio `ff1.raphaeldev.tech`, e é publicado de novo a cada
 push na `main` que mexa nos caminhos dele.
 
-1. **DNS:** registro A do domínio para o IP da VPS (ou CNAME para o nome dela).
+1. **DNS:** no Cloudflare, registro A do domínio para o IP da VPS, com o proxy ligado (nuvem laranja). O
+   Cloudflare esconde o IP da VPS e segura ataques, e o WebSocket passa normalmente pela porta 443. Em
+   **SSL/TLS**, use o modo **Full**.
 2. **Coolify → Projects → (projeto) → + New → Application**, repositório
    `raphaeltv99/Fighting-Force-1-Port-C-Sharp`, branch `main` (se o repositório for privado, pela GitHub App do
    Coolify). **Build Pack:** Dockerfile.
@@ -206,7 +211,7 @@ push na `main` que mexa nos caminhos dele.
 | Base Directory | `/` |
 | Dockerfile Location | `/servidor/Dockerfile` |
 | Ports Exposes | `8080` |
-| Domains | `https://ff1.signa-app.net` (certificado automático) |
+| Domains | `https://ff1.raphaeldev.tech` (certificado automático) |
 | Watch Paths | `C#FF1/src/FF1.Servidor/**` e, em outra linha, `C#FF1/src/FF1.Rede/**` |
 
 4. **Storages:** um volume persistente montado em `/data`. Sem ele, campanhas e saves somem a cada deploy.

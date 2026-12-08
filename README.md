@@ -55,7 +55,7 @@ filtros, e em **SAVES** os perfis e os save states (`F5` salva, `F8` carrega).
 
 ## Jogar online
 
-O servidor já está pronto e no ar em **`ff1.signa-app.net`**: não é preciso configurar IP, porta nem roteador.
+O servidor já está pronto e no ar em **`ff1.raphaeldev.tech`**: não é preciso configurar IP, porta nem roteador.
 Os dois jogadores só precisam do mesmo pacote do jogo e do mesmo disco.
 
 1. **Quem cria:** launcher → **ONLINE** → aba **CRIAR / ABRIR SALA** → **CRIAR SALA NOVA**. O servidor gera um

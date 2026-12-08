@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- T14.2: servidor de salas do jogo online (publicado no Coolify em ff1.signa-app.net, T14.3).
+  <!-- T14.2: servidor de salas do jogo online (publicado no Coolify em ff1.raphaeldev.tech, T14.3).
        Só depende de FF1.Rede: nada do jogo entra no servidor. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>

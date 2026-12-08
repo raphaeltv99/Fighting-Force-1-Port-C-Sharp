@@ -1,5 +1,5 @@
 ﻿# T14.3 (protocolo 2 desde a fase 18) — Testa um servidor de salas do FF1 (local ou publicado): cria uma sala, entra com outro cliente e confere o pareamento e o repasse.
-#   powershell -ExecutionPolicy Bypass -File testar_sala.ps1 -Url wss://ff1.signa-app.net/sala
+#   powershell -ExecutionPolicy Bypass -File testar_sala.ps1 -Url wss://ff1.raphaeldev.tech/sala
 param([string]$Url = "ws://127.0.0.1:18080/sala")
 $ErrorActionPreference = "Stop"
 

@@ -96,10 +96,14 @@ public class OnlineTests
     public void Configuracao_online_tem_o_servidor_publicado_e_normaliza()
     {
         var c = new ConfiguracaoOnline();
-        Assert.That(c.Servidor, Is.EqualTo("wss://ff1.signa-app.net/sala"));
+        Assert.That(c.Servidor, Is.EqualTo("wss://ff1.raphaeldev.tech/sala"));
         c.Servidor = "http://nao-e-websocket"; c.UltimoCodigo = "k7m-4q"; c.Normalizar();
         Assert.That(c.Servidor, Is.EqualTo(Protocolo.EnderecoPadrao));
         Assert.That(c.UltimoCodigo, Is.EqualTo("K7M4Q"));
+        c.Servidor = "wss://ff1.signa-app.net/sala"; c.Normalizar();
+        Assert.That(c.Servidor, Is.EqualTo(Protocolo.EnderecoPadrao), "o endereço padrão antigo passa para o domínio novo");
+        c.Servidor = "ws://127.0.0.1:18080/sala"; c.Normalizar();
+        Assert.That(c.Servidor, Is.EqualTo("ws://127.0.0.1:18080/sala"), "um servidor próprio fica como está");
         c.Servidor = " ws://127.0.0.1:8080/sala "; c.UltimoCodigo = "OI0"; c.Normalizar();
         Assert.That(c.Servidor, Is.EqualTo("ws://127.0.0.1:8080/sala"));
         Assert.That(c.UltimoCodigo, Is.Empty);
@@ -123,10 +127,10 @@ public class OnlineTests
     [Test]
     public void Endereco_da_saude_vem_do_endereco_da_sala()
     {
-        Assert.That(EnderecoServidor.Saude(new Uri("wss://ff1.signa-app.net/sala")).ToString(), Is.EqualTo("https://ff1.signa-app.net/saude"));
+        Assert.That(EnderecoServidor.Saude(new Uri("wss://ff1.raphaeldev.tech/sala")).ToString(), Is.EqualTo("https://ff1.raphaeldev.tech/saude"));
         Assert.That(EnderecoServidor.Saude(new Uri("ws://127.0.0.1:5000/sala")).ToString(), Is.EqualTo("http://127.0.0.1:5000/saude"));
-        Assert.That(EnderecoServidor.Valido("https://ff1.signa-app.net/sala"), Is.False);
-        Assert.That(EnderecoServidor.Valido("wss://ff1.signa-app.net/sala"), Is.True);
+        Assert.That(EnderecoServidor.Valido("https://ff1.raphaeldev.tech/sala"), Is.False);
+        Assert.That(EnderecoServidor.Valido("wss://ff1.raphaeldev.tech/sala"), Is.True);
     }
 
     [Test]
@@ -136,7 +140,7 @@ public class OnlineTests
         ResultadoTesteServidor ok = await EnderecoServidor.TestarAsync(_ws, TimeSpan.FromSeconds(5));
         Assert.That(ok.Sucesso, Is.True, ok.Mensagem);
         Assert.That(ok.Mensagem, Does.Contain("Servidor no ar"));
-        ResultadoTesteServidor invalido = await EnderecoServidor.TestarAsync("ff1.signa-app.net", TimeSpan.FromSeconds(1));
+        ResultadoTesteServidor invalido = await EnderecoServidor.TestarAsync("ff1.raphaeldev.tech", TimeSpan.FromSeconds(1));
         Assert.That(invalido.Sucesso, Is.False);
         ResultadoTesteServidor fora = await EnderecoServidor.TestarAsync("ws://127.0.0.1:1/sala", TimeSpan.FromSeconds(3));
         Assert.That(fora.Sucesso, Is.False);

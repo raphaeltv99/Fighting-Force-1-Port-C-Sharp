@@ -189,7 +189,7 @@ Detalhes e decisões fixas em [`docs/02_ARQUITETURA.md`](docs/02_ARQUITETURA.md)
 Duas pessoas jogam juntas pela internet sem configurar IP, porta ou roteador.
 
 ```text
- Jogador 1 (FF1.App)            wss://ff1.signa-app.net/sala             Jogador 2 (FF1.App)
+ Jogador 1 (FF1.App)            wss://ff1.raphaeldev.tech/sala             Jogador 2 (FF1.App)
  jogo determinístico ── entradas, hashes ──▶ FF1.Servidor ──▶ jogo determinístico
  lockstep (FF1.Rede)  ◀── entradas do outro ── salas + repasse ◀── lockstep (FF1.Rede)
 ```

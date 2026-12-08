@@ -3,7 +3,7 @@
 # idêntico em todos os quadros. Não usa a internet.
 # Uso (na raiz do repositório):
 #   powershell -ExecutionPolicy Bypass -File "C#FF1\ferramentas\testar_online.ps1" [-Quadros 20000] [-Modo classico|modificado]
-#   -Servidor wss://ff1.signa-app.net/sala usa o servidor publicado em vez do local.
+#   -Servidor wss://ff1.raphaeldev.tech/sala usa o servidor publicado em vez do local.
 param([int]$Quadros = 20000, [string]$Modo = "classico", [string]$Servidor = "",
       [string]$RoteiroJogador1 = "C#FF1\roteiros\fase1.txt", [string]$RoteiroJogador2 = "C#FF1\roteiros\online_jogador2.txt")
 

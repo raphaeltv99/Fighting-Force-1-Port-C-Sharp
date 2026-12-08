@@ -8,6 +8,8 @@ public sealed class ConfiguracaoServidor
     public int MaxSalas { get; set; } = 500;
     /// <summary>Salas abertas por um mesmo IP (criadas ou em jogo).</summary>
     public int MaxSalasPorIp { get; set; } = 4;
+    /// <summary>Conexões WebSocket abertas ao mesmo tempo por um mesmo IP (cada launcher usa uma; deixa folga para casas com vários PCs).</summary>
+    public int MaxConexoesPorIp { get; set; } = 8;
     /// <summary>Mensagens por segundo por conexão (o jogo manda ~60 lotes + hashes + pings).</summary>
     public int MensagensPorSegundo { get; set; } = 240;
     /// <summary>Atraso de entrada (quadros de 60 Hz) mandado aos dois no pareamento.</summary>
