@@ -216,4 +216,34 @@ public class RedeTests
         Assert.That(OpcoesDaSala.Ligadas(ModoSala.Classico), Is.False);
         Assert.That(OpcoesDaSala.Ligadas(ModoSala.Modificado), Is.True);
     }
+    [Test]
+    public void Conexao_alterna_ipv6_e_ipv4_mantendo_a_ordem_do_dns()
+    {
+        var a6 = System.Net.IPAddress.Parse("2606:4700::1");
+        var b6 = System.Net.IPAddress.Parse("2606:4700::2");
+        var a4 = System.Net.IPAddress.Parse("104.21.0.1");
+        var b4 = System.Net.IPAddress.Parse("172.67.0.1");
+        Assert.That(ConexaoRede.Alternar(new[] { a6, b6, a4, b4 }), Is.EqualTo(new[] { a6, a4, b6, b4 }));
+        Assert.That(ConexaoRede.Alternar(new[] { a4, b4, a6 }), Is.EqualTo(new[] { a4, a6, b4 }));
+        Assert.That(ConexaoRede.UserAgent, Does.StartWith("FightingForce1/"));
+    }
+
+    [Test]
+    public async Task Conexao_nao_fica_presa_num_endereco_que_nao_responde()
+    {
+        // Simula IPv6 quebrado: o primeiro endereço nunca responde (rede de teste 198.51.100.0/24 descarta o pacote)
+        // e o segundo aceita. A conexão tem de sair pelo segundo bem antes do tempo de conexão do sistema.
+        var ouvinte = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        ouvinte.Start();
+        try
+        {
+            int porta = ((System.Net.IPEndPoint)ouvinte.LocalEndpoint).Port;
+            var relogio = System.Diagnostics.Stopwatch.StartNew();
+            using var tempo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var enderecos = new[] { System.Net.IPAddress.Parse("198.51.100.1"), System.Net.IPAddress.Loopback };
+            await using Stream s = await ConexaoRede.ConectarAsync(enderecos, porta, tempo.Token);
+            Assert.That(relogio.ElapsedMilliseconds, Is.LessThan(2000));
+        }
+        finally { ouvinte.Stop(); }
+    }
 }
