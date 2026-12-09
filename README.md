@@ -22,6 +22,18 @@ Versão mais recente e notas em [Releases](https://github.com/raphaeltv99/Fighti
 > **Nenhum arquivo do jogo vem neste repositório.** Para jogar você precisa da imagem do **seu** disco do
 > Fighting Force (versão americana, SLUS-00433).
 
+> [!NOTE]
+> **Projeto de fãs, sem fins lucrativos.** Este porte não tem vínculo com a Core Design, a Eidos nem com os
+> atuais donos dos direitos de *Fighting Force*, e não é endossado por eles. *Fighting Force* e seus personagens
+> são marcas e obras dos respectivos donos. O repositório não contém arquivos do jogo, foi feito para estudo,
+> preservação e interoperabilidade, e só funciona com uma cópia original do disco. A licença MIT cobre o código
+> escrito para este projeto, não o jogo original. Se você é detentor dos direitos e tem alguma objeção,
+> [abra uma issue](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/issues) para conversarmos.
+>
+> *English: unofficial, non-commercial fan project, not affiliated with or endorsed by the rights holders of
+> Fighting Force. No game files are included; you need your own original disc. The MIT license covers only the
+> code written for this project.*
+
 ## Imagens
 
 | O jogo em 1080p, 16:9 | Seleção de personagem em 4x |
