@@ -35,9 +35,9 @@ public static partial class Jogo
             W32(0x80094668, S32(0x80094668) - (((int)((short)(U16(0x800802D0 + (((uint)(((int)(((uint)U16(0x8009419C)) << 0x10)) >> 0x15) + 0x200u) & 0x7FFu) * 2)))) * ((S32(0x80094660) + -0x3000000) >> 0xF)));
             W32(0x80094660, 0x3000000u);
         }
-        // O asm faz sltu 0xAEFFFFFE < soma (80028838): 0x200 quando soma <= 0xAEFFFFFE,
-        // o mesmo que soma < 0xAEFFFFFF (o C mostra "-1" no limite).
-        if ((uint)(S32(0x80094668) + unchecked((int)0xC7FFFFFFu)) < 0xAEFFFFFFu)
+        // O asm soma 0x0C7FFFFF (lui 0xc7f; ori 0xffff) e faz sltu 0x0AEFFFFE < soma (80028838):
+        // 0x200 quando soma <= 0x0AEFFFFE, o mesmo que soma < 0x0AEFFFFF (como no .c).
+        if ((U32(0x80094668) + 0x0C7FFFFFu) < 0x0AEFFFFFu)
         {
             W32(0x80094198, 0x200u);
         }

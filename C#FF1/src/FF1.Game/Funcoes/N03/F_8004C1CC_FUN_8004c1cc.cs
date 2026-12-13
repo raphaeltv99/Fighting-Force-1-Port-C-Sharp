@@ -27,7 +27,8 @@ public static partial class Jogo
         FUN_80061448((int)(U32(0x80093D58u) + 0x78), 0x116000u);
         Copiar(0x800BCDE0u, 0x116000u, (int)U32(0x800947D0u));
         iVar9 = 0;
-        if (0x1800 < (int)U32(0x800947D0u))
+        // sltiu em 0x8004C218: comparação sem sinal.
+        if (0x1800u < U32(0x800947D0u))
         {
             while (true)
             {

@@ -71,7 +71,8 @@ public static partial class Jogo
             iVar5 = iVar5 + 0xF4;
         } while (iVar11 < 8);
         // C: if ((g_level < 2 || g_level == 3 || g_level == 0x11) && (iVar5 = 0, 0 < DAT_800942dc))
-        if (((S32(Enderecos.g_level) < 2) || (S32(Enderecos.g_level) == 3)) || (S32(Enderecos.g_level) == 0x11))
+        // sltiu em 0x8004A8CC: comparação sem sinal.
+        if (((U32(Enderecos.g_level) < 2u) || (S32(Enderecos.g_level) == 3)) || (S32(Enderecos.g_level) == 0x11))
         {
             iVar5 = 0;
             if (0 < S32(0x800942DC))
