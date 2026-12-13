@@ -72,7 +72,7 @@ public static partial class Jogo
                 uVar3 = 0;
             }
 
-            if (S32(p + 8u) < unchecked((int)0xFF400000u))
+            if (S32(p + 8u) < -0xBFFFFF) // C: < -0xbfffff; MIPS: slt 0xFF400000 < v1
             {
                 W16(puVar5 + 0xCu, 0);
             }
@@ -120,6 +120,7 @@ public static partial class Jogo
                 int queda = unchecked((int)uVar9 - ((unchecked((short)uVar9) + sVar6) >> 4));
                 uVar9 = unchecked((uint)(ushort)queda);
                 uVar7 = unchecked(uVar7 - (uint)(unchecked(queda * 0x10000) >> 20));
+                sVar6 = unchecked((short)uVar7); // C: sVar6 = (short)uVar7; MIPS grava s2 em +0x10
 
                 int g = unchecked(S32(0x800941A0u) - 0x800);
                 if (0x800 < g)
