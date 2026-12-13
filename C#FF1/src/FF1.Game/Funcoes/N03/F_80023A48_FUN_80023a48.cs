@@ -32,7 +32,7 @@ public static partial class Jogo
         do
         {
             iVar3 = iVar3 * 4 + iVar5 * -3;
-            if ((0 < S16(0x800B435A + (uint)((iVar3 * 2) * 2))) && ((S32(0x800B4324 + (uint)(iVar3 * 4)) - 0xFC) < 2))
+            if ((0 < S16(0x800B435A + (uint)((iVar3 * 2) * 2))) && ((uint)(S32(0x800B4324 + (uint)(iVar3 * 4)) - 0xFC) < 2u)) // sltiu (0x80023AEC): sem sinal
             {
                 iVar3 = FUN_8001614c((int)S16(0x800B4340 + (uint)iVar2 + 2), (int)S16(0x800B4348 + (uint)iVar2 + 2),
                                      (int)S16(0x800B4340 + (uint)(iVar3 * 4) + 2), (int)S16(0x800B4348 + (uint)(iVar3 * 4) + 2));

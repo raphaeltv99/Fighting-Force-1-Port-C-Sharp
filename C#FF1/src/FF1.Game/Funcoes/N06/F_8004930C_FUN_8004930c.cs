@@ -44,7 +44,7 @@ public static partial class Jogo
         int tipoAtk = S16(0x800B434Cu + unchecked((uint)param_1) * 0xF4u); // C: local_60
         uint arma = Enderecos.g_weapons + unchecked((uint)(S8(0x800B4396u + unchecked((uint)param_1) * 0xF4u) * 0x24)); // C: local_50
         int armaId = S32(arma);                                            // C: local_48 = *local_50
-        int menor = unchecked(tipoAtk - 0x31) < 2 ? 1 : 0;                 // C: local_38
+        int menor = unchecked((uint)(tipoAtk - 0x31)) < 2u ? 1 : 0;        // C: local_38 = (local_60 - 0x31U < 2), sem sinal
 
         FUN_8001cf08(param_1, 0, pos);
         int s7 = 0;

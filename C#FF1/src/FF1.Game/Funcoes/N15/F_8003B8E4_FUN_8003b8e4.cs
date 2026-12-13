@@ -60,7 +60,7 @@ public static partial class Jogo
                 {
                     chamarAnimacao = false;
                 }
-                else if ((((U16(0x800B4350 + (uint)((param_1 * 0x7A) * 2))) - 0x3C1) < 0x7F) && (0x200 < S32(0x800941A0)))
+                else if (((uint)((U16(0x800B4350 + (uint)((param_1 * 0x7A) * 2))) - 0x3C1) < 0x7Fu) && (0x200 < S32(0x800941A0))) // sltiu (0x8003BA20): sem sinal
                 {
                     uVar5 = U32(0x800B3BE8 + (uint)(((short)(U16(0x800B434C + (uint)((param_1 * 0x7A) * 2)))) * 4));
                     uVar4 = 0x57u;
