@@ -3,7 +3,8 @@
 #   git tag v1.0.0
 #   git push origin v1.0.0
 # Também dá para rodar à mão em Actions → Pacote do jogador → Run workflow: sem tag, só gera o .zip como artefato;
-# com o nome de uma tag que já existe (por exemplo v1.0.0), publica o Release dela com o .zip.
+# com uma tag nova (por exemplo v1.0.1), cria a tag no commit escolhido e publica o Release com o .zip.
+# Uma tag que já tem Release não é republicada: escolha uma versão nova.
 name: Pacote do jogador
 
 on:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag já existente para publicar o Release (vazio: só gera o .zip)"
+        description: "Versão para publicar, ex.: v1.0.1 (vazio: só gera o .zip)"
         required: false
         default: ""
 
@@ -45,4 +46,11 @@ jobs:
           # O gh lê "arquivo#rótulo": o "#" de C#FF1 cortaria o caminho. O .zip vai antes para uma pasta sem "#".
           $zip = Join-Path $env:RUNNER_TEMP "FightingForce1-PC-win-x64.zip"
           Copy-Item -LiteralPath "C#FF1/distribuicao/saida/FightingForce1-PC-win-x64.zip" -Destination $zip
-          gh release create $env:TAG $zip --verify-tag --title "Fighting Force PC $env:TAG" --generate-notes
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Error "O Release $env:TAG já existe. Rode de novo com uma versão nova (por exemplo, aumente o último número)."
+            exit 1
+          }
+          # Sem a tag, o gh a cria no commit desta execução (--target).
+          gh release create $env:TAG $zip --target $env:GITHUB_SHA --title "Fighting Force PC $env:TAG" --generate-notes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
