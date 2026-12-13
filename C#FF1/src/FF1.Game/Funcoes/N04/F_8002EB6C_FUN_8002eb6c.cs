@@ -58,7 +58,8 @@ public static partial class Jogo
                     short sVar1 = unchecked((short)FUN_80056670(0x9A, 0x4F, 0x1800));
                     W16((uint)(param_1 + 0x1E), unchecked((short)(sVar1 + 1)));
                 }
-                if (novo < 2)
+                // sltiu em 0x8002ED10: comparação sem sinal (só 0 ou 1; negativos não entram).
+                if ((uint)novo < 2u)
                 {
                     if (S16((uint)(param_1 + 0x1E)) != 0)
                     {
