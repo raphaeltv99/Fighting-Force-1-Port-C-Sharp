@@ -246,4 +246,16 @@ public class RedeTests
         }
         finally { ouvinte.Stop(); }
     }
+
+    [Test]
+    public void Conexao_cancelada_desiste_de_todas_as_tentativas()
+    {
+        // Dois endereços que nunca respondem: o cancelamento tem de sair logo, como cancelamento (não erro de rede).
+        var relogio = System.Diagnostics.Stopwatch.StartNew();
+        using var tempo = new CancellationTokenSource(TimeSpan.FromMilliseconds(400));
+        var enderecos = new[] { System.Net.IPAddress.Parse("198.51.100.1"), System.Net.IPAddress.Parse("198.51.100.2") };
+        Assert.That(async () => await ConexaoRede.ConectarAsync(enderecos, 9, tempo.Token),
+            Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(relogio.ElapsedMilliseconds, Is.LessThan(3000));
+    }
 }

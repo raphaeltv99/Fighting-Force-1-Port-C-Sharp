@@ -45,22 +45,37 @@ public static class ConexaoRede
         Socket? vencedor = null;
         int proximo = 0;
         IPAddress[] ordem = Alternar(enderecos);
-        while (vencedor is null)
+        try
         {
-            if (proximo < ordem.Length) tentativas.Add(TentarAsync(ordem[proximo++], porta, fim.Token));
-            if (tentativas.Count == 0) break;
-            Task espera = proximo < ordem.Length ? Task.Delay(Escalonamento, ct) : Task.Delay(Timeout.Infinite, ct);
-            Task pronta = await Task.WhenAny(tentativas.Append(espera)).ConfigureAwait(false);
+            while (vencedor is null)
+            {
+                if (proximo < ordem.Length) tentativas.Add(TentarAsync(ordem[proximo++], porta, fim.Token));
+                if (tentativas.Count == 0) break;
+                // A espera usa o token "fim": ao terminar (ou cancelar), todas as esperas pendentes são liberadas.
+                Task espera = Task.Delay(proximo < ordem.Length ? Escalonamento : Timeout.InfiniteTimeSpan, fim.Token);
+                Task pronta = await Task.WhenAny(tentativas.Append(espera)).ConfigureAwait(false);
+                if (pronta == espera) { ct.ThrowIfCancellationRequested(); continue; }
+                var tarefa = (Task<Socket>)pronta;
+                tentativas.Remove(tarefa);
+                if (tarefa.IsCompletedSuccessfully) vencedor = tarefa.Result;
+                else erros.Add(tarefa.Exception?.InnerException ?? new OperationCanceledException(ct));
+            }
+            // Cancelado no mesmo instante em que uma tentativa conectou: a conexão não fica aberta à toa.
             ct.ThrowIfCancellationRequested();
-            if (pronta == espera) continue;
-            var tarefa = (Task<Socket>)pronta;
-            tentativas.Remove(tarefa);
-            if (tarefa.IsCompletedSuccessfully) vencedor = tarefa.Result;
-            else erros.Add(tarefa.Exception?.InnerException ?? new SocketException((int)SocketError.ConnectionRefused));
         }
-        fim.Cancel();
-        foreach (Task<Socket> resto in tentativas)
-            _ = resto.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Dispose(); }, TaskScheduler.Default);
+        catch
+        {
+            vencedor?.Dispose();
+            throw;
+        }
+        finally
+        {
+            fim.Cancel();
+            // Tentativas que ainda correm: a que conectar tarde é fechada; a que falhar tem o erro observado.
+            foreach (Task<Socket> resto in tentativas)
+                _ = resto.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Dispose(); else _ = t.Exception; },
+                    CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
         if (vencedor is null)
             throw erros.Count == 1 ? erros[0] : new AggregateException(erros);
         return new NetworkStream(vencedor, ownsSocket: true);
