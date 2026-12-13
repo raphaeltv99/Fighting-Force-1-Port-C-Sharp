@@ -34,17 +34,21 @@ public sealed class ClienteSala : IAsyncDisposable, IDisposable
     /// <summary>Mensagens recebidas do servidor, na ordem. O canal fecha quando a conexão cai.</summary>
     public ChannelReader<Mensagem> Recebidas => _entrada.Reader;
 
+    // Um só handler para todas as conexões: conecta com Happy Eyeballs (IPv4 e IPv6 em paralelo).
+    private static readonly HttpMessageInvoker Invocador = new(ConexaoRede.CriarHandler());
+
     /// <summary>Conecta ao endereço (ws:// ou wss://). Falhas viram ClienteSalaException com o motivo em português.</summary>
     public static async Task<ClienteSala> ConectarAsync(Uri endereco, TimeSpan limite, CancellationToken cancelamento = default)
     {
         ArgumentNullException.ThrowIfNull(endereco);
         var ws = new ClientWebSocket();
         ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
+        ws.Options.SetRequestHeader("User-Agent", ConexaoRede.UserAgent);
         using var tempo = CancellationTokenSource.CreateLinkedTokenSource(cancelamento);
         tempo.CancelAfter(limite);
         try
         {
-            await ws.ConnectAsync(endereco, tempo.Token).ConfigureAwait(false);
+            await ws.ConnectAsync(endereco, Invocador, tempo.Token).ConfigureAwait(false);
             return new ClienteSala(ws);
         }
         catch (OperationCanceledException) when (!cancelamento.IsCancellationRequested)
@@ -198,7 +202,8 @@ public static class EnderecoServidor
     {
         if (!Valido(endereco))
             return new(false, "Endereço inválido: use wss://servidor/sala.");
-        using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        using var http = new HttpClient(ConexaoRede.CriarHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(ConexaoRede.UserAgent);
         using var tempo = CancellationTokenSource.CreateLinkedTokenSource(cancelamento);
         tempo.CancelAfter(limite);
         var relogio = Stopwatch.StartNew();
