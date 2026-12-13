@@ -24,7 +24,7 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
     private const int FloatsPorVertice = 12;
     private const int VerticesPorLote = 3 * 8192;
     private const int GlFloat = 0x1406;
-    private const int GlOne = 1, GlSrcAlpha = 0x0302, GlOneMinusSrcAlpha = 0x0303;
+    private const int GlZero = 0, GlOne = 1, GlSrcAlpha = 0x0302, GlOneMinusSrcAlpha = 0x0303;
     private const int GlFuncAdd = 0x8006, GlFuncReverseSubtract = 0x800B;
     private const int BitTexturizado = 1 << 9, BitCrua = 1 << 10, BitSemi = 1 << 13, BitSincronizar = 1 << 16;
 
@@ -499,8 +499,12 @@ public sealed partial class JanelaRaylib : IRenderizadorGpu
                 2 => (GlOne, GlOne, GlFuncReverseSubtract),       // B − F
                 _ => (GlOne, GlOne, GlFuncAdd),                   // B + F/4 (o shader já divide F)
             };
-            Rlgl.SetBlendFactors(origem, destino, equacao);
-            Rlgl.SetBlendMode(BlendMode.Custom);
+            // Só a cor recebe a mistura do PS1. O alfa do alvo é apresentado na janela com mistura por alfa: se ele
+            // entrasse na conta, B − F daria 1 − 1 = 0 e o cenário sumiria (placar do fim de fase, que escurece a
+            // tela com um retângulo subtrativo, FUN_8006471c) e (B + F)/2 deixaria a imagem mais escura. O alfa
+            // de destino fica como está.
+            Rlgl.SetBlendFactorsSeparate(origem, destino, GlZero, GlOne, equacao, GlFuncAdd);
+            Rlgl.SetBlendMode(BlendMode.CustomSeparate);
         }
 
         var hd = _catalogoTexturas?.RecorteGpu(_hdLote) ?? new(RecorteUvHd.Pagina, false);
