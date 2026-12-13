@@ -62,6 +62,9 @@ public sealed partial class ImagemCd
         return new ImagemCd(dados, setores, new[] { new TrilhaCd(1, bin, 0, 0, setores) });
     }
 
+    /// <summary>Pregap padrão de uma faixa de áudio: 2 s (150 setores).</summary>
+    private const int SetoresPregapPadrao = 150;
+
     private sealed class TrilhaCue(int numero, string tipo)
     {
         public int Numero { get; } = numero;
@@ -119,6 +122,7 @@ public sealed partial class ImagemCd
 
         var trilhas = new List<TrilhaCd>();
         int lbaArquivo = 0;
+        int deslocamentoVirtual = 0;
         Stream? dados = null;
         int setoresDados = 0;
         try
@@ -150,8 +154,15 @@ public sealed partial class ImagemCd
                     }
                     else if (t.Tipo != "AUDIO")
                         throw new DiscoNaoSuportadoException($"A faixa {t.Numero} deveria ser de áudio ({t.Tipo}).");
-                    trilhas.Add(new TrilhaCd(t.Numero, caminhoArquivo, lbaArquivo + inicio, lbaArquivo + t.Indice01,
-                        fim - inicio, inicio));
+                    // Faixa de áudio sem INDEX 00: o disco original tem 2 s de pregap antes de cada faixa de áudio
+                    // (o rip verificado em C#FF1/dados/DISC.cue traz INDEX 00 00:00:00 / INDEX 01 00:02:00 em todas).
+                    // O jogo toca do minuto:segundo do GetTD (setor 0, referencia/GAME/800727B8_CdGetToc2.c), que cai
+                    // nesse pregap; sem ele, cai no fim da faixa anterior e a pausa automática (modo 7) corta a
+                    // música. Esses 150 setores viram silêncio virtual e as faixas seguintes andam junto.
+                    int pregap = t.Numero > 1 && t.Indice00 < 0 ? SetoresPregapPadrao : 0;
+                    trilhas.Add(new TrilhaCd(t.Numero, caminhoArquivo, lbaArquivo + deslocamentoVirtual + inicio,
+                        lbaArquivo + deslocamentoVirtual + pregap + t.Indice01, fim - inicio + pregap, inicio, pregap));
+                    deslocamentoVirtual = checked(deslocamentoVirtual + pregap);
                 }
                 lbaArquivo = checked(lbaArquivo + setoresArquivo);
             }

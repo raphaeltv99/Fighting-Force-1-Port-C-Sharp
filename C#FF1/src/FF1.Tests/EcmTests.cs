@@ -140,8 +140,11 @@ public class EcmTests
 
         using ImagemCd cd = ImagemCd.AbrirImagem(cue);
         Assert.That(cd.FaixasDeAudio, Is.EqualTo(2));
-        Assert.That(cd.Trilhas[1].LbaInicio, Is.EqualTo(20));
-        Assert.That(cd.Trilhas[2].LbaInicio, Is.EqualTo(170));
+        // Sem INDEX 00, cada faixa de áudio ganha o pregap virtual de 2 s do disco original (150 setores de
+        // silêncio fora do arquivo): faixa 2 = 20 + 150; faixa 3 = 20 + (150 + 150) + 150.
+        Assert.That(cd.Trilhas[1].LbaInicio, Is.EqualTo(170));
+        Assert.That(cd.Trilhas[2].LbaInicio, Is.EqualTo(470));
+        Assert.That(cd.Trilhas[2].SetorNoArquivo, Is.EqualTo(170), "a faixa 3 continua lida do mesmo setor do arquivo");
         Assert.That(cd.LerSetor(16), Is.EqualTo(dados.AsSpan(16 * Setor + 24, 2048).ToArray()));
 
         // Escolher o próprio .img.ecm também acha o .cue.

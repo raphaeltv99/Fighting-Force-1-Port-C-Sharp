@@ -145,13 +145,18 @@ public static class MusicaCd
                 continue;
             }
 
-            AbrirTrilha(trilha);
             int quantidadeQuadros = Math.Min(quadrosRestantes, QuadrosPorSetor - _quadroNoSetor);
             byte[] bytes = new byte[quantidadeQuadros * BytesPorQuadro];
-            long deslocamento = (long)(_lbaAtual - trilha.LbaArquivo + trilha.SetorNoArquivo) * BytesSetor
-                + (long)_quadroNoSetor * BytesPorQuadro;
-            _stream.Position = deslocamento;
-            _stream.ReadExactly(bytes);
+            int setorNaTrilha = _lbaAtual - trilha.LbaArquivo;
+            if (setorNaTrilha >= trilha.PregapVirtual)
+            {
+                // Fora do pregap virtual: lê do arquivo. Dentro dele (não existe no arquivo) fica silêncio.
+                AbrirTrilha(trilha);
+                long deslocamento = (long)(setorNaTrilha - trilha.PregapVirtual + trilha.SetorNoArquivo) * BytesSetor
+                    + (long)_quadroNoSetor * BytesPorQuadro;
+                _stream.Position = deslocamento;
+                _stream.ReadExactly(bytes);
+            }
 
             Misturar(bytes, destino, quadroDestino, quantidadeQuadros);
             quadrosRestantes -= quantidadeQuadros;

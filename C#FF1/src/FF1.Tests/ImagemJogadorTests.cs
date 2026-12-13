@@ -169,6 +169,50 @@ public class ImagemJogadorTests
         Assert.Throws<DiscoNaoSuportadoException>(() => ImagemCd.AbrirImagem(Path.Combine(_pasta, "nao_existe.cue")));
     }
 
+    [Test]
+    public void Cue_sem_INDEX_00_ganha_pregap_virtual_de_2s_e_a_musica_nao_para_na_faixa_anterior()
+    {
+        // Imagem como a de vários rips: .bin único, faixas de áudio só com INDEX 1 (sem pregap) e a faixa 3
+        // começando fora do setor 0 de um segundo. Faixa 2: setores 20..119 do arquivo; faixa 3: 120..219.
+        byte[] tudo = new byte[220 * Setor];
+        BitConverter.GetBytes((short)1234).CopyTo(tudo, 120 * Setor);
+        BitConverter.GetBytes((short)-1234).CopyTo(tudo, 120 * Setor + 2);
+        File.WriteAllBytes(Path.Combine(_pasta, "rip.bin"), tudo);
+        string cue = Path.Combine(_pasta, "rip.cue");
+        File.WriteAllText(cue,
+            "FILE \"rip.bin\" BINARY\n  TRACK 1 MODE2/2352\n   INDEX 1 00:00:00\n" +
+            "  TRACK 2 AUDIO\n   INDEX 1 00:00:20\n  TRACK 3 AUDIO\n   INDEX 1 00:01:45\n");
+
+        using ImagemCd cd = ImagemCd.AbrirImagem(cue);
+        TrilhaCd faixa2 = cd.Trilhas[1], faixa3 = cd.Trilhas[2];
+        Assert.Multiple(() =>
+        {
+            Assert.That((faixa2.LbaArquivo, faixa2.LbaInicio, faixa2.Setores, faixa2.PregapVirtual), Is.EqualTo((20, 170, 250, 150)));
+            Assert.That((faixa3.LbaArquivo, faixa3.LbaInicio, faixa3.Setores, faixa3.SetorNoArquivo), Is.EqualTo((270, 420, 250, 120)));
+        });
+
+        // O jogo toca do minuto:segundo do GetTD (setor 0) com pausa automática ligada (modo 7, FUN_80067670):
+        // 420 + 150 = 00:07:45 vira 00:07:00, LBA 375, dentro do pregap da faixa 3.
+        MusicaCd.Configurar(cd);
+        Mem.W8(0x80010000, 0x80); Mem.W8(0x80010001, 0); Mem.W8(0x80010002, 0x80); Mem.W8(0x80010003, 0);
+        PsyQ.CdMix(0x80010000);
+        Mem.W8(0x80010010, 7);
+        PsyQ.CdControl(0x0E, 0x80010010, 0);
+        MusicaCd.Tocar(ImagemCd.MsfParaLba(0, 7, 0));
+        var silencio = new short[45 * 588 * 2];
+        MusicaCd.LerAmostras(silencio, 45 * 588);
+        var musica = new short[4];
+        MusicaCd.LerAmostras(musica, 2);
+        Assert.Multiple(() =>
+        {
+            Assert.That(silencio.All(a => a == 0), "pregap virtual em silêncio");
+            Assert.That(musica, Is.EqualTo(new short[] { 1234, -1234, 0, 0 }), "a música da faixa 3 começa no INDEX 1");
+            Assert.That(MusicaCd.Tocando, "a pausa automática não corta a música na passagem do pregap para a faixa");
+        });
+        MusicaCd.Parar();
+        PsyQ.CdControl(0x0E, 0, 0);
+    }
+
     // Faixa 1: 20 setores de dados. Faixa 2: 160 setores de áudio, 150 de pregap (INDEX 00) e a música a partir
     // do INDEX 01, com a primeira amostra marcada (1234, −1234).
     private string CriarVariosBin()

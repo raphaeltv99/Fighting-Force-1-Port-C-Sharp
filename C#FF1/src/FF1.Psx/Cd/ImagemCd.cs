@@ -4,7 +4,10 @@ namespace FF1.Psx.Cd;
 
 /// <param name="SetorNoArquivo">Setor do arquivo onde a trilha começa (diferente de 0 quando várias trilhas
 /// dividem um .bin único, T13.2).</param>
-public sealed record TrilhaCd(int Numero, string Caminho, int LbaArquivo, int LbaInicio, int Setores, int SetorNoArquivo = 0);
+/// <param name="PregapVirtual">Setores de silêncio no começo da trilha que não existem no arquivo: o pregap
+/// (INDEX 00) de 2 s que a imagem do jogador não traz. <see cref="Setores"/> já os inclui.</param>
+public sealed record TrilhaCd(int Numero, string Caminho, int LbaArquivo, int LbaInicio, int Setores, int SetorNoArquivo = 0,
+    int PregapVirtual = 0);
 
 public sealed partial class ImagemCd : IDisposable
 {
