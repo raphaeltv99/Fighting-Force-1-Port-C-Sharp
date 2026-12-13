@@ -36,7 +36,7 @@ public static class EditorVideoRaylib
                 if (captura != null && ++quadros >= 3) { TakeScreenshot(captura); break; }
             }
         }
-        finally { video.Normalizar(); if (!possuiJanela) { TextoLauncher.Descarregar(); CloseWindow(); } }
+        finally { video.Normalizar(); if (!possuiJanela) { TextoLauncher.Descarregar(); EstadoJanela.LimparAntesDeFechar(); CloseWindow(); } }
     }
 
     private static void Alterar(ConfiguracaoVideo v, int item, int d)

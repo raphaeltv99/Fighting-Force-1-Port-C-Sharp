@@ -85,6 +85,22 @@ public static class GerenciadorSaves
         return Directory.GetDirectories(c.PastaRaiz).Select(Path.GetFileName).Where(n => n != null && !n.Contains(".backup-")).Cast<string>().Order().ToArray();
     }
 
+    /// <summary>Perfil vizinho do ativo na lista (passo +1/-1, com volta). O ativo entra na lista mesmo sem pasta.</summary>
+    public static string PerfilVizinho(ConfiguracaoSaves c, int passo)
+    {
+        var nomes = Listar(c).ToList();
+        if (!nomes.Contains(c.PerfilAtivo, StringComparer.OrdinalIgnoreCase)) { nomes.Add(c.PerfilAtivo); nomes.Sort(StringComparer.Ordinal); }
+        int atual = nomes.FindIndex(n => string.Equals(n, c.PerfilAtivo, StringComparison.OrdinalIgnoreCase));
+        return nomes[((atual + passo) % nomes.Count + nomes.Count) % nomes.Count];
+    }
+
+    /// <summary>Primeiro nome livre "PerfilN" (N a partir de 2), para criar um perfil novo pelo launcher.</summary>
+    public static string NomeNovoPerfil(ConfiguracaoSaves c)
+    {
+        var nomes = new HashSet<string>(Listar(c), StringComparer.OrdinalIgnoreCase) { c.PerfilAtivo };
+        for (int n = 2; ; n++) if (!nomes.Contains("Perfil" + n)) return "Perfil" + n;
+    }
+
     private static string PastaSegura(ConfiguracaoSaves c, string nome)
     {
         c.Normalizar(); if (!NomeValido(nome)) throw new ArgumentException("Nome de perfil inválido.", nameof(nome));

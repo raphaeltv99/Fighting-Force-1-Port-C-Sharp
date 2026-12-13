@@ -24,6 +24,7 @@ public static class EditorControlesRaylib
         finally
         {
             TextoLauncher.Descarregar();
+            EstadoJanela.LimparAntesDeFechar();
             CloseWindow();
             Directory.SetCurrentDirectory(anterior);
         }

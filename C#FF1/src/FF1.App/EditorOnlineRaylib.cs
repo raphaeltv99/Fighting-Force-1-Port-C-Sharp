@@ -628,7 +628,7 @@ public static class EditorOnlineRaylib
             for (int i = 0; i < 3; i++) Desenhar(tela);
             TakeScreenshot(Path.GetFileName(completo));
         }
-        finally { Directory.SetCurrentDirectory(anterior); TextoLauncher.Descarregar(); CloseWindow(); }
+        finally { Directory.SetCurrentDirectory(anterior); TextoLauncher.Descarregar(); EstadoJanela.LimparAntesDeFechar(); CloseWindow(); }
     }
 
     private sealed record Sala(EstadoPreparacao Estado, string Mensagem, string? Codigo, double? Ping, TimeSpan? Restante);

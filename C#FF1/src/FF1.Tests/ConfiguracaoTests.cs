@@ -207,6 +207,20 @@ public sealed class ConfiguracaoTests
     }
 
     [Test]
+    public void Perfil_ativo_alterna_entre_os_perfis_existentes_e_cria_nome_novo_livre()
+    {
+        var saves = new ConfiguracaoSaves { PastaRaiz = Path.Combine(_pasta, "raiz"), PerfilAtivo = "B" };
+        GerenciadorSaves.CriarPerfil(saves, "A");
+        GerenciadorSaves.CriarPerfil(saves, "B");
+        GerenciadorSaves.CriarPerfil(saves, "Perfil2");
+        Assert.That(GerenciadorSaves.PerfilVizinho(saves, 1), Is.EqualTo("Perfil2"));
+        Assert.That(GerenciadorSaves.PerfilVizinho(saves, -1), Is.EqualTo("A"));
+        saves.PerfilAtivo = "Perfil2";
+        Assert.That(GerenciadorSaves.PerfilVizinho(saves, 1), Is.EqualTo("A"));
+        Assert.That(GerenciadorSaves.NomeNovoPerfil(saves), Is.EqualTo("Perfil3"));
+    }
+
+    [Test]
     public void Save_rejeita_escape_da_raiz_e_exige_confirmacao_para_sobrescrever()
     {
         var saves = new ConfiguracaoSaves { PastaRaiz = Path.Combine(_pasta, "raiz") };

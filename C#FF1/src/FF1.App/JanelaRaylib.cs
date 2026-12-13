@@ -104,7 +104,11 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
 
     public bool DeveFechar => WindowShouldClose();
 
-    public void ProcessarEventos() => ProcessarTeclasEstados();
+    public void ProcessarEventos()
+    {
+        EstadoJanela.MinimizarAoPerderFocoEmTelaCheia();
+        ProcessarTeclasEstados();
+    }
 
     public bool ControleConectado(int porta)
     {
@@ -255,6 +259,7 @@ public sealed partial class JanelaRaylib : IJanela, IJanelaAltaResolucao, IJanel
         DescartarGpu();
         if (_locLimitesSaida >= 0) UnloadShader(_shaderSaida);
         CloseAudioDevice();
+        EstadoJanela.LimparAntesDeFechar();
         CloseWindow();
         _disposed = true;
     }

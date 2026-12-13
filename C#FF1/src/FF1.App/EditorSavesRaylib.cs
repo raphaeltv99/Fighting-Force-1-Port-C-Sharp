@@ -14,6 +14,11 @@ public static class EditorSavesRaylib
         {
             if (IsKeyPressed(KeyboardKey.Down)) item = (item + 1) % 5;
             if (IsKeyPressed(KeyboardKey.Up)) item = (item + 4) % 5;
+            // PERFIL ATIVO: ENTER/DIREITA próximo perfil, ESQUERDA anterior, N cria um perfil novo e o ativa.
+            if (item == 0 && (IsKeyPressed(KeyboardKey.Enter) || IsKeyPressed(KeyboardKey.Right) || IsKeyPressed(KeyboardKey.Left)))
+                TrocarPerfil(saves, GerenciadorSaves.PerfilVizinho(saves, IsKeyPressed(KeyboardKey.Left) ? -1 : 1));
+            if (item == 0 && IsKeyPressed(KeyboardKey.N))
+                TrocarPerfil(saves, GerenciadorSaves.NomeNovoPerfil(saves));
             if (IsKeyPressed(KeyboardKey.Enter) && item == 1) saves.CartaoPorta1 = !saves.CartaoPorta1;
             if (IsKeyPressed(KeyboardKey.Enter) && item == 2) saves.CartaoPorta2 = !saves.CartaoPorta2;
             if (IsKeyPressed(KeyboardKey.Enter) && item == 3) saves.EstadosAtivos = !saves.EstadosAtivos; // T12.4
@@ -27,8 +32,15 @@ public static class EditorSavesRaylib
             TextoLauncher.Desenhar(saves.PastaRaiz, 440, 470, 16, Color.Gray); TextoLauncher.Desenhar("Perfis podem ser criados, duplicados, importados e exportados com segurança.", 440, 505, 16, Color.LightGray);
             TextoLauncher.Desenhar($"Save states (só durante as fases): {saves.TeclaSalvarEstado} salvar, {saves.TeclaCarregarEstado} carregar, {saves.TeclaEspacoAnterior}/{saves.TeclaProximoEspaco} espaço {saves.EspacoEstado} de {ConfiguracaoSaves.EspacosEstado}.", 440, 540, 16, Color.LightGray);
             TextoLauncher.Desenhar("Teclas configuráveis no arquivo de configuração (Saves.Tecla...).", 440, 568, 16, Color.Gray);
-            TextoLauncher.Desenhar("CIMA/BAIXO SELECIONAR   ENTER ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 48, 14, Color.Gray); EndDrawing();
+            if (item == 0) TextoLauncher.Desenhar($"Perfis: {string.Join(", ", GerenciadorSaves.Listar(saves))}   (N cria um perfil novo)", 440, 440, 16, Color.LightGray);
+            TextoLauncher.Desenhar("CIMA/BAIXO SELECIONAR   ENTER/ESQ/DIR ALTERAR   ESC VOLTAR", 440, GetScreenHeight() - 48, 14, Color.Gray); EndDrawing();
         }
         saves.Normalizar();
+    }
+
+    private static void TrocarPerfil(ConfiguracaoSaves saves, string nome)
+    {
+        GerenciadorSaves.CriarPerfil(saves, nome);
+        saves.PerfilAtivo = nome;
     }
 }

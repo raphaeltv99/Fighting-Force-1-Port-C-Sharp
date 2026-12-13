@@ -22,7 +22,7 @@ public static class EditorDiscoRaylib
             if (janelaPropria) { SetConfigFlags(ConfigFlags.VSyncHint); InitWindow(largura, altura, "Fighting Force 1 - Disco"); SetExitKey(KeyboardKey.Null); }
             ExecutarInterno(disco, null, Path.GetFileName(completo));
         }
-        finally { if (janelaPropria) { TextoLauncher.Descarregar(); CloseWindow(); } Directory.SetCurrentDirectory(anterior); }
+        finally { if (janelaPropria) { TextoLauncher.Descarregar(); EstadoJanela.LimparAntesDeFechar(); CloseWindow(); } Directory.SetCurrentDirectory(anterior); }
     }
 
     private static void DesenharTela(ConfiguracaoDisco disco, string? aviso, bool esperando, bool sobreProcurar = false)

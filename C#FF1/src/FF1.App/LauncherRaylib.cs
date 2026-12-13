@@ -306,6 +306,7 @@ public static class LauncherRaylib
             if (fundoCarregado)
                 UnloadTexture(fundo);
             TextoLauncher.Descarregar();
+            EstadoJanela.LimparAntesDeFechar();
             CloseWindow();
         }
     }
