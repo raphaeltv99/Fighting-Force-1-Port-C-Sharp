@@ -15,8 +15,24 @@ HD) e jogo online para dois jogadores.
 > adds optional PC features (up to 8x internal resolution, widescreen, 60 FPS, HD textures) and online co-op over
 > a small ASP.NET Core server with deterministic lockstep. No game files are included: you need your own disc.
 
+### ⬇️ [Baixar o jogo para Windows (FightingForce1-PC-win-x64.zip)](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/releases/latest/download/FightingForce1-PC-win-x64.zip)
+
+Versão mais recente e notas em [Releases](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/releases/latest).
+
 > **Nenhum arquivo do jogo vem neste repositório.** Para jogar você precisa da imagem do **seu** disco do
 > Fighting Force (versão americana, SLUS-00433).
+
+> [!NOTE]
+> **Projeto de fãs, sem fins lucrativos.** Este porte não tem vínculo com a Core Design, a Eidos nem com os
+> atuais donos dos direitos de *Fighting Force*, e não é endossado por eles. *Fighting Force* e seus personagens
+> são marcas e obras dos respectivos donos. O repositório não contém arquivos do jogo, foi feito para estudo,
+> preservação e interoperabilidade, e só funciona com uma cópia original do disco. A licença MIT cobre o código
+> escrito para este projeto, não o jogo original. Se você é detentor dos direitos e tem alguma objeção,
+> [abra uma issue](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/issues) para conversarmos.
+>
+> *English: unofficial, non-commercial fan project, not affiliated with or endorsed by the rights holders of
+> Fighting Force. No game files are included; you need your own original disc. The MIT license covers only the
+> code written for this project.*
 
 ## Imagens
 
@@ -39,12 +55,10 @@ HD) e jogo online para dois jogadores.
 - Windows 10 ou 11, 64 bits (o .NET já vem dentro do pacote, não precisa instalar nada);
 - placa de vídeo com OpenGL 3.3;
 - a imagem do seu disco em `.cue` + `.bin` (Redump com um `.bin` por faixa, `.bin`/`.img` único ou `.ecm`).
-  Uma `.iso` não serve, porque não guarda as faixas de música.
 
 **Passos:**
 
-1. Baixe o `FightingForce1-PC-win-x64.zip` na página de
-   [Releases](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/releases/latest), descompacte em
+1. [Baixe o `FightingForce1-PC-win-x64.zip`](https://github.com/raphaeltv99/Fighting-Force-1-Port-C-Sharp/releases/latest/download/FightingForce1-PC-win-x64.zip), descompacte em
    qualquer pasta e abra `FF1.App.exe`. Para compilar a partir do código, veja [`C#FF1/README.md`](C%23FF1/README.md).
 2. No launcher, entre em **DISCO**, clique em **PROCURAR** e escolha o `.cue` do jogo (ou arraste o arquivo para
    a janela). A tela confirma se a imagem foi reconhecida.

@@ -2,13 +2,19 @@
 # Para publicar uma versão: crie e envie uma tag, por exemplo
 #   git tag v1.0.0
 #   git push origin v1.0.0
-# Também dá para rodar à mão em Actions → Pacote do jogador → Run workflow (só gera o .zip como artefato).
+# Também dá para rodar à mão em Actions → Pacote do jogador → Run workflow: sem tag, só gera o .zip como artefato;
+# com o nome de uma tag que já existe (por exemplo v1.0.0), publica o Release dela com o .zip.
 name: Pacote do jogador
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag já existente para publicar o Release (vazio: só gera o .zip)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -30,10 +36,13 @@ jobs:
           name: FightingForce1-PC-win-x64
           path: C#FF1/distribuicao/saida/FightingForce1-PC-win-x64.zip
       - name: Publicar o Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
         run: |
-          gh release create "${{ github.ref_name }}" "C#FF1/distribuicao/saida/FightingForce1-PC-win-x64.zip" `
-            --title "Fighting Force PC ${{ github.ref_name }}" --generate-notes
+          # O gh lê "arquivo#rótulo": o "#" de C#FF1 cortaria o caminho. O .zip vai antes para uma pasta sem "#".
+          $zip = Join-Path $env:RUNNER_TEMP "FightingForce1-PC-win-x64.zip"
+          Copy-Item -LiteralPath "C#FF1/distribuicao/saida/FightingForce1-PC-win-x64.zip" -Destination $zip
+          gh release create $env:TAG $zip --verify-tag --title "Fighting Force PC $env:TAG" --generate-notes
