@@ -1342,6 +1342,23 @@ public class MipsTests
     }
 
     [Test]
+    public void VectorNormalS_com_vetor_grande_e_negativo_compara_com_MIPS()
+    {
+        // Comprimento longe de 4096: o deslocamento final de FUN_800724f0 deixa de ser 8, e a entrada
+        // negativa de 32 bits não pode ser cortada para 16 bits sem sinal (efeitos das fases finais).
+        PrepararGame();
+        const uint vetor = 0x801D2000;
+        const uint resultado = 0x801D2100;
+        Mem.W32(vetor, unchecked((uint)-3000));
+        Mem.W32(vetor + 4, 5000);
+        Mem.W32(vetor + 8, unchecked((uint)-7000));
+
+        CompararComOriginal(0x80072480,
+            () => Despacho.Desligar(0x800724F0), vetor, resultado);
+        CompararComOriginal(0x80072480, () => { }, vetor, resultado);
+    }
+
+    [Test]
     public void VectorNormalS_com_componentes_negativos_compara_com_MIPS()
     {
         PrepararGame();
